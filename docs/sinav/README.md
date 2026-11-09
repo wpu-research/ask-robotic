@@ -31,6 +31,7 @@ Test: `cd apps/web && npx vitest run src/lib/sinav` (her projenin çözümü 100
 - Sınav kâğıdı PDF'i: kapaktaki Grade satırı bilerek boş (puan kalemle yazılır); panel ve CSV puanları gösterir.
   Devre resmini PDF'i indiren öğretmenin tarayıcısı çizer, sunucu resvg ile PNG'ye çevirir; PDF'i paneldeki düğmelerle alın.
 - Ara sınav: 13 Kasım 2026 Cuma 12:00–13:30, C202. Başlıkta "Midterm" olsun, süre 90 dk.
-- Yapılacak: deneme sınavı `DENEME` hâlâ açık, asıl sınavdan önce kapat. Sınavdan sonra admin parolasını değiştir.
+- `DENEME` 2026-11-09 kapatıldı (15 giriş; 4 teslimli, 11 yarım kaldı, puanlanmadı).
+- Yapılacak: asıl sınavı oluştur (başlıkta "Midterm", 90 dk), sınav günü açıp kodu tahtaya yaz. Sınavdan sonra admin parolasını değiştir.
 - Yayın: `git archive HEAD` → geçici dizin → `railway up --service web --detach`; en yeni yayının tarihini doğrula
   (başarısız yükleme eski SUCCESS'i üstte bırakır). Yerel modül ya da react-dom/server değişikliğinden önce `npx next build`.
