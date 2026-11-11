@@ -423,7 +423,7 @@ export const examAttempts = pgTable('exam_attempts', {
   savedAt: timestamp('saved_at', { withTimezone: true }),
   submittedAt: timestamp('submitted_at', { withTimezone: true }),
   // Sekme/pencere değiştirme sayısı vb.
-  flags: jsonb('flags').$type<{ blur: number; pastes: number }>().notNull(),
+  flags: jsonb('flags').$type<{ blur: number; pastes: number; reopenVersion?: number; writeVersion?: number }>().notNull(),
   // pending | grading | done | error
   gradeStatus: text('grade_status').notNull().default('pending'),
   mcqScore: integer('mcq_score'),

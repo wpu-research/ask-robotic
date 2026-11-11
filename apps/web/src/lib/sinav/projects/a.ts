@@ -1,6 +1,6 @@
 import type { PartType } from '@/lib/lab/contract'
 import type { ExamGoal, ExamGoalCtx, ExamProject, ExamScenario } from '../types'
-import { build, codeHas, ledOnPin, noComments, part, partsOf, pin, skeleton, switchOnPin, to5V, toGnd, toUno, unoOnly, viaResistor } from './helpers'
+import { build, codeEvidence, codeHas, ledOnPin, noComments, part, partsOf, pin, skeleton, switchOnPin, to5V, toGnd, toUno, unoOnly, viaResistor } from './helpers'
 
 /** Sınav projeleri, grup A (hafta 1-2): sayısal G/Ç, PWM, analogRead, millis() durum makineleri, seri. */
 
@@ -163,7 +163,7 @@ Behaviour:
   goals: [
     ...['D8', 'D9', 'D10', 'D11'].map((p, i): ExamGoal => ({ id: `c-led${i + 1}`, kind: 'circuit', points: 6, text: `LED with a series resistor on ${p} (cathode to GND).`, check: (c) => ledOnPin(c, p) })),
     { id: 'c-pot', kind: 'circuit', points: 16, text: 'Potentiometer: VCC to 5V, GND to GND, wiper to A0.', check: (c) => potOn(c, 'A0') },
-    { id: 'k-read', kind: 'code', points: 10, text: 'Reads the potentiometer with analogRead(A0).', check: (c) => codeHas(c, /analogRead\s*\(\s*(A0|14)\s*\)/) },
+    { id: 'k-read', kind: 'code', points: 10, text: 'Reads the potentiometer with analogRead(A0).', check: (c) => codeEvidence(c.code).analogA0 },
     { id: 'k-scale', kind: 'code', points: 10, text: 'Scales the reading to 0-4 with map() or integer division.', check: (c) => codeHas(c, /\bmap\s*\(|\/\s*\d+|>>/) },
     { id: 'b-low', kind: 'behavior', points: 10, text: 'Potentiometer at 0: no LED lit; at about 30%: only D8 lit.', check: (c) => ok(c, 'low') },
     { id: 'b-mid', kind: 'behavior', points: 10, text: 'At about 50% D8-D9 are lit; at about 70% D8-D10 are lit.', check: (c) => ok(c, 'mid') },
@@ -573,7 +573,7 @@ Behaviour (non-blocking: use millis(); do not use delay() calls of 100 ms or mor
     { id: 'c-go', kind: 'circuit', points: 14, text: 'GO LED with a series resistor on D8 (cathode to GND).', check: (c) => ledOnPin(c, 'D8') },
     { id: 'c-foul', kind: 'circuit', points: 14, text: 'FOUL LED with a series resistor on D7 (cathode to GND).', check: (c) => ledOnPin(c, 'D7') },
     { id: 'k-millis', kind: 'code', points: 10, text: 'Uses millis() for timing and no long delay() calls (100 ms or more).', check: (c) => codeHas(c, /\bmillis\s*\(/) && noDelayLong(c) },
-    { id: 'k-serial', kind: 'code', points: 10, text: 'Uses Serial.begin(9600) and Serial.print/println.', check: (c) => codeHas(c, /Serial\.begin\s*\(\s*9600\s*\)/) && codeHas(c, /Serial\.print(ln)?\s*\(/) },
+    { id: 'k-serial', kind: 'code', points: 10, text: 'Uses Serial.begin(9600) and Serial.print/println.', check: (c) => codeEvidence(c.code).serial9600 },
     { id: 'b-wait', kind: 'behavior', points: 8, text: 'The GO LED is off during the first second and turns on after the wait.', check: (c) => ok(c, 'wait') },
     { id: 'b-foul', kind: 'behavior', points: 10, text: 'Pressing too early prints "Too early", lights the FOUL LED and restarts the wait.', check: (c) => ok(c, 'foul') },
     { id: 'b-r1', kind: 'behavior', points: 12, text: 'Pressing 300 ms after GO prints "Reaction: <ms> ms" with a value of about 300-360 and turns the GO LED off.', check: (c) => ok(c, 'r1') },

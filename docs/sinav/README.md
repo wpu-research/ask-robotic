@@ -2,11 +2,12 @@
 
 Öğrenci: `robotix.macademia.com.tr/sinav` → sınav kodu + öğrenci no + ad soyad. Üç bölüm: A çoktan seçmeli (42'lik bankadan
 haftalara dengeli, seçenek sırası karışık), B tanım sorusu (8'lik bankadan biri, öğretmen puanlar), C proje (25 projeden biri,
-sınav içinde dengeli dağıtılır). Cevaplar 10 sn'de bir ve her değişiklikte kaydedilir; süre bitince son kayıt teslim edilir.
+sınav içinde dengeli dağıtılır). Varsayılan sınav **yalnız proje, 100 puan**; A/B bölümleri etkinleştirilirse görünür.
+Cevap değişiklikleri kısa gecikmeyle, devre/kod ve diğer bekleyen değişiklikler 10 sn'de bir kaydedilir.
 Sınav ekranında site menüsü, arama ve Robi (yapay zekâ) kapalıdır; pencereden çıkma ve büyük yapıştırmalar sayılır.
 
 Öğretmen (admin hesabı): `/sinav/yonetim`
-- Sınav oluştur (süre, soru sayısı, puanlar; varsayılan 10×3 + 10 + 60 = 100) → **Open exam** → kodu tahtaya yaz.
+- Sınav oluştur (süre, soru sayısı, puanlar; varsayılan 0 + 0 + 100 = 100) → **Open exam** → kodu tahtaya yaz.
 - Canlı tablo 5 sn'de bir yenilenir: kayıt saati, kalan süre, pencereden çıkma sayısı, puanlar.
 - **Relogin**: öğrenci başka cihaza geçerse bir kez devralma izni. **+Time**: süre uzatma (teslimi geri alır). **Submit**: tek öğrenciyi teslim et.
 - **Close & submit all**: tüm açık girişleri son kayıtla teslim eder.
@@ -23,6 +24,76 @@ Derleme kotası sınavdaki öğrenci için IP değil giriş başınadır (dakika
 
 Kod: `apps/web/src/lib/sinav` (types, grade, service, grader, questions, projects/a|b|c), rotalar `app/api/sinav`, sayfalar `app/sinav`.
 Test: `cd apps/web && npx vitest run src/lib/sinav` (her projenin çözümü 100, boş başlangıç < 30).
+
+## Süre, kayıt ve teslim güvenilirliği
+
+- Öğrenci sayacı sunucunun `serverNow`/`deadlineAt` değerlerine ve tarayıcının monoton geçen süresine dayanır;
+  bilgisayarın duvar saatini ileri/geri almak süreyi değiştirmez. Ağ gecikmesi nedeniyle gösterge sunucudan biraz geride kalabilir.
+- Kimliği çerezle doğrulanan, önbelleğe alınmayan `/api/sinav/durum` beş saniyede bir, pencereye dönüşte ve bağlantı
+  yeniden geldiğinde okunur. Yalnız giriş kimliği, sunucu zamanı, son süre, teslim durumu ve kayıt/yeniden açma sürümleri
+  döner; cevap/çözüm/puanlama ayrıntısı dönmez.
+  Normal durum sorgusu editörü yeniden kurmaz, devreyi/kodu veya kaydedilmemiş cevapları değiştirmez.
+- Süre bitimi `automatic`, öğrencinin onayladığı teslim `manual` olarak gönderilir. Otomatik teslimi yalnız sunucu,
+  güncel son süre gerçekten dolmuşsa kabul eder. Eski son süreyle yola çıkmış kayıt/teslim isteği uzatmayı geçersiz kılamaz;
+  öğrenciye güncel durum döner, bekleyen çalışma korunur. Manuel teslim bu durumda yeniden onaylanır.
+- Kayıt, durum ve teslim istekleri aynı anda çalışmaz; otomatik teslim denemeleri en sık beş saniye arayla yapılır.
+  Yavaş bağlantıda bekleyen teslim/kayıt istekleri durum sorgularından önce işlenir; yeni sorgular kayıtları aç bırakamaz.
+  Başarısız kayıt kirli değişiklikleri temizlemez; kayıt sürerken yapılan yeni düzenlemeler sonraki kayda kalır.
+  Her kabul edilen kayıt sunucu sürümünü artırır. Zaman aşımına uğramış eski istek sonradan ulaşsa bile daha yeni
+  kaydı ezemez; eski sürümlü istek güncel durumu alır ve istemci son çalışmasını sonraki kayıtta yeniden gönderir.
+  Ağ isteği zaman aşımı 15 saniyedir. Uzun bağlantı kesintisinde son kayıt sunucuda kalır; henüz kaydedilmemiş çalışma
+  yalnız açık tarayıcı belleğindedir, sekme kapatılırsa kurtarma garantisi yoktur.
+- **90 saniyelik taşıma toleransı korunur:** gerçek son süreden sonraki ilk 90 saniyede ulaşan son çalışma teslimle
+  kaydedilebilir; daha geç gelen değişiklikler alınmaz, son sunucu kaydı teslim edilir. Bu, ek çalışma süresi değildir.
+- Öğretmenin teslimi öğrenci ekranına yansır. **+Time** ile geri açılan giriş için güncel kaydedilmiş çalışma yeniden
+  yüklenir; yalnız aktif sınavdaki normal süre uzatması editörü değiştirmez. Teslim/uzatma/kayıt veritabanında aynı
+  giriş satırı kilidiyle sıralanır. Puanlama yalnız başarılı teslim geçişi commit edildikten sonra kuyruğa alınır;
+  eski bir derlemenin sonucu geri açılmış girişe yazılmaz.
+- Teslim ve yeniden açma iki durum sorgusu arasında gerçekleşse de yeniden açma sürümü sayesinde güncel kayıt yüklenir.
+  Bu sürümler mevcut JSON metadata alanında tutulur; eski kayıtlarda sıfır kabul edilir, veritabanı migration'ı gerekmez.
+  Bekleyen manuel teslim onayı süre değişince geçersizleşir; öğrenci yeniden onaylar.
+
+## Puanlayıcının sınırları ve dağılım adaleti
+
+Devre, kod ve davranış puanları bağımsızdır; hedeflerin kimlikleri ve puanları değişmemiştir. Derlenmeyen kod
+davranış puanı alamaz, geçerli devre/kod kısmi puanları korunur. Bu değişiklik eski notları kendiliğinden yeniden hesaplamaz.
+
+Yalnız dört kod hedefi kurulu C++ sözdizimi ayrıştırıcısını kullanır:
+
+| Proje / hedef | Desteklenen eşdeğer örnek |
+|---|---|
+| p02 `k-read` | `const int SENSOR_PIN = A0;` ve `analogRead(SENSOR_PIN)` (tek anlamlı sabit pin takma adı) |
+| p07 `k-serial` | `Serial . begin(9600)` ve gerçek `Serial.print/println` çağrısı |
+| p13 `volatile` | Kesme işleyicisinde artırılan/azaltılan ve ana kodda kullanılan `long volatile ticks` |
+| p19 `pulsein` | `pulseIn((ECHO), HIGH, 30000)` (üç ayrı argüman) |
+
+Bu kontroller `setup`/`loop`, doğrudan çağrılan tek anlamlı yardımcılar ve doğrudan kaydedilmiş kesme işleyicileriyle
+sınırlıdır. Yorum/dize, çağrılmayan fonksiyon, basit yanlış dal, koşulsuz dönüş sonrası ve kapalı önişlemci bölgesi
+kanıt sayılmaz. Gölgeleme, yinelenen bağlama ve belirsiz takma adlar reddedilir. Makro genişletme, aşırı yükleme,
+fonksiyon işaretçileri, genel C++ erişilebilirlik/veri akışı çözümlemesi yapılmaz. Bilinmeyen önişlemci koşulları ve
+desteklenmeyen kontrol akışı (`for`, `switch`, vb.) olumlu kanıt üretmez; geçerli fakat bu dar altkümenin dışındaki
+çözümler öğretmen incelemesi gerektirebilir. Diğer hedeflerin metin/sabit duyarlı kuralları olduğu gibi kalır.
+
+Proje atamasının **sayıca dengeli** olması, projelerin iş yükünün eşit olduğu anlamına gelmez. Zorluk ve süre adaleti
+öğretmenin görev/rubrik incelemesi ve pilot çözüm süreleriyle doğrulanmalıdır; kaynak dosyası uzunluğundan zorluk puanı
+türetilmez. Proje görevlerini değiştirmek, kimlikten çözümlenen tarihî sınavları da etkileyebilir.
+
+## Sınav öncesi kontrol listesi
+
+- [ ] Öğretmen 25 görev/rubriği ve pilot çözüm sürelerini inceleyip iş yükü adaletini onayladı.
+- [ ] İzole testte Arduino CLI gerçekten kullanılabiliyor; testlerin atlanmadığı doğrulandı:
+  `cd apps/web && rtk proxy pnpm exec vitest run src/lib/sinav src/app/api/sinav`.
+  p01–p25 örnek çözümleri 100, boş başlangıçlar <30; dört eşdeğer varyant gerçek derleme/benzetimde 100.
+- [ ] `rtk proxy pnpm exec tsc --noEmit`, bağımsız inceleme ve `rtk proxy pnpm exec next build` tamamlandı.
+  `@ask/db` türleri değiştiyse önce depo kökünden
+  `rtk proxy pnpm --filter @ask/db build` çalıştırılmalı; bu yalnız paketi derler, migration çalıştırmaz.
+- [ ] İzole deneme girişinde düzenleme sürerken **+Time**, öğretmen teslimi, manuel teslim ve yeniden açma denendi;
+  kaydedilmemiş çalışma normal sorguda korunuyor, yeniden açılış güncel kaydı kullanıyor.
+- [ ] İleri/geri tarayıcı saati, başarısız durum/kayıt isteği ve yeniden bağlantı denendi; üst üste teslim yok.
+- [ ] Sınav başlığı, gerçek tarih/süre, puan dağılımı ve derleme kapasitesi öğretmen tarafından doğrulandı.
+  Gerçek sınavı açma/yayınlama ve üretim ayarlarını değiştirme ayrıca yetkilendirilmeli; bu kontrol listesi bunları yapmaz.
+- [ ] Onaylı yayın sınav başlamadan önce yapıldı; öğrenci tarayıcıları güncel ekranı yeniden yükledi.
+  Eski istemcinin sürümsüz kayıt/teslim istekleri yeni API tarafından reddedilir; aktif sınav sırasında habersiz yayın yapılmamalı.
 
 ## Durum (2026-11-09)
 

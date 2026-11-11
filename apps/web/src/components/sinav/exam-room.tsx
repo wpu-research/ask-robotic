@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LabEditor } from '@/components/lab/lab-editor'
 import type { Circuit } from '@/lib/lab/contract'
-import type { StudentView } from '@/lib/sinav/service'
+import type { AttemptStatus, StudentView } from '@/lib/sinav/service'
+import { acknowledgeWork, AttemptClock, cleanWork, isDirty, STATUS_INTERVAL_MS, type AttemptRequest } from '@/lib/sinav/attempt-clock'
 
 type Tab = 'mcq' | 'definition' | 'project'
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
@@ -21,102 +22,150 @@ export function ExamRoom() {
   const [tab, setTab] = useState<Tab>('mcq')
   const [mcq, setMcq] = useState<Record<string, number>>({})
   const [definition, setDefinition] = useState('')
-  const [now, setNow] = useState(() => Date.now())
+  const [left, setLeft] = useState(Infinity)
   const [save, setSave] = useState<{ state: SaveState; at?: string; msg?: string }>({ state: 'idle' })
   const [submitted, setSubmitted] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [reloading, setReloading] = useState(false)
   const [briefOpen, setBriefOpen] = useState(true)
 
-  // Kaydedilmemiş değişiklikler ref'lerde (LabEditor her tuşta onChange çağırır)
-  const work = useRef<{ circuit?: Circuit; code?: string; labDirty: boolean; ansDirty: boolean; blur: number; pastes: number }>({ labDirty: false, ansDirty: false, blur: 0, pastes: 0 })
-  const answers = useRef({ mcq, definition }); answers.current = { mcq, definition }
-  const inflight = useRef(false)
+  const clock = useRef(new AttemptClock())
+  const work = useRef({ ...cleanWork(), circuit: undefined as Circuit | undefined, code: undefined as string | undefined })
+  const answers = useRef({ mcq, definition })
+  const currentView = useRef<StudentView | null>(null)
   const done = useRef(false)
+  const reopen = useRef(false)
+  const confirmedDeadline = useRef<string | undefined>(undefined)
+  const mounted = useRef(false)
+  const send = useRef<(kind: AttemptRequest) => Promise<void>>(async () => {})
+
+  const request = useCallback(async (requested: AttemptRequest) => {
+    const kind = reopen.current ? 'view' : requested
+    if (kind !== 'view' && !currentView.current) return
+    if ((kind === 'save' || kind === 'manual' || kind === 'automatic') && done.current) return
+    if (kind === 'save' && !isDirty(work.current)) return
+    if (kind === 'manual' && confirmedDeadline.current !== clock.current.status?.deadlineAt) {
+      setSubmitting(false); setConfirm(false)
+      setSave({ state: 'error', msg: 'Time changed. Review your work and submit again.' })
+      return
+    }
+    const ticket = clock.current.begin(kind)
+    if (ticket === null) return
+    const submittingNow = kind === 'manual' || kind === 'automatic'
+    if (submittingNow) setSubmitting(true)
+    const sent = { ...work.current }
+    const payload = {
+      expectedDeadlineAt: kind === 'manual' ? confirmedDeadline.current : clock.current.status?.deadlineAt,
+      expectedWriteVersion: clock.current.status?.writeVersion,
+      ...answers.current, blur: sent.blur, pastes: sent.pastes,
+      ...(sent.lab !== sent.savedLab || submittingNow ? { circuit: sent.circuit, code: sent.code } : {}),
+      ...(submittingNow ? { mode: kind } : {}),
+    }
+    if (kind === 'save') setSave({ state: 'saving' })
+    const path = kind === 'view' ? '/api/sinav' : kind === 'status' ? '/api/sinav/durum' : kind === 'save' ? '/api/sinav/kaydet' : '/api/sinav/teslim'
+    try {
+      const r = await fetch(path, {
+        cache: 'no-store', signal: AbortSignal.timeout(15_000),
+        ...(kind === 'view' || kind === 'status' ? {} : {
+          method: kind === 'save' ? 'PUT' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
+        }),
+      })
+      const b = await r.json().catch(() => ({}))
+      if (!mounted.current) return
+      if (r.status === 401) { router.replace('/sinav'); return }
+      // 409 is NOT proof of submission: an extension may already have reopened the attempt.
+      if (!r.ok) throw new Error(b.error ?? 'Request failed – will retry')
+      const status = (kind === 'view' || kind === 'status' ? b : b.status) as AttemptStatus
+      const previousReopenVersion = clock.current.status?.reopenVersion
+      if (!status || !clock.current.accept(status, ticket)) throw new Error('Invalid status – will retry')
+      setLeft(clock.current.remainingMs())
+      if (kind === 'view') {
+        const v = b as StudentView
+        currentView.current = v
+        setView(v)
+        answers.current = { mcq: v.answers.mcq ?? {}, definition: v.answers.definition ?? '' }
+        setMcq(answers.current.mcq); setDefinition(answers.current.definition)
+        work.current = { ...cleanWork(), circuit: undefined, code: undefined }
+        if (!v.mcq.length) setTab(v.session.config.definitionPoints > 0 ? 'definition' : 'project')
+        reopen.current = false
+        setReloading(false); setConfirm(false)
+        confirmedDeadline.current = undefined
+        done.current = v.submitted
+        setSubmitted(v.submitted)
+        setLoadError('')
+        setSave({ state: 'idle' })
+      } else if (status.submitted) {
+        done.current = true
+        setSubmitted(true); setConfirm(false); setSubmitting(false)
+      } else if (done.current || (previousReopenVersion !== undefined && status.reopenVersion !== previousReopenVersion)) {
+        // Only a confirmed reopening replaces the editor, with a fresh saved-work snapshot.
+        reopen.current = true
+        setReloading(true); setConfirm(false)
+      }
+      if (b.saved && !done.current && !reopen.current) {
+        acknowledgeWork(work.current, sent)
+        setSave(isDirty(work.current) ? { state: 'idle' } : { state: 'saved', at: new Date().toLocaleTimeString() })
+      } else if ((kind === 'save' || submittingNow) && !status.submitted) {
+        setSave({ state: 'error', msg: kind === 'manual' ? 'Exam state changed. Review your work and submit again.' : 'Exam state updated – unsaved changes retained' })
+      }
+    } catch (e) {
+      if (!mounted.current) return
+      const msg = e instanceof Error ? e.message : 'Network error – will retry'
+      if (!currentView.current) setLoadError(msg)
+      else setSave({ state: 'error', msg })
+      // Keep dirty revisions and payload after all failures. Next polling/autosave cycle retries.
+    } finally {
+      clock.current.finish(ticket)
+      if (mounted.current) {
+        if (submittingNow) setSubmitting(false)
+        if (reopen.current && kind !== 'view') void send.current('view')
+        else {
+          const next = clock.current.nextPending(done.current)
+          if (next) void send.current(next)
+        }
+      }
+    }
+  }, [router])
+  send.current = request
 
   useEffect(() => {
-    // Laboratuvar arayüzü İngilizce olmalı: sayfa Türkçe çizildiyse dili çevirip bir kez yeniden yükle
+    mounted.current = true
+    // Laboratuvar arayüzü İngilizce olmalı.
     if (document.documentElement.lang !== 'en' && !sessionStorage.getItem('exam-lang-reload')) {
       try { sessionStorage.setItem('exam-lang-reload', '1') } catch { /* gizli pencere */ }
       document.cookie = 'ask-locale=en; path=/; max-age=31536000; samesite=lax'
       window.location.reload()
-      return
+      return () => { mounted.current = false }
     }
-    fetch('/api/sinav', { cache: 'no-store' }).then(async (r) => {
-      const b = await r.json().catch(() => ({}))
-      if (r.status === 401) { router.replace('/sinav'); return }
-      if (!r.ok) { setLoadError(b.error ?? 'Could not load the exam'); return }
-      const v = b as StudentView
-      setView(v); setMcq(v.answers.mcq ?? {}); setDefinition(v.answers.definition ?? '')
-      if (!v.mcq.length) setTab(v.session.config.definitionPoints > 0 ? 'definition' : 'project')
-      if (v.submitted) { setSubmitted(true); done.current = true }
-    }).catch(() => setLoadError('Network error. Reload the page.'))
-  }, [router])
+    void request('view')
+    const poll = () => { void request(currentView.current ? 'status' : 'view') }
+    const statusTimer = setInterval(poll, STATUS_INTERVAL_MS)
+    const saveTimer = setInterval(() => { void request('save') }, 10_000)
+    const tick = setInterval(() => {
+      setLeft(clock.current.remainingMs())
+      if (clock.current.shouldSubmit()) void request('automatic')
+    }, 1000)
+    window.addEventListener('focus', poll); window.addEventListener('online', poll)
+    return () => {
+      mounted.current = false
+      clearInterval(statusTimer); clearInterval(saveTimer); clearInterval(tick)
+      window.removeEventListener('focus', poll); window.removeEventListener('online', poll)
+    }
+  }, [request])
 
-  const payload = useCallback(() => {
-    const w = work.current
-    const p: Record<string, unknown> = { mcq: answers.current.mcq, definition: answers.current.definition, blur: w.blur, pastes: w.pastes }
-    if (w.labDirty) { p.circuit = w.circuit; p.code = w.code }
-    return p
-  }, [])
-
-  const flush = useCallback(async () => {
-    const w = work.current
-    if (done.current || inflight.current || (!w.labDirty && !w.ansDirty && !w.blur && !w.pastes)) return
-    inflight.current = true
-    const p = payload()
-    const sent = { blur: w.blur, pastes: w.pastes }
-    w.labDirty = false; w.ansDirty = false
-    setSave({ state: 'saving' })
-    try {
-      const r = await fetch('/api/sinav/kaydet', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) })
-      const b = await r.json().catch(() => ({}))
-      if (r.ok) {
-        w.blur -= sent.blur; w.pastes -= sent.pastes
-        setSave({ state: 'saved', at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })
-      } else {
-        if ('circuit' in p) w.labDirty = true
-        w.ansDirty = true
-        if (r.status === 409) { done.current = true; setSubmitted(true) }
-        setSave({ state: 'error', msg: b.error ?? 'Save failed' })
-      }
-    } catch {
-      if ('circuit' in p) w.labDirty = true
-      w.ansDirty = true
-      setSave({ state: 'error', msg: 'Offline – will retry' })
-    } finally { inflight.current = false }
-  }, [payload])
-
-  const doSubmit = useCallback(async () => {
-    if (done.current) return
+  const flush = useCallback(() => request('save'), [request])
+  const doSubmit = useCallback(() => {
+    confirmedDeadline.current = clock.current.status?.deadlineAt
     setSubmitting(true)
-    for (let i = 0; i < 5 && inflight.current; i++) await new Promise((r) => setTimeout(r, 400))
-    const w = work.current
-    w.labDirty = w.labDirty || !!w.code
-    try {
-      const r = await fetch('/api/sinav/teslim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload()) })
-      const b = await r.json().catch(() => ({}))
-      if (r.ok || r.status === 409) { done.current = true; setSubmitted(true); setConfirm(false) }
-      else setSave({ state: 'error', msg: b.error ?? 'Submit failed, try again' })
-    } catch { setSave({ state: 'error', msg: 'Network error – submit again' }) } finally { setSubmitting(false) }
-  }, [payload])
+    return request('manual')
+  }, [request])
 
-  // Saat, otomatik kayıt, süre bitince teslim
+  // Mark dirty synchronously in input handlers, never as a side effect of a status/render update.
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000)
-    const s = setInterval(() => { void flush() }, 10_000)
-    return () => { clearInterval(t); clearInterval(s) }
-  }, [flush])
-  const left = view ? new Date(view.deadlineAt).getTime() - now : Infinity
-  useEffect(() => { if (view && !submitted && left <= 0) void doSubmit() }, [left, view, submitted, doSubmit])
-
-  // Cevap değişince kısa gecikmeyle kaydet
-  useEffect(() => {
-    if (!view) return
-    work.current.ansDirty = true
     const t = setTimeout(() => { void flush() }, 1500)
     return () => clearTimeout(t)
-  }, [mcq, definition, view, flush])
+  }, [mcq, definition, flush])
 
   // Pencereden çıkma ve yapıştırma sayacı; kapatırken uyarı
   useEffect(() => {
@@ -138,7 +187,7 @@ export function ExamRoom() {
 
   const onLabChange = useCallback((circuit: Circuit, code: string) => {
     const w = work.current
-    if (w.circuit !== undefined) w.labDirty = true
+    if (w.circuit !== undefined) w.lab++
     w.circuit = circuit; w.code = code
   }, [])
 
@@ -157,7 +206,7 @@ export function ExamRoom() {
 
   const answered = view.mcq.filter((q) => mcq[q.id] !== undefined).length
   const cfg = view.session.config
-  const lowTime = left < 5 * 60_000
+  const lowTime = Number.isFinite(left) && left < 5 * 60_000
   const hasMcq = view.mcq.length > 0
   const hasDef = cfg.definitionPoints > 0
 
@@ -177,14 +226,14 @@ export function ExamRoom() {
         )}
         <div className="exam-bar-right">
           <span className={`exam-save exam-save-${save.state}`} title={save.msg}>
-            {save.state === 'saving' ? 'Saving…' : save.state === 'saved' ? `Saved ${save.at}` : save.state === 'error' ? save.msg : 'Autosave on'}
+            {reloading ? 'Reloading saved work…' : save.state === 'saving' ? 'Saving…' : save.state === 'saved' ? `Saved ${save.at}` : save.state === 'error' ? save.msg : 'Autosave on'}
           </span>
-          <span className={`exam-timer${lowTime ? ' low' : ''}`} aria-live="polite">{fmt(left)}</span>
-          <button className="btn btn-primary" onClick={() => setConfirm(true)}>Submit</button>
+          <span className={`exam-timer${lowTime ? ' low' : ''}`} aria-live="polite">{Number.isFinite(left) ? fmt(left) : 'Syncing…'}</span>
+          <button className="btn btn-primary" disabled={submitting || reloading} onClick={() => setConfirm(true)}>Submit</button>
         </div>
       </header>
 
-      <div className="exam-body">
+      <div className="exam-body" inert={submitting || reloading}>
         {tab === 'mcq' && (
           <section className="exam-section">
             <h2>Part A · Multiple choice <small>{cfg.mcqPoints} pts each · no negative marking</small></h2>
@@ -195,7 +244,7 @@ export function ExamRoom() {
                   <div className="exam-options">
                     {q.options.map((o, j) => (
                       <label key={o.value} className={mcq[q.id] === o.value ? 'on' : ''}>
-                        <input type="radio" name={q.id} checked={mcq[q.id] === o.value} onChange={() => setMcq((m) => ({ ...m, [q.id]: o.value }))} />
+                        <input type="radio" name={q.id} checked={mcq[q.id] === o.value} onChange={() => { const next = { ...answers.current.mcq, [q.id]: o.value }; answers.current.mcq = next; work.current.answers++; setMcq(next) }} />
                         <b>{'ABCD'[j]}</b> <span className="exam-q-text">{o.text}</span>
                       </label>
                     ))}
@@ -211,7 +260,7 @@ export function ExamRoom() {
           <section className="exam-section">
             <h2>Part B · Definition <small>{view.definition.points} pts</small></h2>
             <p className="exam-def-prompt">{view.definition.prompt}</p>
-            <textarea className="exam-def" value={definition} onChange={(e) => setDefinition(e.target.value)} maxLength={6000} rows={14}
+            <textarea className="exam-def" value={definition} onChange={(e) => { answers.current.definition = e.target.value; work.current.answers++; setDefinition(e.target.value) }} maxLength={6000} rows={14}
               placeholder="Write your answer here. Define the concept precisely and give a concrete robotics example." spellCheck />
             <p className="muted exam-count">{definition.trim().split(/\s+/).filter(Boolean).length} words</p>
             <div className="exam-next"><button className="btn btn-secondary" onClick={() => setTab('project')}>Next: Part C →</button></div>
@@ -237,7 +286,8 @@ export function ExamRoom() {
             )}
           </div>
           <div className="exam-lab">
-            <LabEditor initial={view.circuit} initialCode={view.code} allowedParts={view.project.allowedParts} onChange={onLabChange} />
+            {/* view is replaced only on initial load/reopening, never by status polling. */}
+            <LabEditor key={view.deadlineAt} initial={view.circuit} initialCode={view.code} allowedParts={view.project.allowedParts} onChange={onLabChange} />
           </div>
         </section>
       </div>

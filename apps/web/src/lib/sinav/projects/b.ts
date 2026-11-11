@@ -1,5 +1,5 @@
 import type { ExamGoalCtx, ExamProject, ExamScenario } from '../types'
-import { build, codeHas, ledOnPin, part, partsOf, pin, skeleton, switchOnPin, to5V, toGnd, toUno, unoOnly } from './helpers'
+import { build, codeEvidence, codeHas, ledOnPin, part, partsOf, pin, skeleton, switchOnPin, to5V, toGnd, toUno, unoOnly } from './helpers'
 
 /** Sınav projeleri, grup B (p10-p17): 3.-4. hafta, kesmeler, zamanlayıcılar, sensörler ve filtreleme. */
 
@@ -386,7 +386,7 @@ const p13: ExamProject = {
     { id: 'signals', kind: 'circuit', points: 15, text: 'Encoder CLK on D2, DT on D3 and SW on D4.', check: (ctx) => partsOf(ctx.circuit, 'encoder').some((e) => toUno(ctx, e.id, 'CLK', 'D2') && toUno(ctx, e.id, 'DT', 'D3') && toUno(ctx, e.id, 'SW', 'D4')) },
     { id: 'led', kind: 'circuit', points: 12, text: 'An LED on D13 through a series resistor, cathode on GND.', check: (ctx) => ledOnPin(ctx, 'D13') },
     { id: 'isr', kind: 'code', points: 10, text: 'The code attaches an interrupt with attachInterrupt(digitalPinToInterrupt(...), ...).', check: (ctx) => codeHas(ctx, /attachInterrupt\s*\(\s*digitalPinToInterrupt\s*\(/) },
-    { id: 'volatile', kind: 'code', points: 10, text: 'The tick counter shared with the interrupt is declared volatile.', check: (ctx) => codeHas(ctx, /\bvolatile\s+(?:unsigned\s+)?(?:long|int|short|byte|uint\d+_t|int\d+_t)\b/) },
+    { id: 'volatile', kind: 'code', points: 10, text: 'The tick counter shared with the interrupt is declared volatile.', check: (ctx) => codeEvidence(ctx.code).volatileCounter },
     {
       id: 'count', kind: 'behavior', points: 14,
       text: 'Turning the encoder forward prints "Ticks: 6 Dist: 30 mm" and then "Ticks: 25 Dist: 125 mm".',

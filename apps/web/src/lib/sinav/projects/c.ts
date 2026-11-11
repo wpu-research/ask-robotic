@@ -1,6 +1,6 @@
 import type { Circuit, PartType } from '@/lib/lab/contract'
 import type { ExamGoal, ExamGoalCtx, ExamProject, ExamScenario } from '../types'
-import { build, noComments, part, partsOf, pin, skeleton, to5V, toGnd, toUno, unoOnly, viaResistor } from './helpers'
+import { build, codeEvidence, noComments, part, partsOf, pin, skeleton, to5V, toGnd, toUno, unoOnly, viaResistor } from './helpers'
 
 /** Sınav projeleri, grup C (ders haftaları 5-7: eyleyiciler, geri besleme, mobil robot). */
 
@@ -195,7 +195,7 @@ Use pulseIn() with a timeout so the rover never freezes when no echo returns.`,
   goals: [
     { id: 'sensor', kind: 'circuit', points: 10, text: 'Wire the HC-SR04: VCC to 5V, GND to GND, TRIG to D11, ECHO to D12.', check: (c) => allWired(c, 'hcsr04', { VCC: '5V', GND: 'GND', TRIG: 'D11', ECHO: 'D12' }) },
     l298nPowerGoal('driver', 15), l298nMotorGoal('motors', 10),
-    { id: 'pulsein', kind: 'code', points: 10, text: 'Measure the echo with pulseIn() and give it a timeout (third argument).', check: (c) => /pulseIn\s*\(\s*\w+\s*,\s*HIGH\s*,\s*[^)]+\)/.test(code(c)) },
+    { id: 'pulsein', kind: 'code', points: 10, text: 'Measure the echo with pulseIn() and give it a timeout (third argument).', check: (c) => codeEvidence(c.code).pulseTimeout },
     { id: 'pwm', kind: 'code', points: 10, text: 'Set the motor speed with analogWrite() on the enable pins.', check: (c) => /analogWrite\s*\(/.test(code(c)) },
     { id: 'forward', kind: 'behavior', points: 10, text: 'Clear path (100 cm): both motors forward at reduced speed (PWM 150).', check: (c) => c.marks.forward === true },
     { id: 'reverse', kind: 'behavior', points: 12, text: 'Obstacle at 15 cm: both motors reverse (backing up).', check: (c) => c.marks.reverse === true },

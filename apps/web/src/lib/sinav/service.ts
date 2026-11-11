@@ -68,11 +68,15 @@ export async function allowRelogin(db: Db, attemptId: string) {
 
 /** Süre uzatma (dakika). Teslim edilmişse teslimi geri alır (öğrenci devam edebilsin). */
 export async function extendAttempt(db: Db, attemptId: string, minutes: number) {
-  const a = await getAttempt(db, attemptId)
-  if (!a) throw new ExamError(404, 'Attempt not found')
-  const base = Math.max(a.deadlineAt.getTime(), Date.now())
-  await db.update(examAttempts).set({ deadlineAt: new Date(base + minutes * 60_000), submittedAt: null, gradeStatus: 'pending', updatedAt: new Date() })
-    .where(eq(examAttempts.id, attemptId))
+  await db.transaction(async (tx) => {
+    const a = await lockAttempt(tx, attemptId)
+    const base = Math.max(a.deadlineAt.getTime(), Date.now())
+    await tx.update(examAttempts).set({
+      deadlineAt: new Date(base + minutes * 60_000), submittedAt: null, gradeStatus: 'pending', updatedAt: new Date(),
+      ...(a.submittedAt ? { flags: { ...a.flags, reopenVersion: (a.flags.reopenVersion ?? 0) + 1 } } : {}),
+    })
+      .where(eq(examAttempts.id, attemptId))
+  })
 }
 
 export async function setManual(db: Db, attemptId: string, input: { definitionScore?: number | null; teacherNote?: string | null; projectScore?: number | null }) {
@@ -150,16 +154,28 @@ export async function attemptByToken(db: Db, token: string | null | undefined) {
   return (await db.select().from(examAttempts).where(eq(examAttempts.tokenHash, hash(token))))[0] ?? null
 }
 
+/** Compact, student-safe status. No answers, solutions, tokens or grading internals. */
+export function attemptStatus(a: ExamAttempt) {
+  return {
+    attemptId: a.id,
+    serverNow: new Date().toISOString(),
+    deadlineAt: a.deadlineAt.toISOString(),
+    submitted: !!a.submittedAt,
+    submittedAt: a.submittedAt?.toISOString() ?? null,
+    reopenVersion: a.flags.reopenVersion ?? 0,
+    writeVersion: a.flags.writeVersion ?? 0,
+  }
+}
+export type AttemptStatus = ReturnType<typeof attemptStatus>
+
 /** Öğrencinin gördüğü hâl: doğru cevaplar ve puanlama ayrıntıları YOK. */
 export function studentView(a: ExamAttempt, session: ExamSession) {
   const project = examProject(a.projectId)!
   const def = DEFINITION_BANK.find((d) => d.id === a.definitionId)!
   return {
-    attemptId: a.id,
+    ...attemptStatus(a),
     session: { title: session.title, config: session.config },
     student: { no: a.studentNo, name: a.studentName },
-    deadlineAt: a.deadlineAt.toISOString(),
-    submitted: !!a.submittedAt,
     mcq: a.mcq.map(({ id, order }) => {
       const q = MCQ_BANK.find((x) => x.id === id)!
       return { id, q: q.q, options: order.map((o) => ({ value: o, text: q.options[o] })) }
@@ -177,6 +193,10 @@ export function studentView(a: ExamAttempt, session: ExamSession) {
 export type StudentView = ReturnType<typeof studentView>
 
 export interface SaveInput {
+  /** Deadline observed by this editor. An extension invalidates an in-flight write. */
+  expectedDeadlineAt?: string
+  /** Compare-and-swap token: a timed-out older request cannot overwrite a newer save. */
+  expectedWriteVersion?: number
   mcq?: Record<string, number>
   definition?: string
   circuit?: unknown
@@ -186,11 +206,13 @@ export interface SaveInput {
   pastes?: number
 }
 
-const isOver = (a: ExamAttempt) => Date.now() > a.deadlineAt.getTime() + LIMITS.graceMs
+async function lockAttempt(db: Db, id: string) {
+  const a = (await db.select().from(examAttempts).where(eq(examAttempts.id, id)).for('update'))[0]
+  if (!a) throw new ExamError(404, 'Attempt not found')
+  return a
+}
 
-export async function saveAttempt(db: Db, a: ExamAttempt, input: SaveInput) {
-  if (a.submittedAt) throw new ExamError(409, 'Already submitted')
-  if (isOver(a)) { await finalize(db, a.id); throw new ExamError(409, 'Time is up. Your last saved answers were submitted.') }
+function savedFields(a: ExamAttempt, input: SaveInput): Partial<ExamAttempt> {
   const set: Partial<ExamAttempt> = { savedAt: new Date(), updatedAt: new Date() }
   const answers = { ...a.answers }
   if (input.mcq) {
@@ -210,51 +232,101 @@ export async function saveAttempt(db: Db, a: ExamAttempt, input: SaveInput) {
     set.code = input.code
   }
   const add = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(1000, Math.floor(n))) : 0)
-  if (input.blur || input.pastes) set.flags = { blur: a.flags.blur + add(input.blur), pastes: a.flags.pastes + add(input.pastes) }
-  await db.update(examAttempts).set(set).where(and(eq(examAttempts.id, a.id), sql`${examAttempts.submittedAt} is null`))
+  set.flags = {
+    ...a.flags, blur: a.flags.blur + add(input.blur), pastes: a.flags.pastes + add(input.pastes),
+    writeVersion: (a.flags.writeVersion ?? 0) + 1,
+  }
+  return set
 }
 
-export async function submitAttempt(db: Db, a: ExamAttempt, input: SaveInput) {
-  if (a.submittedAt) return
-  if (!isOver(a)) await saveAttempt(db, a, input)
-  await finalize(db, a.id)
+export type SubmitMode = 'manual' | 'automatic'
+
+/** All student mutations re-read under the same row lock as extensions and teacher submissions.
+ * Never authorize from the snapshot captured by authentication (or from the browser clock).
+ */
+async function writeAttempt(db: Db, snapshot: ExamAttempt, input: SaveInput, mode: SubmitMode | 'save') {
+  const result = await db.transaction(async (tx) => {
+    let a = await lockAttempt(tx, snapshot.id)
+    if (a.tokenHash !== snapshot.tokenHash) throw new ExamError(401, 'No active exam on this device')
+    const expected = input.expectedDeadlineAt ?? snapshot.deadlineAt.toISOString()
+    if (expected !== a.deadlineAt.toISOString()) return { a, saved: false, transitioned: false, expired: false }
+    if (a.submittedAt) {
+      if (mode === 'save') throw new ExamError(409, 'Already submitted')
+      return { a, saved: false, transitioned: false, expired: false }
+    }
+    if (input.expectedWriteVersion !== undefined && input.expectedWriteVersion !== (a.flags.writeVersion ?? 0)) {
+      return { a, saved: false, transitioned: false, expired: false }
+    }
+    const now = Date.now()
+    const expired = now > a.deadlineAt.getTime() + LIMITS.graceMs
+    // An early automatic request is only a status synchronization, never a submission.
+    if (mode === 'automatic' && now < a.deadlineAt.getTime()) {
+      return { a, saved: false, transitioned: false, expired: false }
+    }
+    if (!expired) {
+      a = (await tx.update(examAttempts).set(savedFields(a, input)).where(eq(examAttempts.id, a.id)).returning())[0]
+    }
+    const transition = mode !== 'save' || expired
+    if (transition) a = await finalizeLocked(tx, a)
+    return { a, saved: !expired, transitioned: transition, expired }
+  })
+  // Transactions have committed before any grading can start.
+  if (result.transitioned) enqueueSubmissionGrade(db, result.a)
+  if (mode === 'save' && result.expired) throw new ExamError(409, 'Time is up. Your last saved answers were submitted.')
+  return { status: attemptStatus(result.a), saved: result.saved, transitioned: result.transitioned }
 }
+
+export const saveAttempt = (db: Db, a: ExamAttempt, input: SaveInput) => writeAttempt(db, a, input, 'save')
+export const submitAttempt = (db: Db, a: ExamAttempt, input: SaveInput, mode: SubmitMode) => writeAttempt(db, a, input, mode)
 
 /** Teslim: çoktan seçmeli puanı hemen hesaplanır, proje puanlaması kuyruğa girer. */
 export async function finalize(db: Db, attemptId: string) {
-  const a = await getAttempt(db, attemptId)
-  if (!a || a.submittedAt) return
+  const result = await db.transaction(async (tx) => {
+    // An attempt may be deleted after Close & submit all selects its ID.
+    const a = (await tx.select().from(examAttempts).where(eq(examAttempts.id, attemptId)).for('update'))[0]
+    if (!a || a.submittedAt) return null
+    return finalizeLocked(tx, a)
+  })
+  if (result) enqueueSubmissionGrade(db, result)
+}
+
+/** Caller holds the attempt row lock until commit. */
+async function finalizeLocked(db: Db, a: ExamAttempt) {
   const s = await getSession(db, a.sessionId)
   const pts = s?.config.mcqPoints ?? DEFAULT_CONFIG.mcqPoints
   let correct = 0
   for (const m of a.mcq) if (a.answers.mcq[m.id] === MCQ_BANK.find((q) => q.id === m.id)?.answer) correct++
-  await db.update(examAttempts).set({ submittedAt: new Date(), mcqScore: correct * pts, gradeStatus: 'pending', updatedAt: new Date() })
-    .where(and(eq(examAttempts.id, a.id), sql`${examAttempts.submittedAt} is null`))
-  enqueueGrade(db, a.id)
+  return (await db.update(examAttempts).set({ submittedAt: new Date(), mcqScore: correct * pts, gradeStatus: 'pending', updatedAt: new Date() })
+    .where(eq(examAttempts.id, a.id)).returning())[0]
 }
+
+export type SubmissionIdentity = { deadlineAt: Date; submittedAt: Date }
+const enqueueSubmissionGrade = (db: Db, a: Pick<ExamAttempt, 'id' | 'deadlineAt' | 'submittedAt'>) =>
+  enqueueGrade(db, a.id, { deadlineAt: a.deadlineAt, submittedAt: a.submittedAt! })
 
 // ---------------------------------------------------------------- proje puanlama kuyruğu (tek örnek, sıralı)
 let chain: Promise<void> = Promise.resolve()
 const queued = new Set<string>()
-type Grader = (db: Db, attemptId: string) => Promise<void>
+type Grader = (db: Db, attemptId: string, submission?: SubmissionIdentity) => Promise<void>
 let grader: Grader | null = null
 /** Puanlayıcı ayrı modülde (derleyici + benzetim); rotalar başlarken bağlar. Testler kendi puanlayıcısını verir. */
 export const setGrader = (g: Grader | null) => { grader = g }
 
-export function enqueueGrade(db: Db, attemptId: string) {
-  if (!grader || queued.has(attemptId)) return
-  queued.add(attemptId)
+export function enqueueGrade(db: Db, attemptId: string, submission?: SubmissionIdentity) {
+  const key = submission ? `${attemptId}/${submission.deadlineAt.toISOString()}/${submission.submittedAt.toISOString()}` : attemptId
+  if (!grader || queued.has(key)) return
+  queued.add(key)
   const g = grader
-  chain = chain.then(() => g(db, attemptId)).catch(() => {}).finally(() => { queued.delete(attemptId) })
+  chain = chain.then(() => g(db, attemptId, submission)).catch(() => {}).finally(() => { queued.delete(key) })
 }
 export const gradingIdle = () => chain
 
 /** Teslim edilmiş ama puanlanmamış girişleri (ör. sunucu yeniden başladıysa) kuyruğa alır. */
 export async function enqueuePending(db: Db, sessionId: string) {
-  const rows = await db.select({ id: examAttempts.id }).from(examAttempts).where(and(
+  const rows = await db.select({ id: examAttempts.id, deadlineAt: examAttempts.deadlineAt, submittedAt: examAttempts.submittedAt }).from(examAttempts).where(and(
     eq(examAttempts.sessionId, sessionId), sql`${examAttempts.submittedAt} is not null`, inArray(examAttempts.gradeStatus, ['pending', 'grading']),
   ))
-  for (const r of rows) enqueueGrade(db, r.id)
+  for (const r of rows) enqueueSubmissionGrade(db, r)
 }
 
 export function totalScore(a: ExamAttempt, cfg: ExamConfig) {

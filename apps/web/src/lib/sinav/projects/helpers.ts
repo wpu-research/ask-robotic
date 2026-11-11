@@ -4,6 +4,7 @@ import { part, partsOf, pin, unoOnly, UNO_GNDS, wire } from '@/lib/lab/activitie
 import type { ExamGoalCtx } from '../types'
 
 export { part, partsOf, pin, unoOnly, UNO_GNDS, wire }
+export { codeEvidence } from './code-evidence'
 
 /** Yorumları siler (kod hedefleri yorum satırlarına kanmasın). */
 export const noComments = (code: string) => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
