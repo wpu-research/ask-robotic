@@ -4,6 +4,7 @@ import { createTestDb } from '@/lib/test-db'
 import { createSession, extendAttempt, finalize, getAttempt, setGrader, setSessionStatus, startAttempt } from './service'
 import { gradeAttempt } from './grader'
 import type { ProjectGrade } from './types'
+import { MOCK_PROJECT } from './projects/mock'
 
 const grade = vi.hoisted(() => vi.fn())
 vi.mock('./grade', () => ({ gradeProject: grade }))
@@ -29,6 +30,16 @@ describe('grading and reopening', () => {
     grade.mockResolvedValue(result)
     await gradeAttempt(db, id)
     expect((await getAttempt(db, id))!).toMatchObject({ projectScore: 100, gradeStatus: 'done' })
+  })
+  it('resolves mock01 through the production grading path, never substituting a real project', async () => {
+    const s = await createSession(db, { title: 'MOCK', durationMin: 90, config: { projectMode: 'mock' } })
+    await setSessionStatus(db, s.id, 'open')
+    const joined = await startAttempt(db, { code: s.code, studentNo: 'MOCK-STUDENT', studentName: 'Student' })
+    await finalize(db, joined.attemptId)
+    grade.mockResolvedValue(result)
+    await gradeAttempt(db, joined.attemptId)
+    expect(grade).toHaveBeenCalledWith(MOCK_PROJECT, MOCK_PROJECT.starter().circuit, MOCK_PROJECT.starter().code, expect.any(Function))
+    expect((await getAttempt(db, joined.attemptId))!).toMatchObject({ projectId: 'mock01', projectScore: 100, gradeStatus: 'done' })
   })
   it('ignores an older queued job that starts after reopening and resubmission', async () => {
     await finalize(db, id)

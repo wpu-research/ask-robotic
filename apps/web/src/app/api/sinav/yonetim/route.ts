@@ -20,9 +20,12 @@ export async function POST(req: Request) {
     const durationMin = Number(b.durationMin)
     if (title.length < 3 || title.length > 120) return fail(400, 'Title is required')
     if (!Number.isInteger(durationMin) || durationMin < 10 || durationMin > 300) return fail(400, 'Duration must be 10-300 minutes')
+    if (b.config !== undefined && (b.config === null || typeof b.config !== 'object' || Array.isArray(b.config))) return fail(400, 'Invalid exam config')
     const c = (b.config ?? {}) as Record<string, unknown>
+    if (c.projectMode !== undefined && c.projectMode !== 'exam' && c.projectMode !== 'mock') return fail(400, 'Invalid project mode')
     const num = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : undefined)
     const config = {
+      projectMode: c.projectMode,
       mcqCount: num(c.mcqCount, 0, 42), mcqPoints: num(c.mcqPoints, 0, 20),
       definitionPoints: num(c.definitionPoints, 0, 50), projectPoints: num(c.projectPoints, 0, 100),
     }

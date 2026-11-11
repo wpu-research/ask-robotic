@@ -75,7 +75,8 @@
 .exam-admin .card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
 .exam-admin-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .exam-admin-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
-.exam-admin-form input { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; width: 110px; background: var(--bg); color: var(--text); }
+.exam-admin-form input, .exam-admin-form select { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; width: 110px; background: var(--bg); color: var(--text); }
+.exam-admin-form select { width: auto; max-width: 100%; }
 .exam-admin-form input.wide { width: 280px; }
 .exam-table-wrap { overflow-x: auto; }
 .exam-table { width: 100%; border-collapse: collapse; font-size: 14px; }

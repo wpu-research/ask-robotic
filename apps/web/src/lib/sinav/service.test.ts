@@ -1,11 +1,13 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createTestDb } from '@/lib/test-db'
-import { eq, examAttempts, type Db } from '@ask/db'
+import { eq, examAttempts, examSessions, type Db } from '@ask/db'
 import { EXAM_PROJECTS } from './projects'
-import { MCQ_BANK } from './questions'
+import { MOCK_PROJECT } from './projects/mock'
+import { DEFINITION_BANK, MCQ_BANK } from './questions'
 import {
   attemptByToken, createSession, ExamError, extendAttempt, finalize, getAttempt, gradingIdle, listAttempts, saveAttempt,
   setGrader, setSessionStatus, startAttempt, studentView, submitAttempt, allowRelogin, totalScore, attemptStatus, LIMITS, enqueuePending,
+  DEFAULT_CONFIG, listSessions, type ExamConfig,
 } from './service'
 
 let db: Db
@@ -51,12 +53,16 @@ describe.skipIf(EXAM_PROJECTS.length === 0)('sınav servisi', () => {
     const rows = await listAttempts(db, s.id)
     const counts = new Map<string, number>()
     for (const r of rows) counts.set(r.projectId, (counts.get(r.projectId) ?? 0) + 1)
+    expect([...counts.keys()].sort()).toEqual(EXAM_PROJECTS.map((p) => p.id).sort())
+    expect(counts.has(MOCK_PROJECT.id)).toBe(false)
     expect([...counts.values()].every((c) => c === 2)).toBe(true)
     const a = rows[0]
     expect(new Set(a.mcq.map((m) => m.id)).size).toBe(10)
     const view = studentView(a, s)
     expect(JSON.stringify(view)).not.toMatch(/"answer"|"why"|"rubric"/)
     expect(view.mcq[0].options).toHaveLength(4)
+    const def = DEFINITION_BANK.find((d) => d.id === a.definitionId)!
+    expect(view.definition).toEqual({ id: def.id, term: def.term, prompt: def.prompt, points: FULL.definitionPoints })
   })
 
   it('başka cihazdan giriş engellenir, öğretmen izin verince devralınır', async () => {
@@ -112,6 +118,10 @@ describe.skipIf(EXAM_PROJECTS.length === 0)('sınav servisi', () => {
     const a = (await getAttempt(db, r.attemptId))!
     expect(a.mcq).toEqual([])
     expect(studentView(a, s).session.config.projectPoints).toBe(100)
+    expect(s.config).toEqual(DEFAULT_CONFIG)
+    expect(s.config).not.toHaveProperty('projectMode')
+    const def = DEFINITION_BANK.find((d) => d.id === a.definitionId)!
+    expect(studentView(a, s).definition).toEqual({ id: def.id, term: def.term, prompt: def.prompt, points: 0 })
   })
 
   it('sınavı kapatmak açık girişleri teslim eder', async () => {
@@ -316,5 +326,107 @@ describe.skipIf(EXAM_PROJECTS.length === 0)('sınav servisi', () => {
     await db.update(examAttempts).set({ tokenHash: 'new-device' }).where(eq(examAttempts.id, a.id))
     await expect(saveAttempt(db, a, { code: 'old-device' })).rejects.toMatchObject({ status: 401 })
     await expect(submitAttempt(db, a, {}, 'manual')).rejects.toMatchObject({ status: 401 })
+  })
+})
+
+describe('practice-only project mode', () => {
+  it('assigns the same new task and blank starter to everyone, with independent tokens and work', async () => {
+    // A title other than MOCK must work: explicit configuration alone determines assignment.
+    const s = await createSession(db, { title: 'Shared practice', durationMin: 90, config: { projectMode: 'mock' } })
+    await setSessionStatus(db, s.id, 'open')
+    const joins = []
+    for (const studentNo of ['MOCK-A', 'MOCK-B', 'MOCK-C']) {
+      joins.push(await startAttempt(db, { code: s.code, studentNo, studentName: `Student ${studentNo}` }))
+    }
+    expect(new Set(joins.map((j) => j.attemptId)).size).toBe(3)
+    expect(new Set(joins.map((j) => j.token)).size).toBe(3)
+    const rows = await listAttempts(db, s.id)
+    const starter = MOCK_PROJECT.starter()
+    for (const a of rows) {
+      expect(a.projectId).toBe('mock01')
+      expect(a.circuit).toEqual(starter.circuit)
+      expect(a.code).toBe(starter.code)
+      expect(a.mcq).toEqual([])
+      expect(a.answers).toEqual({ mcq: {}, definition: '' })
+      expect(a.deadlineAt.getTime() - a.startedAt.getTime()).toBeGreaterThan(89 * 60_000)
+      expect(a.deadlineAt.getTime() - a.startedAt.getTime()).toBeLessThanOrEqual(91 * 60_000)
+      const view = studentView(a, s)
+      expect(view.project).toEqual(studentView(rows[0], s).project)
+      expect(view.project.brief).toContain('PRACTICE ONLY')
+      expect(view.project.brief).toContain('NOT appear in the real exam')
+      expect(view.session.config).toEqual({ ...DEFAULT_CONFIG, projectMode: 'mock' })
+      expect(view.definition).toEqual({ id: '', term: '', prompt: '', points: 0 })
+      expect(JSON.stringify(view)).not.toMatch(/"solution"|"check"|"scenario"|"tokenHash"|"projectGrade"|"rubric"/)
+      expect(view.code).not.toBe(MOCK_PROJECT.solution().code)
+      expect(totalScore(a, s.config)).toEqual({ project: null, total: 0, max: 100 })
+    }
+    const a = (await attemptByToken(db, joins[0].token))!
+    const b = (await attemptByToken(db, joins[1].token))!
+    await saveAttempt(db, a, { code: '// student A work', circuit: MOCK_PROJECT.solution().circuit, blur: 1, expectedWriteVersion: 0 })
+    expect(await getAttempt(db, b.id)).toEqual(b)
+    await saveAttempt(db, b, { code: '// student B work', expectedWriteVersion: 0 })
+    const savedA = (await getAttempt(db, a.id))!
+    expect(savedA.code).toBe('// student A work')
+    expect(savedA.circuit).not.toEqual(starter.circuit)
+    expect(savedA.flags.blur).toBe(1)
+    const savedB = (await getAttempt(db, b.id))!
+    expect(savedB.code).toBe('// student B work')
+    expect(savedB.circuit).toEqual(starter.circuit)
+    expect(savedB.flags.blur).toBe(0)
+    // Shared task does not mean shared device identity, answers or submission state.
+    const again = await startAttempt(db, { code: s.code, studentNo: a.studentNo, studentName: a.studentName }, joins[0].token)
+    expect(again).toEqual(joins[0])
+    await expect(startAttempt(db, { code: s.code, studentNo: a.studentNo, studentName: a.studentName }, joins[1].token)).rejects.toMatchObject({ status: 409 })
+    await submitAttempt(db, savedA, {}, 'manual')
+    await gradingIdle()
+    expect((await getAttempt(db, b.id))!.submittedAt).toBeNull()
+  })
+
+  it.each([undefined, 'exam'] as const)('keeps all 25 real projects for %s mode, even with the title MOCK', async (projectMode) => {
+    const s = await createSession(db, { title: 'MOCK', durationMin: 90, config: projectMode ? { projectMode } : undefined })
+    // Access-code spelling also cannot select practice mode.
+    if (!projectMode) {
+      await db.update(examSessions).set({ code: 'MOCK01' }).where(eq(examSessions.id, s.id))
+      s.code = 'MOCK01'
+    }
+    await setSessionStatus(db, s.id, 'open')
+    for (let i = 0; i < 25; i++) await startAttempt(db, { code: s.code, studentNo: `REAL-${i}`, studentName: `Student ${i}` })
+    expect((await listAttempts(db, s.id)).map((a) => a.projectId).sort()).toEqual(EXAM_PROJECTS.map((p) => p.id).sort())
+    expect(s.config.projectMode).toBe(projectMode)
+  })
+
+  it('normalizes malicious extra sections and weights into a project-only 100-point mock', async () => {
+    const config: ExamConfig = { ...FULL, projectMode: 'mock', projectPoints: 1 }
+    const s = await createSession(db, { title: 'Practice', durationMin: 90, config })
+    expect(s.config).toEqual({ ...DEFAULT_CONFIG, projectMode: 'mock' })
+    expect(config).toEqual({ ...FULL, projectMode: 'mock', projectPoints: 1 }) // do not mutate caller input
+    await setSessionStatus(db, s.id, 'open')
+    const joined = await startAttempt(db, { code: s.code, studentNo: 'PRACTICE', studentName: 'Student' })
+    const a = (await getAttempt(db, joined.attemptId))!
+    expect(a.mcq).toEqual([])
+    // The student view and totals also defend against externally supplied, noncanonical JSON.
+    expect(studentView(a, { ...s, config }).session.config).toEqual(s.config)
+    expect(totalScore({ ...a, projectScore: 100, mcqScore: 30, definitionScore: 10 }, config)).toEqual({ project: 100, total: 100, max: 100 })
+  })
+
+  it('redacts every real definition assignment to the same empty practice placeholder', async () => {
+    const s = await createSession(db, { title: 'Practice', durationMin: 90, config: { projectMode: 'mock' } })
+    await setSessionStatus(db, s.id, 'open')
+    const joined = await startAttempt(db, { code: s.code, studentNo: 'REDACT', studentName: 'Student' })
+    const a = (await getAttempt(db, joined.attemptId))!
+    // Mock display must not even depend on a valid ID in the real definition bank.
+    for (const definitionId of [...DEFINITION_BANK.map((d) => d.id), 'unknown-definition']) {
+      const view = studentView({ ...a, definitionId }, s)
+      expect(view.definition).toEqual({ id: '', term: '', prompt: '', points: 0 })
+      expect(view.mcq).toEqual([])
+    }
+  })
+
+  it.each(['unknown', 'MOCK', '', null, true, 1, [], {}])('rejects unknown or malformed mode %j before creating a session', async (projectMode) => {
+    const before = (await listSessions(db)).length
+    await expect(createSession(db, {
+      title: 'Invalid mode', durationMin: 90, config: { projectMode } as Partial<ExamConfig>,
+    })).rejects.toMatchObject({ status: 400, message: 'Invalid project mode' })
+    expect((await listSessions(db)).length).toBe(before)
   })
 })

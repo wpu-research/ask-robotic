@@ -25,6 +25,23 @@ Derleme kotası sınavdaki öğrenci için IP değil giriş başınadır (dakika
 Kod: `apps/web/src/lib/sinav` (types, grade, service, grader, questions, projects/a|b|c), rotalar `app/api/sinav`, sayfalar `app/sinav`.
 Test: `cd apps/web && npx vitest run src/lib/sinav` (her projenin çözümü 100, boş başlangıç < 30).
 
+## MOCK: herkese aynı, gerçek sınavdan ayrı örnek
+
+- Öğretmen sınav oluştururken **Project mode → Practice · one shared mock question** seçeneğini kullanabilir. Bu mod mevcut JSON
+  `config.projectMode: "mock"` alanıyla saklanır; migration gerektirmez.
+- Her katılımcıya aynı `mock01` görevi ve aynı boş başlangıç verilir. Öğrencilerin
+  girişleri, devreleri, kodları ve puanları birbirinden bağımsızdır.
+- `mock01` ayrı bir alıştırmadır; gerçek sınavın `p01`–`p25` havuzunda yer almaz.
+  Gerçek sınavların dengeli atama havuzu hâlâ tam 25 projedir.
+- MOCK yalnız bir proje içerir (100 puan); çoktan seçmeli ve tanım bölümleri sunucuda kapatılır.
+- Oturumun başlığı/kodu modu belirlemez. Eski ve normal sınavlarda mod eksikse gerçek
+  sınav havuzu kullanılır; sırf başlığı `MOCK` olan normal bir oturumun davranışı değişmez.
+- Sınav kodunu bilen herkes kendi öğrenci numarası ve ad-soyadıyla girebilir; ayrıca
+  site hesabı gerekmez. Aynı öğrenci numarası için mevcut cihaz/devralma kuralları korunur.
+- Örnek projenin kod puanları sınırlı statik sözdizimi göstergeleridir; genel C++
+  erişilebilirlik/veri akışı kanıtı değildir. Davranış puanları sonlu benzetim
+  senaryolarıyla ölçülür; her olası zamanlama ve kötü niyetli programa karşı tam kanıt sayılmaz.
+
 ## Süre, kayıt ve teslim güvenilirliği
 
 - Öğrenci sayacı sunucunun `serverNow`/`deadlineAt` değerlerine ve tarayıcının monoton geçen süresine dayanır;

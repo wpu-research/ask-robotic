@@ -396,7 +396,7 @@ export const examSessions = pgTable('exam_sessions', {
   status: text('status').notNull().default('draft'),
   durationMin: integer('duration_min').notNull().default(90),
   // { mcqCount, mcqPoints (soru başına), definitionPoints, projectPoints }
-  config: jsonb('config').$type<{ mcqCount: number; mcqPoints: number; definitionPoints: number; projectPoints: number }>().notNull(),
+  config: jsonb('config').$type<{ mcqCount: number; mcqPoints: number; definitionPoints: number; projectPoints: number; projectMode?: 'exam' | 'mock' }>().notNull(),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex('exam_sessions_code').on(t.code)])

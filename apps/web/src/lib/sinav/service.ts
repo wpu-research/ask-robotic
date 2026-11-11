@@ -4,6 +4,7 @@ import { and, asc, eq, examAttempts, examSessions, inArray, sql, type Db } from 
 import type { Circuit } from '@/lib/lab/contract'
 import { isCircuit, normalizeCircuit } from '@/lib/lab/ops'
 import { examProject, EXAM_PROJECTS } from './projects'
+import { MOCK_PROJECT } from './projects/mock'
 import { DEFINITION_BANK, MCQ_BANK } from './questions'
 
 export type ExamSession = typeof examSessions.$inferSelect
@@ -24,9 +25,19 @@ export class ExamError extends Error {
 }
 
 // ---------------------------------------------------------------- öğretmen
-export async function createSession(db: Db, input: { title: string; durationMin: number; config?: Partial<ExamConfig>; createdBy?: string }) {
-  const config = { ...DEFAULT_CONFIG, ...input.config }
+function normalizeConfig(input: Partial<ExamConfig> = {}): ExamConfig {
+  if (input.projectMode !== undefined && input.projectMode !== 'exam' && input.projectMode !== 'mock') {
+    throw new ExamError(400, 'Invalid project mode')
+  }
+  // Ignore extra sections/weights in a mock, including requests from non-UI callers.
+  if (input.projectMode === 'mock') return { ...DEFAULT_CONFIG, projectMode: 'mock' }
+  const config = { ...DEFAULT_CONFIG, ...input }
   config.mcqCount = Math.max(0, Math.min(MCQ_BANK.length, Math.round(config.mcqCount)))
+  return config
+}
+
+export async function createSession(db: Db, input: { title: string; durationMin: number; config?: Partial<ExamConfig>; createdBy?: string }) {
+  const config = normalizeConfig(input.config)
   for (let i = 0; i < 5; i++) {
     const code = Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
     const rows = await db.insert(examSessions).values({ code, title: input.title, durationMin: input.durationMin, config, createdBy: input.createdBy })
@@ -100,6 +111,7 @@ export async function startAttempt(db: Db, input: StartInput, cookieToken?: stri
   const session = (await db.select().from(examSessions).where(eq(examSessions.code, code)))[0]
   if (!session) throw new ExamError(404, 'Exam code not found')
   if (session.status !== 'open') throw new ExamError(403, session.status === 'closed' ? 'This exam is closed' : 'This exam has not started yet')
+  const config = normalizeConfig(session.config)
 
   const studentNo = input.studentNo.trim()
   const existing = (await db.select().from(examAttempts).where(and(eq(examAttempts.sessionId, session.id), eq(examAttempts.studentNo, studentNo))))[0]
@@ -115,7 +127,8 @@ export async function startAttempt(db: Db, input: StartInput, cookieToken?: stri
   }
 
   // Dengeli proje ataması: oturumda en az kullanılan projelerden rastgele biri
-  const counts = new Map(EXAM_PROJECTS.map((p) => [p.id, 0]))
+  const projects = config.projectMode === 'mock' ? [MOCK_PROJECT] : EXAM_PROJECTS
+  const counts = new Map(projects.map((p) => [p.id, 0]))
   const used = await db.select({ p: examAttempts.projectId, n: sql<number>`count(*)::int` }).from(examAttempts)
     .where(eq(examAttempts.sessionId, session.id)).groupBy(examAttempts.projectId)
   for (const u of used) if (counts.has(u.p)) counts.set(u.p, u.n)
@@ -129,8 +142,8 @@ export async function startAttempt(db: Db, input: StartInput, cookieToken?: stri
   for (const q of shuffle(MCQ_BANK)) byWeek.set(q.week, [...(byWeek.get(q.week) ?? []), q])
   const picked: string[] = []
   const weeks = shuffle([...byWeek.keys()])
-  while (picked.length < session.config.mcqCount && weeks.some((w) => byWeek.get(w)!.length)) {
-    for (const w of weeks) { const q = byWeek.get(w)!.shift(); if (q && picked.length < session.config.mcqCount) picked.push(q.id) }
+  while (picked.length < config.mcqCount && weeks.some((w) => byWeek.get(w)!.length)) {
+    for (const w of weeks) { const q = byWeek.get(w)!.shift(); if (q && picked.length < config.mcqCount) picked.push(q.id) }
   }
   const mcq = shuffle(picked).map((id) => ({ id, order: shuffle([0, 1, 2, 3].slice(0, MCQ_BANK.find((q) => q.id === id)!.options.length)) }))
   const definitionId = DEFINITION_BANK[randomInt(DEFINITION_BANK.length)].id
@@ -171,16 +184,20 @@ export type AttemptStatus = ReturnType<typeof attemptStatus>
 /** Öğrencinin gördüğü hâl: doğru cevaplar ve puanlama ayrıntıları YOK. */
 export function studentView(a: ExamAttempt, session: ExamSession) {
   const project = examProject(a.projectId)!
-  const def = DEFINITION_BANK.find((d) => d.id === a.definitionId)!
+  const config = normalizeConfig(session.config)
+  // Hidden sections must not disclose real exam-bank content through the practice API.
+  const def = config.projectMode === 'mock'
+    ? { id: '', term: '', prompt: '' }
+    : DEFINITION_BANK.find((d) => d.id === a.definitionId)!
   return {
     ...attemptStatus(a),
-    session: { title: session.title, config: session.config },
+    session: { title: session.title, config },
     student: { no: a.studentNo, name: a.studentName },
     mcq: a.mcq.map(({ id, order }) => {
       const q = MCQ_BANK.find((x) => x.id === id)!
       return { id, q: q.q, options: order.map((o) => ({ value: o, text: q.options[o] })) }
     }),
-    definition: { id: def.id, term: def.term, prompt: def.prompt, points: session.config.definitionPoints },
+    definition: { id: def.id, term: def.term, prompt: def.prompt, points: config.definitionPoints },
     project: {
       id: project.id, title: project.title, story: project.story, brief: project.brief, allowedParts: project.allowedParts,
       requirements: project.goals.map((g) => ({ id: g.id, text: g.text, kind: g.kind, points: g.points })),
@@ -293,7 +310,7 @@ export async function finalize(db: Db, attemptId: string) {
 /** Caller holds the attempt row lock until commit. */
 async function finalizeLocked(db: Db, a: ExamAttempt) {
   const s = await getSession(db, a.sessionId)
-  const pts = s?.config.mcqPoints ?? DEFAULT_CONFIG.mcqPoints
+  const pts = normalizeConfig(s?.config).mcqPoints
   let correct = 0
   for (const m of a.mcq) if (a.answers.mcq[m.id] === MCQ_BANK.find((q) => q.id === m.id)?.answer) correct++
   return (await db.update(examAttempts).set({ submittedAt: new Date(), mcqScore: correct * pts, gradeStatus: 'pending', updatedAt: new Date() })
@@ -330,7 +347,8 @@ export async function enqueuePending(db: Db, sessionId: string) {
 }
 
 export function totalScore(a: ExamAttempt, cfg: ExamConfig) {
+  cfg = normalizeConfig(cfg)
   const project = a.projectScore == null ? null : Math.round((a.projectScore * cfg.projectPoints) / 100)
-  const total = (a.mcqScore ?? 0) + (a.definitionScore ?? 0) + (project ?? 0)
+  const total = (cfg.projectMode === 'mock' ? 0 : (a.mcqScore ?? 0) + (a.definitionScore ?? 0)) + (project ?? 0)
   return { project, total, max: cfg.mcqCount * cfg.mcqPoints + cfg.definitionPoints + cfg.projectPoints }
 }

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { LabEditor } from '@/components/lab/lab-editor'
 import type { Circuit, PartType } from '@/lib/lab/contract'
+import type { ExamConfig } from '@/lib/sinav/service'
 import { downloadExamPdf } from './circuit-svg'
 
 const api = async (url: string, init?: RequestInit & { json?: unknown }) => {
@@ -13,21 +14,23 @@ const api = async (url: string, init?: RequestInit & { json?: unknown }) => {
 }
 const time = (d: string | null | undefined) => (d ? new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '–')
 
-interface Session { id: string; code: string; title: string; status: string; durationMin: number; createdAt: string; config: { mcqCount: number; mcqPoints: number; definitionPoints: number; projectPoints: number } }
+interface Session { id: string; code: string; title: string; status: string; durationMin: number; createdAt: string; config: ExamConfig }
+const modeLabel = (config: ExamConfig) => config.projectMode === 'mock' ? 'Practice · same question for everyone' : 'Exam · 25-project pool'
 
 // ---------------------------------------------------------------- oturum listesi
 export function ExamSessions() {
   const [sessions, setSessions] = useState<Session[]>([])
   const [err, setErr] = useState('')
-  const [f, setF] = useState({ title: 'ESOF 323 Midterm', durationMin: 90, mcqCount: 0, mcqPoints: 0, definitionPoints: 0, projectPoints: 100 })
+  const [f, setF] = useState({ title: 'ESOF 323 Midterm', durationMin: 90, projectMode: 'exam' as 'exam' | 'mock', mcqCount: 0, mcqPoints: 0, definitionPoints: 0, projectPoints: 100 })
   const load = useCallback(() => api('/api/sinav/yonetim').then((b) => setSessions(b.sessions)).catch((e) => setErr(e.message)), [])
   useEffect(() => { void load() }, [load])
   const total = f.mcqCount * f.mcqPoints + f.definitionPoints + f.projectPoints
+  const mock = f.projectMode === 'mock'
 
   async function create(e: React.FormEvent) {
     e.preventDefault(); setErr('')
     try {
-      await api('/api/sinav/yonetim', { method: 'POST', json: { title: f.title, durationMin: f.durationMin, config: { mcqCount: f.mcqCount, mcqPoints: f.mcqPoints, definitionPoints: f.definitionPoints, projectPoints: f.projectPoints } } })
+      await api('/api/sinav/yonetim', { method: 'POST', json: { title: f.title, durationMin: f.durationMin, config: { projectMode: f.projectMode, mcqCount: f.mcqCount, mcqPoints: f.mcqPoints, definitionPoints: f.definitionPoints, projectPoints: f.projectPoints } } })
       await load()
     } catch (e) { setErr((e as Error).message) }
   }
@@ -38,28 +41,36 @@ export function ExamSessions() {
       <div className="exam-actions"><h1>ESOF 323 · Online exams</h1><Link className="btn btn-secondary" href="/sinav/yonetim/projeler">Preview the 25 projects</Link></div>
       <form className="card exam-admin-form" onSubmit={create}>
         <label>Title<input className="wide" value={f.title} onChange={(e) => setF((x) => ({ ...x, title: e.target.value }))} /></label>
+        <label>Project mode<select value={f.projectMode} onChange={(e) => {
+          const projectMode = e.target.value === 'mock' ? 'mock' : 'exam'
+          setF((x) => ({ ...x, projectMode, ...(projectMode === 'mock' ? { mcqCount: 0, mcqPoints: 0, definitionPoints: 0, projectPoints: 100 } : {}) }))
+        }}>
+          <option value="exam">Exam · 25 real projects</option>
+          <option value="mock">Practice · one shared mock question</option>
+        </select></label>
         <label>Duration (min)<input type="number" min={10} max={300} value={f.durationMin} onChange={num('durationMin')} /></label>
-        <label>MCQ count<input type="number" min={0} max={42} value={f.mcqCount} onChange={num('mcqCount')} /></label>
-        <label>Pts / MCQ<input type="number" min={0} max={20} value={f.mcqPoints} onChange={num('mcqPoints')} /></label>
-        <label>Definition pts<input type="number" min={0} max={50} value={f.definitionPoints} onChange={num('definitionPoints')} /></label>
-        <label>Project pts<input type="number" min={0} max={100} value={f.projectPoints} onChange={num('projectPoints')} /></label>
+        <label>MCQ count<input type="number" min={0} max={42} value={f.mcqCount} disabled={mock} onChange={num('mcqCount')} /></label>
+        <label>Pts / MCQ<input type="number" min={0} max={20} value={f.mcqPoints} disabled={mock} onChange={num('mcqPoints')} /></label>
+        <label>Definition pts<input type="number" min={0} max={50} value={f.definitionPoints} disabled={mock} onChange={num('definitionPoints')} /></label>
+        <label>Project pts<input type="number" min={0} max={100} value={f.projectPoints} disabled={mock} onChange={num('projectPoints')} /></label>
         <span className={total === 100 ? 'muted' : 'exam-pill warn'}>Total {total}</span>
         <button className="btn btn-primary">Create exam</button>
+        {mock && <p className="muted">One practice-only question for everyone, worth 100 points. It is not included in the 25 real exam projects.</p>}
       </form>
       {err && <p className="exam-error">{err}</p>}
       <div className="card exam-table-wrap">
         <table className="exam-table">
-          <thead><tr><th>Code</th><th>Title</th><th>Status</th><th>Duration</th><th>Created</th><th /></tr></thead>
+          <thead><tr><th>Code</th><th>Title</th><th>Mode</th><th>Status</th><th>Duration</th><th>Created</th><th /></tr></thead>
           <tbody>
             {sessions.map((s) => (
               <tr key={s.id}>
                 <td><b style={{ fontFamily: 'monospace', letterSpacing: '.1em' }}>{s.code}</b></td>
-                <td>{s.title}</td><td><span className={`exam-pill ${s.status}`}>{s.status}</span></td>
+                <td>{s.title}</td><td>{modeLabel(s.config)}</td><td><span className={`exam-pill ${s.status}`}>{s.status}</span></td>
                 <td>{s.durationMin} min</td><td>{new Date(s.createdAt).toLocaleString()}</td>
                 <td><Link href={`/sinav/yonetim/${s.id}`}>Manage →</Link></td>
               </tr>
             ))}
-            {!sessions.length && <tr><td colSpan={6} className="muted">No exams yet.</td></tr>}
+            {!sessions.length && <tr><td colSpan={7} className="muted">No exams yet.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -107,6 +118,7 @@ export function ExamLive({ id, projectTitles }: { id: string; projectTitles: Rec
       <div className="card exam-actions" style={{ justifyContent: 'space-between' }}>
         <div>
           <h1>{s.title}</h1>
+          <p className="muted">{modeLabel(s.config)}</p>
           <p className="muted">{s.durationMin} min · {s.config.mcqCount} MCQ × {s.config.mcqPoints} + definition {s.config.definitionPoints} + project {s.config.projectPoints}</p>
           <p>Students go to <b>/sinav</b> and enter:</p>
           <div className="exam-code-big">{s.code}</div>

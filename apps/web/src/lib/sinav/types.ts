@@ -50,7 +50,7 @@ export interface ExamScenario {
 }
 
 export interface ExamProject {
-  /** 'p01' … 'p25' */
+  /** 'p01' … 'p25' for real exams; 'mock01' is practice-only. */
   id: string
   /** Robotun adı (ör. "Parking Assist Robot"). */
   title: string
