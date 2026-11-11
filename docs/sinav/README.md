@@ -95,10 +95,13 @@ türetilmez. Proje görevlerini değiştirmek, kimlikten çözümlenen tarihî s
 - [ ] Onaylı yayın sınav başlamadan önce yapıldı; öğrenci tarayıcıları güncel ekranı yeniden yükledi.
   Eski istemcinin sürümsüz kayıt/teslim istekleri yeni API tarafından reddedilir; aktif sınav sırasında habersiz yayın yapılmamalı.
 
-## Yayına devam (2026-11-11)
+## Yayın durumu (2026-11-11)
 
-Güvenilirlik düzeltmeleri `d5580e1` commit'inde hazır ve test edildi; henüz canlıya yüklenmedi.
-Doğrulanan Railway hedefi, son salt okunur kontrol, hazır yayın paketi ve sıradaki adımlar:
+Güvenilirlik düzeltmeleri `d5580e1` commit'inden canlıya alındı.
+Railway deployment: `a7f9a032-9404-4064-af07-3d477af43533` (`SUCCESS`).
+Canlıda altı HTTP kontrolü ve üç Chromium sayfa kontrolü başarılı; sınav/öğrenci kaydı oluşturulmadı.
+Sınav öncesinde öğrenci tarayıcılarını yenileyin; eski açık ekranların kayıt/teslim istekleri yeni API ile uyumlu değil.
+Doğrulanan hedef, yayın kaydı ve test ayrıntıları:
 [YAYIN-DEVAM-NOTU.md](./YAYIN-DEVAM-NOTU.md).
 
 ## Durum (2026-11-09)
