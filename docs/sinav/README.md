@@ -95,6 +95,12 @@ türetilmez. Proje görevlerini değiştirmek, kimlikten çözümlenen tarihî s
 - [ ] Onaylı yayın sınav başlamadan önce yapıldı; öğrenci tarayıcıları güncel ekranı yeniden yükledi.
   Eski istemcinin sürümsüz kayıt/teslim istekleri yeni API tarafından reddedilir; aktif sınav sırasında habersiz yayın yapılmamalı.
 
+## Yayına devam (2026-11-11)
+
+Güvenilirlik düzeltmeleri `d5580e1` commit'inde hazır ve test edildi; henüz canlıya yüklenmedi.
+Doğrulanan Railway hedefi, son salt okunur kontrol, hazır yayın paketi ve sıradaki adımlar:
+[YAYIN-DEVAM-NOTU.md](./YAYIN-DEVAM-NOTU.md).
+
 ## Durum (2026-11-09)
 
 - Canlıda: öğrenci `/sinav`, öğretmen `/sinav/yonetim` (`admin@macademia.com.tr`). Varsayılan sınav yalnız proje (100 puan).
