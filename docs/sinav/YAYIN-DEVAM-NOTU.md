@@ -1,5 +1,9 @@
 # Sınav güvenilirliği — tamamlanan yayın kaydı
 
+> Bu belge önceki `d5580e1` yayınının tarihî kaydıdır. Güncel sürüm `47238b0`,
+> açık örnek sınav **MOCK / MOCK01**. Güncel deployment ve doğrulama için
+> [MOCK.md](./MOCK.md) dosyasına bakın; aşağıdaki eski sürümü tekrar yayınlamayın.
+
 İlk devam notu: **11 Kasım 2026, 18:04 (Asia/Nicosia, UTC+02:00)**.
 Canlı doğrulama: **11 Kasım 2026, 20:02 (Asia/Nicosia, UTC+02:00)**.
 

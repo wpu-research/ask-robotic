@@ -27,6 +27,8 @@ Test: `cd apps/web && npx vitest run src/lib/sinav` (her projenin çözümü 100
 
 ## MOCK: herkese aynı, gerçek sınavdan ayrı örnek
 
+- **Canlı oturum açık:** adı `MOCK`, giriş kodu **`MOCK01`**, süre 90 dakika.
+  Giriş: `robotix.macademia.com.tr/sinav`. Yayın ve canlı doğrulama kaydı: [MOCK.md](./MOCK.md).
 - Öğretmen sınav oluştururken **Project mode → Practice · one shared mock question** seçeneğini kullanabilir. Bu mod mevcut JSON
   `config.projectMode: "mock"` alanıyla saklanır; migration gerektirmez.
 - Her katılımcıya aynı `mock01` görevi ve aynı boş başlangıç verilir. Öğrencilerin
@@ -113,6 +115,13 @@ türetilmez. Proje görevlerini değiştirmek, kimlikten çözümlenen tarihî s
   Eski istemcinin sürümsüz kayıt/teslim istekleri yeni API tarafından reddedilir; aktif sınav sırasında habersiz yayın yapılmamalı.
 
 ## Yayın durumu (2026-11-11)
+
+**Güncel uygulama:** `47238b0`; MOCK deployment'ı
+`e6049eec-892f-4577-b86a-7cf955a16ab4` (`SUCCESS`).
+372 test ve production build başarılı; iki canlı öğrenci kimliğinde aynı örnek soru doğrulandı.
+Ayrıntılar: [MOCK.md](./MOCK.md).
+
+### Önceki güvenilirlik yayını
 
 Güvenilirlik düzeltmeleri `d5580e1` commit'inden canlıya alındı.
 Railway deployment: `a7f9a032-9404-4064-af07-3d477af43533` (`SUCCESS`).

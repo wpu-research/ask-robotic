@@ -2,7 +2,7 @@
 title: One shared MOCK question, excluded from the real exam
 type: feature
 created: 2026-11-11
-status: in-review
+status: done
 baseline_commit: 40947c2
 context:
   - docs/sinav/README.md
@@ -74,8 +74,8 @@ credentials. The user has authorized opening MOCK, not opening the real midterm.
 - [x] Add admin mode control and labels without exposing reference solutions to students.
 - [x] Add project, service and API tests covering the matrix.
 - [x] Run real Arduino grading, all exam regression tests, typecheck, production build and review.
-- [ ] Deploy exact tested commit, verify new deployment and provision one MOCK session atomically.
-- [ ] Verify two isolated browser identities see the same mock task; document live access details.
+- [x] Deploy exact tested commit, verify new deployment and provision one MOCK session atomically.
+- [x] Verify two isolated browser identities see the same mock task; document live access details.
 
 **Acceptance Criteria:**
 - Given a normal session, when students join, then only the original 25 IDs can be assigned.
@@ -117,3 +117,8 @@ credentials. The user has authorized opening MOCK, not opening the real midterm.
   disconnected LEDs, wrong-input buttons, long holds and compile-independent code credit.
 - DB package build, TypeScript and final production Next.js build passed. Three independent review passes completed;
   acceptance follow-up confirmed the grading independence and question-redaction fixes.
+- Deployed `47238b0` as `e6049eec-892f-4577-b86a-7cf955a16ab4` (SUCCESS).
+  Created/opened one MOCK / MOCK01 session. Two live browser identities received the
+  same task and starter; no page errors. Removed only those two disposable QA
+  attempts, leaving the session open and other participants untouched.
+  Operational record: `docs/sinav/MOCK.md`.
