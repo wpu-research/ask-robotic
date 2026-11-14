@@ -25,6 +25,7 @@ import { eng } from './en/eng'
 import { consent } from './en/consent'
 import { instructor } from './en/instructor'
 import { season } from './en/season'
+import { intro } from './en/intro'
 
 export const en: Messages = {
   common,
@@ -52,4 +53,5 @@ export const en: Messages = {
   consent,
   instructor,
   season,
+  intro,
 }

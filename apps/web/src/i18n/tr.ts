@@ -24,6 +24,7 @@ import { eng } from './tr/eng'
 import { consent } from './tr/consent'
 import { instructor } from './tr/instructor'
 import { season } from './tr/season'
+import { intro } from './tr/intro'
 
 export const tr = {
   common,
@@ -51,6 +52,7 @@ export const tr = {
   consent,
   instructor,
   season,
+  intro,
 }
 
 export type Messages = typeof tr

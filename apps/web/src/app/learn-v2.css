@@ -331,6 +331,22 @@
 .sc-end .sc-lead { margin: 0 auto 16px; }
 @media (max-width: 640px) { .sc-table > div { grid-template-columns: 1fr; gap: 2px; } .sc-hero { padding: 26px 18px; } }
 
+/* ---- Tanıtım (/tanitim): afişteki QR kodun açtığı veli sayfası; .sc-* üzerine kurulu ---- */
+.intro section + section { margin-top: 28px; }
+.in-video video { display: block; width: 100%; max-width: 880px; aspect-ratio: 16 / 9; border-radius: 20px; background: #000; }
+.in-journey { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); list-style: none; padding: 0; margin: 12px 0 0; }
+.in-journey p { font-size: .92rem; line-height: 1.45; margin: 4px 0 0; }
+.in-ic { font-size: 30px; }
+.in-diff > div { grid-template-columns: .6fr 1.2fr 1.2fr; }
+.in-diff > div > span:last-child { font-weight: 700; }
+.in-limit { margin-top: 14px; }
+.in-facts { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin: 0; }
+.in-facts dt { font-weight: 800; color: var(--v2-accent); }
+.in-facts dd { margin: 0; line-height: 1.5; }
+.in-center { justify-content: center; }
+@media (min-width: 900px) { .intro .sc-why, .in-facts { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) { .in-diff > div { grid-template-columns: 1fr; } .intro .sc-cta .v2-btn { flex: 1 1 100%; text-align: center; justify-content: center; } }
+
 /* ---- Üst menü (kenar çubuğu yerine; çekmece yalnız dar ekranda) ---- */
 .streak-pill { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 800; }
 .streak-pill:hover { text-decoration: none; border-color: var(--v2-bolt); }

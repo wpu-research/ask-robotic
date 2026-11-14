@@ -17,7 +17,7 @@ import { LEGAL } from './yasal/metinler'
 
 // Herkese açık vitrin sayfaları; hesap/öğretmen/sınıf sayfaları robots.ts'te kapalı
 const PAGES = [
-  '', '/fiyatlar', '/okullar', '/konular', '/moduller', '/atolye', '/robot-atolyesi', '/robotun-gozleri',
+  '', '/fiyatlar', '/okullar', '/tanitim', '/konular', '/moduller', '/atolye', '/robot-atolyesi', '/robotun-gozleri',
   '/robotun-gozleri/demolar', ...DEMOS.map((d) => `/robotun-gozleri/demolar/${d.slug}`),
   '/makine-ogrenmesi', '/laboratuvar', '/parcalar', '/muhendislik', '/muhendislik/robotik',
   '/muhendislik/drone', '/muhendislik/drone/parcalar', '/muhendislik/drone/simulasyon', '/muhendislik/drone/proje',
