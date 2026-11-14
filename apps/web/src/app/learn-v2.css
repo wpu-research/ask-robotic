@@ -333,7 +333,11 @@
 
 /* ---- Tanıtım (/tanitim): afişteki QR kodun açtığı veli sayfası; .sc-* üzerine kurulu ---- */
 .intro section + section { margin-top: 28px; }
-.in-video video { display: block; width: 100%; max-width: 880px; aspect-ratio: 16 / 9; border-radius: 20px; background: #000; }
+.in-video { text-align: center; }
+.in-player { position: relative; width: 100%; max-width: 1120px; margin: 0 auto; }
+.in-video video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 20px; background: #000; }
+.in-unmute { position: absolute; top: 14px; right: 14px; padding: 10px 18px; border: 0; border-radius: 999px; background: rgba(20, 14, 12, .82); color: #fff; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; }
+.in-unmute:hover { background: #000; }
 .in-journey { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); list-style: none; padding: 0; margin: 12px 0 0; }
 .in-journey p { font-size: .92rem; line-height: 1.45; margin: 4px 0 0; }
 .in-ic { font-size: 30px; }

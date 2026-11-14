@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getT } from '@/i18n/server'
+import { IntroVideo } from '@/components/intro/intro-video'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT()
@@ -35,9 +36,7 @@ export default async function Tanitim() {
 
       <section id="video" aria-labelledby="video-baslik" className="in-video">
         <h2 id="video-baslik" className="tp-section">{t('intro.videoTitle')}</h2>
-        <video controls playsInline preload="metadata" poster="/video/macademiax-tanitim.jpg">
-          <source src="/video/macademiax-tanitim.mp4" type="video/mp4" />
-        </video>
+        <IntroVideo src="/video/macademiax-tanitim.mp4" poster="/video/macademiax-tanitim.jpg" unmuteLabel={t('intro.unmute')} />
         <p className="sc-note">{t('intro.videoNote')}</p>
       </section>
 

@@ -8,6 +8,7 @@ export const intro = {
   ctaStart: 'Ücretsiz seviye tespitiyle başla',
   ctaVideo: 'Videoyu izle',
   videoTitle: '90 saniyede MacademiaX',
+  unmute: 'Sesi aç',
   videoNote: 'Videodaki her ekran, çocuğunuzun derste gerçekten kullandığı ekrandır.',
   gainTitle: 'Çocuğunuza ne kazandırır?',
   gain: {

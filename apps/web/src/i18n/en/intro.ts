@@ -9,6 +9,7 @@ export const intro: typeof Tr = {
   ctaStart: 'Start with a free placement test',
   ctaVideo: 'Watch the video',
   videoTitle: 'MacademiaX in 90 seconds',
+  unmute: 'Turn sound on',
   videoNote: 'Every screen in the video is a screen your child actually uses in lessons. The narration is in Turkish.',
   gainTitle: 'What does your child gain?',
   gain: {
