@@ -25,6 +25,33 @@ describe('DroneSim köprüsü', () => {
     const e = t.evaluate(run(sim))
     expect(e.passed, e.feedback.tr).toBe(true)
   })
+  it('turn_to: gövde yaw olarak döner, konum korunur, yerdeyken hedef kalkışta uygulanır', () => {
+    const { sim } = mk('hover')
+    expect(sim.turnTo(90)).toBe(true) // yerde: yalnız hedef
+    sim.takeoff(1)
+    const [x0, y0] = sim.position()
+    expect(sim.turnTo(90)).toBe(true)
+    const last = sim.trajectory[sim.trajectory.length - 1]
+    expect(Math.abs(last.yaw - 90)).toBeLessThan(5)
+    const [x1, y1] = sim.position()
+    expect(Math.hypot(x1 - x0, y1 - y0)).toBeLessThan(0.5)
+    expect(sim.turnTo(-90)).toBe(true) // en kısa yoldan (180° sapma, 8 s içinde)
+    expect(Math.abs(sim.trajectory[sim.trajectory.length - 1].yaw + 90)).toBeLessThan(5)
+    expect(sim.calls.turn_to).toBe(3)
+  })
+  it('kare (blok programının yaw dönüşleriyle): görev 2 yine geçer', () => {
+    const { t, sim } = mk('square')
+    sim.takeoff(1)
+    let yon = 90; sim.turnTo(yon)
+    for (let i = 0; i < 4; i++) {
+      const [x, y, z] = sim.position(), r = (yon * Math.PI) / 180
+      sim.goto(x + 2 * Math.sin(r), y + 2 * Math.cos(r), z)
+      yon -= 90; sim.turnTo(yon)
+    }
+    sim.land()
+    const e = t.evaluate(run(sim))
+    expect(e.passed, e.feedback.tr).toBe(true)
+  })
   it('kare: hiç hareket etmeyen program kalır ve eksik köşeyi söyler', () => {
     const { t, sim } = mk('square')
     sim.takeoff(1); sim.land()
@@ -104,6 +131,6 @@ describe('DroneSim köprüsü', () => {
   it('Python modülü her API işlevini içerir', () => {
     const names = Object.keys(new DroneSim().api())
     for (const n of names) if (n !== 'info') expect(MACX_DRONE_PY, n).toContain(`_n.${n}(`)
-    for (const n of ['takeoff', 'goto', 'land', 'position', 'wait', 'set_attitude', 'set_velocity', 'set_motors', 'imu', 'baro']) expect(MACX_DRONE_PY).toContain(`def ${n}(`)
+    for (const n of ['takeoff', 'goto', 'land', 'position', 'wait', 'turn_to', 'set_attitude', 'set_velocity', 'set_motors', 'imu', 'baro']) expect(MACX_DRONE_PY).toContain(`def ${n}(`)
   })
 })

@@ -108,6 +108,7 @@ export function generatePython(state: ProgramState | null | undefined, lang: Lan
         const v = num(b, 'DEG')
         const y = en ? 'heading' : 'yon'
         out.push(`${p}${y} = ${y} ${b.fields?.DIR === 'LEFT' ? '-' : '+'} ${paren({ code: v, prec: exprPrec(b, 'DEG') }, 7)}`)
+        out.push(`${p}drone.turn_to(${y})`) // gövde gerçekten döner (yaw); git() bakış yönüne göre gider
         break
       }
       case 'drone_wait': out.push(`${p}drone.wait(${num(b, 'S')})`); break

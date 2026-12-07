@@ -15,7 +15,7 @@ const MSG = {
     posX: 'x (doğu)', posY: 'y (kuzey)',
     tip: {
       takeoff: 'Drone yerden belirtilen irtifaya kalkar.', land: 'Drone yavaşça iner ve motorlar durur.', move: 'Drone, baktığı yöne göre bu kadar metre gider.', up: 'Drone dikey olarak hareket eder.',
-      turn: 'Drone’un bakış yönü değişir; sonraki "ileri git" bloğu yeni yöne gider.', wait: 'Drone olduğu yerde bu kadar saniye bekler.', alt: 'Drone’un şu anki yüksekliği, metre.', pos: 'Drone’un yatay konumu, metre.',
+      turn: 'Drone’un burnu (gövdesi) döner; sonraki "ileri git" bloğu yeni yöne gider.', wait: 'Drone olduğu yerde bu kadar saniye bekler.', alt: 'Drone’un şu anki yüksekliği, metre.', pos: 'Drone’un yatay konumu, metre.',
     },
     cat: { fly: 'Uçuş', move: 'Hareket', time: 'Zaman', loop: 'Tekrar', logic: 'Eğer', math: 'Sayı', sense: 'Okuyucu', vars: 'Değişken' },
   },
@@ -25,7 +25,7 @@ const MSG = {
     posX: 'x (east)', posY: 'y (north)',
     tip: {
       takeoff: 'The drone climbs from the ground to this altitude.', land: 'The drone lands gently and the motors stop.', move: 'The drone flies this many metres relative to where it is facing.', up: 'The drone moves vertically.',
-      turn: 'Changes where the drone faces; the next "fly forward" goes in the new direction.', wait: 'The drone hovers in place for this many seconds.', alt: 'The drone’s current height, metres.', pos: 'The drone’s horizontal position, metres.',
+      turn: 'The drone’s nose (body) rotates; the next "fly forward" goes in the new direction.', wait: 'The drone hovers in place for this many seconds.', alt: 'The drone’s current height, metres.', pos: 'The drone’s horizontal position, metres.',
     },
     cat: { fly: 'Flight', move: 'Move', time: 'Time', loop: 'Repeat', logic: 'If', math: 'Numbers', sense: 'Readers', vars: 'Variables' },
   },

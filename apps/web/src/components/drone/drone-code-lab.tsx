@@ -1,13 +1,17 @@
 'use client'
 // Drone Akademisi kod laboratuvarı: görev seç, Python yaz (macx_drone), çalıştır → worker'da Pyodide + fizik → iz 3B'de oynar,
-// değerlendirici puan ve geri bildirim verir. Düzenleyici projedeki PyRunner ile aynı (textarea); Pyodide ilk çalıştırmada yüklenir.
+// değerlendirici puan ve geri bildirim verir. Düzenleyici CodeMirror 6 (Python vurgusu, satır no, ≥16 satır); Pyodide ilk çalıştırmada yüklenir.
+// Drone Lab'de `scene` verilirse kendi 3B oynatıcısını çizmez: iz ortak lab sahnesine gönderilir (sahne API'si).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DroneRunner, type RunStage } from '@/lib/drone/pyodide/client'
 import type { RunOutcome } from '@/lib/drone/pyodide/protocol'
 import { DRONE_TASKS, taskById, type Evaluation } from '@/lib/drone/pyodide/tasks'
 import type { QuadParams } from '@/lib/drone/flight3d'
 import type { Selection } from '@/lib/drone/garaj'
+import { errorLineOf } from '@/lib/drone/lab/flight'
 import { CodeDrone3D } from './code-3d'
+import type { LabSceneApi } from './lab/lab-scene'
+import { PyEditor } from './lab/py-editor'
 
 type Lang = 'tr' | 'en'
 type Line = { text: string; stream: 'stdout' | 'stderr' }
@@ -16,6 +20,7 @@ const API_DOC: Array<{ level: number; sig: string; tr: string; en: string }> = [
   { level: 1, sig: 'takeoff(h)', tr: 'h metreye kalkar', en: 'climb to h metres' },
   { level: 1, sig: 'goto(x, y, z)', tr: 'noktaya git (x doğu, y kuzey, z yukarı, m)', en: 'fly to a point (x east, y north, z up, m)' },
   { level: 1, sig: 'land()', tr: 'in ve motorları durdur', en: 'land and stop the motors' },
+  { level: 1, sig: 'turn_to(deg)', tr: 'gövdeyi yöne çevir (0 kuzey, 90 doğu)', en: 'turn the body to a heading (0 north, 90 east)' },
   { level: 1, sig: 'position() / wait(s)', tr: 'konum oku / s saniye bekle', en: 'read position / wait s seconds' },
   { level: 2, sig: 'set_attitude(roll, pitch, yaw_rate, thrust)', tr: 'açı (derece) ve gaz (0..1); step() ile ilerlet', en: 'angles (deg) and throttle (0..1); advance with step()' },
   { level: 2, sig: 'set_velocity(vx, vy, vz)', tr: 'hız hedefi, m/s; step() ya da wait()', en: 'velocity target, m/s; step() or wait()' },
@@ -25,7 +30,7 @@ const API_DOC: Array<{ level: number; sig: string; tr: string; en: string }> = [
 ]
 
 /** Drone Lab: initialTaskId, parts (3B model), quad (fizik), onResult (görev değerlendirmesi). */
-export function DroneCodeLab({ lang, initialTaskId, parts, quad, onResult }: { lang: Lang; initialTaskId?: string; parts?: Selection; quad?: Partial<QuadParams>; onResult?: (r: { taskId: string; passed: boolean }) => void }) {
+export function DroneCodeLab({ lang, initialTaskId, parts, quad, scene, onResult }: { lang: Lang; initialTaskId?: string; parts?: Selection; quad?: Partial<QuadParams>; /** Drone Lab ortak sahnesi: verilirse (null: henüz hazır değil) iz orada oynar. */ scene?: LabSceneApi | null; onResult?: (r: { taskId: string; passed: boolean }) => void }) {
   const t = (tr: string, en: string) => (lang === 'en' ? en : tr)
   const [taskId, setTaskId] = useState(taskById(initialTaskId ?? '') ? initialTaskId! : DRONE_TASKS[0].id)
   const task = taskById(taskId)!
@@ -62,6 +67,8 @@ export function DroneCodeLab({ lang, initialTaskId, parts, quad, onResult }: { l
     : stage === 'stopped' ? t('Durduruldu', 'Stopped') : ''
   const feedback = evalr?.feedback[lang].split('\n') ?? []
   const traj = useMemo(() => outcome?.trajectory ?? [], [outcome])
+  const embedded = scene !== undefined
+  useEffect(() => { if (scene) scene.loadTrace(traj, task.markers) }, [scene, traj, task])
 
   return (
     <div className="dr-code" data-testid="drone-code-lab" style={{ display: 'grid', gap: 16 }}>
@@ -70,14 +77,11 @@ export function DroneCodeLab({ lang, initialTaskId, parts, quad, onResult }: { l
       </div>
       <p style={{ margin: 0 }}><b>{t('Görev', 'Task')}:</b> {task.brief[lang]} <small className="muted">({t('seviye', 'level')} {task.level})</small></p>
 
-      <CodeDrone3D traj={traj} markers={task.markers} lang={lang} parts={parts} />
+      {!embedded && <CodeDrone3D traj={traj} markers={task.markers} lang={lang} parts={parts} />}
 
       <div className="dr-code-box">
         <div className="dr-code-head"><span className="dr-dots" aria-hidden="true"><i /><i /><i /></span><b>ucus.py</b><small>python</small></div>
-        <textarea
-          className="dr-code-ta" value={src} onChange={(e) => setSrc(e.target.value)} spellCheck={false} aria-label={t('Python kodu', 'Python code')}
-          rows={Math.min(30, Math.max(16, src.split('\n').length + 1))} wrap="off" autoCapitalize="off" autoCorrect="off" data-testid="drone-code"
-        />
+        <PyEditor value={src} onChange={setSrc} label={t('Python kodu', 'Python code')} errorLine={errorLineOf(outcome?.error)} />
       </div>
       <div className="dr-code-ctl">
         <button type="button" className="dr-btn go" onClick={run} disabled={busy} data-testid="drone-run">{t('Çalıştır ve izle', 'Run and watch')}</button>

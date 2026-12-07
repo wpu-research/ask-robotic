@@ -6,6 +6,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type * as THREE_T from 'three'
 import { partById, type PartCategory } from '@/lib/drone/garaj'
+import type { QuadParams } from '@/lib/drone/flight3d'
+import type { Selection } from '@/lib/drone/garaj'
+import type { Sample } from '@/lib/drone/pyodide/bridge'
+import type { PadProfile } from '@/lib/drone/sim/input'
+import type { FlightMode } from '@/lib/drone/sim/params'
+import type { SceneMode } from '@/lib/drone/lab/flight'
+import type { FlightLayer, FlyCam, FlyHud, PlaybackInfo, TraceCam } from './flight-layer'
 import { EXPECTED_SPIN, SLOT_MOTOR, accepts, isHeld, slotBlocker, renderSelection, type Assembly, type Held, type SlotId } from '@/lib/drone/lab/assembly'
 
 export type Focus = 'body' | 'stack' | 'top'
@@ -17,14 +24,37 @@ export interface LabSceneProps {
   /** Yanlış pervane yönü olan yuva indeksleri (kırmızı). */ bad: number[]
   focus: Focus
   test: TestView
-  /** Sahne görünür mü (aşama 1-3). Gizliyken döngü kendiliğinden durur. */ visible: boolean
+  /** Sahne kipi: atölye (aşama 1-3), iz oynatma (4-5), serbest uçuş (6). Sahne ve drone aynı kalır; kamera, ortam ve nesneler değişir. */
+  mode?: SceneMode
+  /** Uçuşta kullanılan drone (öğrencinin kendi yapısı) ve fiziği; yoksa varsayılan 5" FPV. */
+  flightParts?: Selection | null
+  flightQuad?: QuadParams | null
+  /** Dışarıya verilen komut arayüzü (iz yükle, oynat, kamera, uçuş kipi). */
+  onApi?(a: LabSceneApi | null): void
+  onHud?(h: FlyHud): void
+  onPlayback?(p: PlaybackInfo): void
+  onTraceCam?(c: TraceCam): void
   /** Yuva tıklandı ya da parça bırakıldı (held: bırakılan parça türü; slot null: boş yere bırakıldı). */
   onSlot(slot: SlotId | null, held: Held | null): void
 }
 
+/** Sahne komutları: katman henüz yüklenmediyse en son iz ve ayarlar yüklenince uygulanır. */
+export interface LabSceneApi {
+  loadTrace(traj: readonly Sample[], markers: ReadonlyArray<[number, number, number]>): void
+  togglePlay(): void
+  restart(): void
+  seek(frac: number): void
+  setSpeed(v: number): void
+  setTraceCam(c: TraceCam): void
+  setFlyCam(c: FlyCam): void
+  setFlyMode(m: FlightMode): void
+  setPadProfile(p: PadProfile): void
+  resetFly(): void
+}
+
 export const DRAG_MIME = 'application/x-drone-lab-part'
 type Pending = { obj: THREE_T.Object3D; base: THREE_T.Vector3; t: number }
-interface Ctl { update(p: LabSceneProps): void; dispose(): void }
+interface Ctl { update(p: LabSceneProps): void; layer(): FlightLayer | null; dispose(): void }
 
 export function LabScene(props: LabSceneProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -34,6 +64,20 @@ export function LabScene(props: LabSceneProps) {
   live.current = props
   const drag = useRef<{ over: boolean }>({ over: false })
   const [dropOn, setDropOn] = useState(false)
+  const cmdQ = useRef<{ trace?: [readonly Sample[], ReadonlyArray<[number, number, number]>]; speed?: number; traceCam?: TraceCam; flyCam?: FlyCam; flyMode?: FlightMode; profile?: PadProfile }>({})
+  const api = useRef<LabSceneApi>({
+    loadTrace: (t, m) => { cmdQ.current.trace = [t, m]; ctl.current?.layer()?.loadTrace(t, m) },
+    togglePlay: () => ctl.current?.layer()?.togglePlay(),
+    restart: () => ctl.current?.layer()?.restart(),
+    seek: (f) => ctl.current?.layer()?.seek(f),
+    setSpeed: (v) => { cmdQ.current.speed = v; ctl.current?.layer()?.setSpeed(v) },
+    setTraceCam: (c) => { cmdQ.current.traceCam = c; ctl.current?.layer()?.setTraceCam(c) },
+    setFlyCam: (c) => { cmdQ.current.flyCam = c; ctl.current?.layer()?.setFlyCam(c) },
+    setFlyMode: (m) => { cmdQ.current.flyMode = m; ctl.current?.layer()?.setFlyMode(m) },
+    setPadProfile: (p) => { cmdQ.current.profile = p; ctl.current?.layer()?.setPadProfile(p) },
+    resetFly: () => ctl.current?.layer()?.resetFly(),
+  }).current
+  useEffect(() => { live.current.onApi?.(api); return () => live.current.onApi?.(null) }, [api])
   const slotScreen = useRef<((x: number, y: number, held: Held) => SlotId | null) | null>(null)
 
   useEffect(() => {
@@ -90,6 +134,27 @@ export function LabScene(props: LabSceneProps) {
       let indicator: { g: THREE_T.Group; arrow: THREE_T.Group; label: ReturnType<typeof kit.makeLabel>; slot: number } | null = null
       let camGoal: { pos: THREE_T.Vector3; target: THREE_T.Vector3 } | null = null
       let lastFocus: Focus | null = null, lastR = 0
+      let layer: FlightLayer | null = null, layerLoading = false, returning = false
+      const restoreLimits = () => { stage.controls.minDistance = radius * 0.45; stage.controls.maxDistance = radius * 7 }
+      const ensureLayer = () => {
+        if (layer || layerLoading) return
+        layerLoading = true
+        import('./flight-layer').then((m) => {
+          if (disposed) return
+          layer = m.createFlightLayer({
+            stage, look, hideInFlight: [floorPlane], lang: live.current.lang,
+            events: { onHud: (h) => live.current.onHud?.(h), onPlayback: (pb) => live.current.onPlayback?.(pb), onTraceCam: (c) => live.current.onTraceCam?.(c) },
+          })
+          const q = cmdQ.current
+          if (q.speed) layer.setSpeed(q.speed)
+          if (q.traceCam) layer.setTraceCam(q.traceCam)
+          if (q.flyCam) layer.setFlyCam(q.flyCam)
+          if (q.flyMode) layer.setFlyMode(q.flyMode)
+          if (q.profile) layer.setPadProfile(q.profile)
+          update(live.current)
+          if (q.trace) layer.loadTrace(q.trace[0], q.trace[1])
+        })
+      }
 
       const mount = (k: string): THREE_T.Vector3 | null => {
         const m = (model?.model.parts.frame?.userData.mount ?? null) as Record<string, { pos: [number, number, number] }> | null
@@ -258,6 +323,20 @@ export function LabScene(props: LabSceneProps) {
 
       const update = (p: LabSceneProps) => {
         cur = p
+        const sm = p.mode ?? 'workshop'
+        if (sm !== 'workshop') {
+          ensureLayer()
+          if (layer) {
+            layer.setBuild(p.flightParts ?? null, p.flightQuad ?? null)
+            layer.setMode(sm)
+            world.visible = false; marks.visible = false; fx.visible = false
+            return
+          }
+        } else if (layer && layer.mode !== 'workshop') {
+          layer.setMode('workshop'); returning = true
+          world.visible = true; marks.visible = true; fx.visible = true
+          restoreLimits(); lastFocus = null
+        }
         const rebuilt = rebuild(p)
         if (!model) return
         applyAssembly(p.assembly, rebuilt && !prev)
@@ -266,8 +345,8 @@ export function LabScene(props: LabSceneProps) {
         prev = JSON.parse(JSON.stringify(p.assembly)) as Assembly
         if (lastFocus !== p.focus || Math.abs(lastR - radius) > 0.01) {
           const g = goal(p.focus)
-          if (lastFocus === null) { stage.view([g.pos.x, g.pos.y, g.pos.z], [g.target.x, g.target.y, g.target.z]); camGoal = null } else camGoal = g
-          lastFocus = p.focus; lastR = radius
+          if (lastFocus === null && !returning) { stage.view([g.pos.x, g.pos.y, g.pos.z], [g.target.x, g.target.y, g.target.z]); camGoal = null } else camGoal = g
+          lastFocus = p.focus; lastR = radius; returning = false
         }
         el.dataset.slots = JSON.stringify(p.hot)
         el.dataset.placed = JSON.stringify({ m: p.assembly.motors, p: p.assembly.props, s: p.assembly.strap })
@@ -308,6 +387,7 @@ export function LabScene(props: LabSceneProps) {
 
       const tmp = new THREE.Vector3()
       stage.onFrame = (dt) => {
+        if (layer?.active) { layer.frame(dt); return }
         for (let i = pend.length - 1; i >= 0; i--) {
           const q = pend[i]; q.t += dt / 0.55
           const e = ease(Math.min(1, q.t))
@@ -336,9 +416,10 @@ export function LabScene(props: LabSceneProps) {
 
       ctl.current = {
         update,
+        layer: () => layer,
         dispose() {
           canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointermove', onMove)
-          clearModel(); marks.clear(); fx.clear(); matTex.dispose(); look.dispose(); stage.dispose()
+          layer?.dispose(); clearModel(); marks.clear(); fx.clear(); matTex.dispose(); look.dispose(); stage.dispose()
         },
       }
       update(live.current)
@@ -348,7 +429,7 @@ export function LabScene(props: LabSceneProps) {
   }, [])
 
   const p = props
-  useEffect(() => { ctl.current?.update(p) }, [p.assembly, p.hot, p.bad, p.focus, p.test.propsOff, p.test.spinSlot]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { ctl.current?.update(p) }, [p.assembly, p.hot, p.bad, p.focus, p.test.propsOff, p.test.spinSlot, p.mode, p.flightParts, p.flightQuad]) // eslint-disable-line react-hooks/exhaustive-deps
   void isHeld
 
   const onDrop = (e: React.DragEvent) => {

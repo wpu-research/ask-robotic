@@ -6,7 +6,7 @@
 // Açılar derece. roll > 0 sağ taraf aşağı, pitch > 0 burun yukarı, yaw_rate > 0 yukarıdan bakınca saat yönü.
 // Gaz (thrust) 0..1: toplam azami itkinin oranı; 0,5 ≈ askıda kalma (azami itki = 2 × ağırlık).
 //
-// Seviyeler: 1 = takeoff/goto/land/position/wait, 2 = set_attitude/set_velocity, 3 = set_motors/imu/baro.
+// Seviyeler: 1 = takeoff/goto/land/position/wait/turn_to, 2 = set_attitude/set_velocity, 3 = set_motors/imu/baro.
 // Yüksek seviye (1-2) her zaman erişilebilir değildir: maxLevel altındaki çağrılar çalışır, üstündekiler hata verir.
 import { DEG, G, clamp, mixQuadX, rng, Pid } from '../physics'
 import { AttitudeCtrl, QUAD_DEFAULTS, quadInit, quadStep, torqueToMix, type QuadParams, type QuadState, type V3 } from '../flight3d'
@@ -233,6 +233,23 @@ export class DroneSim {
 
   position(): [number, number, number] { this.count('position', 1); return this.pos() }
 
+  /** Gövdeyi verilen yöne çevirir (derece, 0 = kuzey, 90 = doğu, saat yönü +); konumunu korur. Döndü (3° içinde) ise true, 8 s içinde dönemezse false. */
+  turnTo(deg: number): boolean {
+    this.count('turn_to', 1)
+    deg = finite(deg, 'turn_to(deg)')
+    this.yawRate = null
+    this.yawSp = deg * DEG
+    if (this.mode === 'idle') return true // yerde: hedef kaydedilir, kalkışta uygulanır
+    if (this.mode === 'position' && !this.landing) { const [x, y, z] = this.pos(); this.target = [x, y, z] }
+    const t0 = this.q.t
+    for (;;) {
+      this.advance(CTRL_DT)
+      const e = Math.atan2(Math.sin(this.yawSp - this.q.att[2]), Math.cos(this.yawSp - this.q.att[2]))
+      if (Math.abs(e) < 3 * DEG && Math.abs(this.q.rate[2]) < 0.1) return true
+      if (this.q.t - t0 > 8) return false
+    }
+  }
+
   /** Mevcut kip ve hedefle s saniye bekler (sönümlü hedefte tutar). */
   wait(s: number) {
     this.count('wait', 1)
@@ -330,6 +347,7 @@ export class DroneSim {
       goto: (x: number, y: number, z: number) => this.goto(x, y, z),
       land: () => this.land(),
       position: () => this.position(),
+      turn_to: (d: number) => this.turnTo(d),
       wait: (s: number) => this.wait(s),
       set_attitude: (r: number, p: number, y: number, t: number) => this.setAttitude(r, p, y, t),
       set_velocity: (x: number, y: number, z: number, yr: number) => this.setVelocity(x, y, z, yr),
@@ -349,7 +367,7 @@ export class DroneSim {
 /** Python tarafı: `import macx_drone` bu kaynağı kullanır (worker çalışma dizinine macx_drone.py olarak yazar). */
 export const MACX_DRONE_PY = `"""macx_drone: sanal drone API'si (Drone Akademisi).
 Koordinatlar ENU: x doğu, y kuzey, z yukarı (m). Açılar derece. Gaz 0..1 (0.5 ~ askıda kalma).
-Seviye 1: takeoff, goto, land, position, wait
+Seviye 1: takeoff, goto, land, position, wait, turn_to
 Seviye 2: set_attitude, set_velocity, step
 Seviye 3: set_motors, imu, baro, attitude
 """
@@ -384,6 +402,10 @@ def position():
 def velocity():
     """(vx, vy, vz), m/s."""
     return tuple(_l(_n.velocity()))
+
+def turn_to(deg):
+    """Gövdeyi deg yönüne çevirir (0 = kuzey, 90 = doğu, saat yönü +). True: döndü."""
+    return bool(_n.turn_to(deg))
 
 def wait(s):
     """Mevcut hedefte s saniye bekler."""

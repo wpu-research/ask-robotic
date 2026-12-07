@@ -42,7 +42,20 @@
 .lab-dirs { display: flex; flex-wrap: wrap; gap: 4px 12px; font-weight: 800; font-size: .78rem; margin: 6px 0 0; color: var(--muted); }
 
 .lab-main { min-width: 0; display: grid; gap: 8px; }
-.lab-scene-wrap[hidden] { display: none; }
+.lab-scene-wrap { position: relative; min-width: 0; }
+.lab-scene-wrap .dr-3d-hud { z-index: 2; }
+.lab-flytip { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; max-width: calc(100% - 40px); padding: 6px 14px; border-radius: 999px; background: rgba(15, 23, 42, .82); color: #f8fafc; font-size: .82rem; font-weight: 700; text-align: center; pointer-events: none; }
+.lab-tracebar { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.lab-tracebar input[type='range'] { flex: 1 1 120px; min-width: 90px; }
+.lab-fly { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.lab-fly .dr-3d-hint { margin: 6px 12px; }
+.lab-pyed { width: 100%; max-width: 100%; overflow: hidden; border-radius: 10px; }
+.lab-pyed .cm-editor { width: 100%; }
+/* aşama 4-6: sahne sütunun üstünde, panel (blok/Python/kumanda) hemen altında ve aynı genişlikte */
+.lab-grid.emb .lab-steps { grid-column: 1; grid-row: 1 / span 2; }
+.lab-grid.emb .lab-main { grid-column: 2; grid-row: 1; }
+.lab-grid.emb .lab-embed { grid-column: 2; grid-row: 2; }
+.lab-grid.emb .lab-scene-view { height: clamp(300px, 46vh, 520px); }
 .lab-scene { position: relative; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #dde3ea; }
 .lab-scene[data-drop] { outline: 3px dashed #f97316; outline-offset: -3px; }
 .lab-scene-view { position: relative; width: 100%; height: clamp(360px, 68vh, 760px); }
@@ -53,7 +66,8 @@
 .lab-msg.info { padding: 8px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); }
 .lab-msg:empty { display: none; }
 .lab-embed { min-width: 0; }
-.lab-embed .dr-3d-view { max-height: 56vh; }
+.lab-embed { overflow-x: clip; }
+.lab-embed .dr-code-out, .lab-embed .db-py pre { max-width: 100%; overflow: auto; }
 .lab-loading { padding: 24px; color: var(--muted); }
 
 .lab-panel h2 { margin: 0 0 4px; font-size: 1.05rem; }
@@ -138,7 +152,12 @@
   .lab-grid.ws .lab-main { order: 1; }
   .lab-grid.ws .lab-steps, .lab-grid.ws .lab-side { order: 2; }
   .lab-grid.ws[data-mtab='panel'] .lab-steps, .lab-grid.ws[data-mtab='gorev'] .lab-side { display: none; }
-  .lab-grid.emb[data-mtab='panel'] .lab-steps, .lab-grid.emb[data-mtab='gorev'] .lab-main { display: none; }
+  /* aşama 4-6: sahne üstte hep görünür; Görev / Uygulama sekmesi altta */
+  .lab-grid.emb .lab-main, .lab-grid.emb .lab-steps, .lab-grid.emb .lab-embed { grid-column: 1; grid-row: auto; }
+  .lab-grid.emb .lab-main { order: 1; }
+  .lab-grid.emb .lab-steps, .lab-grid.emb .lab-embed { order: 2; }
+  .lab-grid.emb[data-mtab='panel'] .lab-steps, .lab-grid.emb[data-mtab='gorev'] .lab-embed { display: none; }
+  .lab-grid.emb .lab-scene-view { height: 38vh; min-height: 240px; }
   .lab-scene-view { height: 40vh; min-height: 260px; }
   .lab-now small { display: none; }
 }

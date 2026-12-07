@@ -13,6 +13,7 @@ import type { ProgramState } from '@/lib/drone/blocks/types'
 import type { QuadParams } from '@/lib/drone/flight3d'
 import type { Selection } from '@/lib/drone/garaj'
 import { CodeDrone3D } from './code-3d'
+import type { LabSceneApi } from './lab/lab-scene'
 import './drone-blocks.css'
 
 const DroneBlockly = dynamic(() => import('./drone-blockly').then((m) => m.DroneBlockly), { ssr: false, loading: () => <div className="db-ws" /> })
@@ -22,7 +23,7 @@ type Line = { text: string; stream: 'stdout' | 'stderr' }
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
 /** parts/quad: Drone Lab'de öğrencinin kendi drone'u (3B model ve fizik); onResult: çalıştırma değerlendirmesi (hazır program kimliği, geçti mi). */
-export function DroneBlocksLab({ lang, initialProgram, taskId, parts, quad, onResult }: { lang: Lang; initialProgram?: string | ProgramState; taskId?: string; parts?: Selection; quad?: Partial<QuadParams>; onResult?: (r: { presetId: string; passed: boolean }) => void }) {
+export function DroneBlocksLab({ lang, initialProgram, taskId, parts, quad, scene, onResult }: { lang: Lang; initialProgram?: string | ProgramState; taskId?: string; parts?: Selection; quad?: Partial<QuadParams>; /** Drone Lab ortak sahnesi: verilirse (null: henüz hazır değil) iz orada oynar, kendi 3B kutusu çizilmez. */ scene?: LabSceneApi | null; onResult?: (r: { presetId: string; passed: boolean }) => void }) {
   const t = (tr: string, en: string) => (lang === 'en' ? en : tr)
   const startPreset: Preset = useMemo(() => {
     if (typeof initialProgram === 'string') return presetById(initialProgram) ?? PRESETS[0]
@@ -71,6 +72,8 @@ export function DroneBlocksLab({ lang, initialProgram, taskId, parts, quad, onRe
     : stage === 'stopped' ? t('Durduruldu', 'Stopped') : ''
   const traj = useMemo(() => outcome?.trajectory ?? [], [outcome])
   const markers = useMemo(() => task?.markers ?? preset.markers ?? [], [task, preset])
+  const embedded = scene !== undefined
+  useEffect(() => { if (scene) scene.loadTrace(traj, markers) }, [scene, traj, markers])
 
   return (
     <div className="db-lab" data-testid="drone-blocks-lab">
@@ -82,10 +85,10 @@ export function DroneBlocksLab({ lang, initialProgram, taskId, parts, quad, onRe
       </div>
       <p className="db-hint">{preset.hint[lang]} {task && <small>({t('Görev', 'Task')}: {task.title[lang]})</small>}</p>
 
-      <div className="db-split">
+      <div className={`db-split ${embedded ? 'db-solo' : ''}`}>
         <DroneBlockly lang={lang} program={program} loadKey={loadKey} onChange={setProgram} />
         <div className="db-side">
-          <CodeDrone3D traj={traj} markers={markers} lang={lang} parts={parts} />
+          {!embedded && <CodeDrone3D traj={traj} markers={markers} lang={lang} parts={parts} />}
           <div className="db-ctl">
             <button type="button" className="dr-btn go" onClick={run} disabled={busy || !hasBlocks} data-testid="drone-run">{t('Çalıştır ve izle', 'Run and watch')}</button>
             <button type="button" className="dr-btn ghost" onClick={() => runner.current?.cancel()} disabled={!busy}>{t('Durdur', 'Stop')}</button>

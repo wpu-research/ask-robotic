@@ -1,7 +1,8 @@
 'use client'
-// Drone Lab: tek simülasyon ekranı. Üstte aşama şeridi, solda görev adımları, ortada TEK 3B atölye sahnesi (aşama 1-3 aynı sahne),
-// sağda aşamaya özel panel. Aşama 4-6 (bloklar, Python, serbest uçuş) aynı kabukta mevcut bileşenlerle açılır ve öğrencinin
-// kendi drone'unu (model + fizik) kullanır. Durum 'drone:lab:v1' (localStorage); her aşama bitince öğrenme olayı yazılır.
+// Drone Lab: tek simülasyon ekranı. Üstte aşama şeridi, solda görev adımları, ortada TEK 3B sahne (atölye masası + pist aynı dünyada),
+// sağda (aşama 1-3) ya da sahnenin altında (aşama 4-6) aşamaya özel panel. Aşama değişince sahne ve drone aynı kalır; yalnız kamera
+// (masadan piste animasyon), ortam ve panel değişir. Aşama 4-5: blok/Python sonucu ortak sahnede oynar; aşama 6: kumandayla uçuş.
+// Hepsi öğrencinin kendi drone'unu (model + fizik) kullanır. Durum 'drone:lab:v1' (localStorage); her aşama bitince öğrenme olayı yazılır.
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildToQuadParams, type Selection } from '@/lib/drone/garaj'
@@ -14,10 +15,12 @@ import { STAGES, STAGE_IDS, WORKSHOP_STAGES, nextStage, stageOutcomeIds, type St
 import { stageComplete, stageStatuses, stepsFor, suggestedStage } from '@/lib/drone/lab/steps'
 import { recordAttempt } from '@/lib/learning/browser'
 import { AyarPanel, ElektronikPanel, MekanikPanel, Message } from './lab-panels'
-import { LabScene, type Focus } from './lab-scene'
+import { sceneModeOf } from '@/lib/drone/lab/flight'
+import type { FlyHud, PlaybackInfo, TraceCam } from './flight-layer'
+import { FlyOverlay, FlyPanel, TraceBar, TraceHud } from './lab-flight'
+import { LabScene, type Focus, type LabSceneApi } from './lab-scene'
 import './lab.css'
 
-const FpvFlight = dynamic(() => import('../fpv-flight').then((m) => m.FpvFlight), { ssr: false, loading: () => <p className="lab-loading">…</p> })
 const DroneBlocksLab = dynamic(() => import('../drone-blocks-lab').then((m) => m.DroneBlocksLab), { ssr: false, loading: () => <p className="lab-loading">…</p> })
 const DroneCodeLab = dynamic(() => import('../drone-code-lab').then((m) => m.DroneCodeLab), { ssr: false, loading: () => <p className="lab-loading">…</p> })
 
@@ -39,6 +42,10 @@ export function DroneLab({ lang, initialStage, gorev }: { lang: Lang; initialSta
   const [mtab, setMtab] = useState<'gorev' | 'panel'>('panel')
   const [running, setRunning] = useState(false)
   const [spin, setSpin] = useState<number | null>(null)
+  const [sceneApi, setSceneApi] = useState<LabSceneApi | null>(null)
+  const [hud, setHud] = useState<FlyHud | null>(null)
+  const [pbInfo, setPbInfo] = useState<PlaybackInfo | null>(null)
+  const [traceCam, setTraceCam] = useState<TraceCam>('free')
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -128,6 +135,7 @@ export function DroneLab({ lang, initialStage, gorev }: { lang: Lang; initialSta
 
   // ---------------------------------------------------------------- sahne parametreleri
   const workshop = WORKSHOP_STAGES.includes(stage)
+  const sceneMode = sceneModeOf(stage)
   const hot = useMemo<SlotId[]>(() => {
     if (!a.intent || !workshop) return []
     if (stage === 'mekanik') {
@@ -146,6 +154,13 @@ export function DroneLab({ lang, initialStage, gorev }: { lang: Lang; initialSta
   const bad = useMemo(() => propIssues(a).map((x) => x.slot), [a])
   const focus: Focus = stage === 'elektronik' ? 'stack' : stage === 'ayar' ? 'top' : 'body'
   const testView = useMemo(() => ({ propsOff: lab.test.propsOff, spinSlot: spin }), [lab.test.propsOff, spin])
+
+  useEffect(() => {
+    if (!hud || stage !== 'ucus') return
+    if (hud.alt > 0.4) mark('fl-kalk')
+    if (hud.passed >= 3) mark('fl-kapi')
+    if (hud.finished) mark('fl-bitir')
+  }, [hud, stage, mark])
 
   const steps = stepsFor(stage, lab)
   const doneCount = steps.filter((s) => s.done).length
@@ -220,14 +235,18 @@ export function DroneLab({ lang, initialStage, gorev }: { lang: Lang; initialSta
         </aside>
 
         <div className="lab-main">
-          <div className="lab-scene-wrap" hidden={!workshop}>
-            <LabScene lang={lang} assembly={a} hot={hot} bad={bad} focus={focus} test={testView} visible={workshop} onSlot={onSlot} />
-            <Message m={msg} />
+          <div className="lab-scene-wrap">
+            <LabScene lang={lang} assembly={a} hot={hot} bad={bad} focus={focus} test={testView} mode={sceneMode} flightParts={flyParts ?? null} flightQuad={quad ?? null}
+              onApi={setSceneApi} onHud={setHud} onPlayback={setPbInfo} onTraceCam={setTraceCam} onSlot={onSlot} />
+            {sceneMode === 'trace' && <TraceHud info={pbInfo} />}
+            {sceneMode === 'fly' && <FlyOverlay lang={lang} hud={hud} />}
+            <Message m={workshop ? msg : null} />
           </div>
-          {stage === 'bloklar' && <div className="lab-embed" data-testid="lab-embed-bloklar"><DroneBlocksLab lang={lang} initialProgram={gorev && /^[a-z-]+$/.test(gorev) ? gorev : undefined} parts={flyParts} quad={quad} onResult={(r) => { if (r.passed && BLOCK_ACH[r.presetId]) mark(BLOCK_ACH[r.presetId]) }} /></div>}
-          {stage === 'python' && <div className="lab-embed" data-testid="lab-embed-python"><DroneCodeLab lang={lang} initialTaskId={gorev ?? undefined} parts={flyParts} quad={quad} onResult={(r) => { if (r.passed && PY_ACH[r.taskId]) mark(PY_ACH[r.taskId]) }} /></div>}
-          {stage === 'ucus' && <div className="lab-embed" data-testid="lab-embed-ucus"><FpvFlight lang={lang} useGaraj={mine} onProgress={(p) => { if (p.alt > 0.4) mark('fl-kalk'); if (p.passed >= 3) mark('fl-kapi'); if (p.finished) mark('fl-bitir') }} /></div>}
+          {sceneMode === 'trace' && <TraceBar lang={lang} api={sceneApi} info={pbInfo} cam={traceCam} onCam={setTraceCam} />}
         </div>
+        {stage === 'bloklar' && <div className="lab-embed" data-testid="lab-embed-bloklar"><DroneBlocksLab lang={lang} initialProgram={gorev && /^[a-z-]+$/.test(gorev) ? gorev : undefined} parts={flyParts} quad={quad} scene={sceneApi} onResult={(r) => { if (r.passed && BLOCK_ACH[r.presetId]) mark(BLOCK_ACH[r.presetId]) }} /></div>}
+        {stage === 'python' && <div className="lab-embed" data-testid="lab-embed-python"><DroneCodeLab lang={lang} initialTaskId={gorev ?? undefined} parts={flyParts} quad={quad} scene={sceneApi} onResult={(r) => { if (r.passed && PY_ACH[r.taskId]) mark(PY_ACH[r.taskId]) }} /></div>}
+        {stage === 'ucus' && <div className="lab-embed"><FlyPanel lang={lang} api={sceneApi} hud={hud} mine={mine} summary={mine ? t(`Kendi drone'un uçuyor: ${build.metrics!.auwG.toFixed(0)} g, itki/ağırlık ${build.metrics!.twr.toFixed(1)}.`, `Your own drone is flying: ${build.metrics!.auwG.toFixed(0)} g, thrust/weight ${build.metrics!.twr.toFixed(1)}.`) : ''} /></div>}
 
         {workshop && (
           <aside className="lab-side" data-testid="lab-side">

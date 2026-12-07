@@ -35,9 +35,11 @@ drone.land()
 kenar = 2
 drone.takeoff(1)
 yon = yon + 90
+drone.turn_to(yon)
 for i in range(int(4)):
     git(kenar, 0, 0)
     yon = yon - 90
+    drone.turn_to(yon)
 drone.land()
 `)
   })
@@ -47,6 +49,7 @@ drone.takeoff(1)
 for i in range(int(3)):
     git(2, 0, 0)
     yon = yon - 120
+    drone.turn_to(yon)
 drone.land()
 `)
   })
@@ -77,7 +80,7 @@ drone.land()
 })
 
 describe('statik kontrol (Pyodide olmadan)', () => {
-  const API = new Set(['takeoff', 'goto', 'land', 'position', 'wait']) // seviye 1
+  const API = new Set(['takeoff', 'goto', 'land', 'position', 'wait', 'turn_to']) // seviye 1
   for (const p of PRESETS) for (const lang of ['tr', 'en'] as const) {
     it(`${p.id} (${lang}): yalnız seviye-1 API, dengeli girinti, uyarı yok`, () => {
       const g = generatePython(p.state, lang)

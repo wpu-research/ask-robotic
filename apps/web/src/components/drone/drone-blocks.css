@@ -23,7 +23,12 @@
 .db-steps li { display: flex; gap: 8px; align-items: baseline; }
 .db-steps .ok { color: #16a34a; font-weight: 800; }
 .db-steps .no { color: #d97706; font-weight: 800; }
+/* Drone Lab'de 3B sahne üstte ortak: Blockly tam genişlik, kontroller altında */
+.db-solo { grid-template-columns: minmax(0, 1fr); }
+.db-solo .db-ws { height: 480px; }
+.db-lab, .db-split, .db-side, .db-ws { min-width: 0; max-width: 100%; }
+.db-py pre { max-width: 100%; }
 @media (max-width: 900px) {
   .db-split { grid-template-columns: minmax(0, 1fr); }
-  .db-ws { height: 440px; }
+  .db-ws, .db-solo .db-ws { height: 380px; }
 }
