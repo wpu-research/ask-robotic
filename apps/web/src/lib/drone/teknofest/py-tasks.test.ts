@@ -103,7 +103,7 @@ describe('Avcı Python görevi', () => {
 })
 
 describe('Sürü Python görevi', () => {
-  it('çözüm yok: 0 puan; tam çözüm: 250 ve geçer', () => {
+  it('çözüm yok: 0 puan; tam çözüm: grafın tavanı (235) ve geçer', () => {
     const none = swarm.evaluate({ trajectory: [], calls: {}, crashed: false })
     expect(none.score).toBe(0); expect(none.passed).toBe(false)
     const s = new SwarmSim()
@@ -118,7 +118,7 @@ describe('Sürü Python görevi', () => {
     }
     s.goto(0, 0); s.finish()
     const ev = swarm.evaluate({ trajectory: [], calls: {}, crashed: false, extra: { score: s.score() } })
-    expect(ev.score).toBe(250); expect(ev.passed).toBe(true); expect(ev.penalty).toBe(0)
+    expect(ev.score).toBe(235); expect(ev.passed).toBe(true); expect(ev.penalty).toBe(0)
     expect(ev.feedback.tr).toContain('Geçtin')
   })
   it('yalnız QR okuyup dolaşan başlangıç kodu: geçmez ama puan alır', () => {
@@ -127,6 +127,6 @@ describe('Sürü Python görevi', () => {
     while (id !== 0) { const q = QR_GRAPH[id]; s.goto(q.pos[0], q.pos[1]); id = s.readQr()!.next }
     s.goto(0, 0); s.finish()
     const ev = swarm.evaluate({ trajectory: [], calls: {}, crashed: false, extra: { score: s.score() } })
-    expect(ev.score).toBe(60); expect(ev.passed).toBe(false)
+    expect(ev.score).toBe(50); expect(ev.passed).toBe(false)
   })
 })

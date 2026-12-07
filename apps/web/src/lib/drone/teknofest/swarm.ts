@@ -8,10 +8,15 @@ import { p, type ParamDef } from './common'
 export type FormationId = 'arrow' | 'line' | 'v'
 export type AreaColor = 'red' | 'blue'
 
-/** Şartnameden. */
+/**
+ * Şartname: TEKNOFEST 2026 Sürü İHA Yarışma Şartnamesi V2 (V1.2, 15.06.2026), Bölüm 5.1 ve Tablo 4-5.
+ * Aralık (5 m), başlangıç irtifası (15 m) ve 5-30 m irtifa bandı şartnamede ÖRNEK değerdir; QR içeriği belirler.
+ */
 export const SWARM_RULES = {
   minDrones: 3, spacingM: 5, startAltM: 15, altFloorM: 10, cmdAltMinM: 5, cmdAltMaxM: 30, qrSizeM: 1.5, areaRadiusM: 1,
+  /** Renkli alan merkezinden iniş toleransı (şartname 5.1: 2,5 m). */ landTolM: 2.5,
   pointsG1: 250, pointsG2: 150, detachPoints: 30, attachPoints: 20, collisionPenalty: 20, altitudePenalty: 20,
+  /** Tablo 5: görev adedi başına puan. */ formationPoints: 15, rotationPoints: 5, navigationPoints: 5, maneuverPoints: 15, altitudePoints: 5,
 } as const
 
 /** Şartnamede olmayan; varsayılan. */
@@ -23,13 +28,15 @@ export const SWARM_DEFAULTS = {
 
 export const SWARM_PARAMS: ParamDef[] = [
   p('n', 'İHA sayısı', 'Number of UAVs', '≥ 3', 'sartname'),
-  p('spacing', 'Formasyon aralığı', 'Formation spacing', SWARM_RULES.spacingM, 'sartname', 'm'),
-  p('start', 'Başlangıç irtifası', 'Start altitude', SWARM_RULES.startAltM, 'sartname', 'm'),
+  p('spacing', 'Formasyon aralığı (örnek; QR belirler)', 'Formation spacing (example; the QR sets it)', SWARM_RULES.spacingM, 'sartname', 'm'),
+  p('start', 'Başlangıç irtifası (örnek)', 'Start altitude (example)', SWARM_RULES.startAltM, 'sartname', 'm'),
   p('floor', 'Alt irtifa sınırı', 'Altitude floor', SWARM_RULES.altFloorM, 'sartname', 'm'),
   p('qr', 'QR boyutu', 'QR size', `${SWARM_RULES.qrSizeM} × ${SWARM_RULES.qrSizeM}`, 'sartname', 'm'),
-  p('alt', 'Komutlu irtifa aralığı', 'Commanded altitude band', '5–30', 'sartname', 'm'),
+  p('alt', 'Komutlu irtifa aralığı (örnek)', 'Commanded altitude band (example)', '5–30', 'sartname', 'm'),
   p('area', 'Renkli alan yarıçapı', 'Coloured area radius', SWARM_RULES.areaRadiusM, 'sartname', 'm'),
+  p('land', 'İniş toleransı (alan merkezinden)', 'Landing tolerance (from area centre)', SWARM_RULES.landTolM, 'sartname', 'm'),
   p('points', 'Puan: G1 / G2', 'Points: T1 / T2', '250 / 150', 'sartname'),
+  p('unit', 'Formasyon / manevra / rotasyon / navigasyon / irtifa (görev adedi başına)', 'Formation / manoeuvre / rotation / navigation / altitude (per task)', '15 / 15 / 5 / 5 / 5', 'sartname', 'puan'),
   p('dd', 'Birey çıkarma / ekleme', 'Detach / attach', '30 / 20', 'sartname', 'puan'),
   p('pen', 'Ceza: çarpışma / irtifa ihlali', 'Penalty: collision / altitude violation', '−20 / −20', 'sartname'),
   p('graph', 'QR1…QR5 graf yerleşimi ve komutları', 'QR1…QR5 graph layout and commands', '5 QR', 'varsayilan'),
@@ -51,7 +58,10 @@ export interface QrCmd {
 }
 export interface QrNode { pos: [number, number]; cmd: QrCmd }
 
-/** Varsayılan QR grafı (şartnamede yok): 5 QR, 2 birey çıkarma + 2 ekleme, 4 formasyon, 5 irtifa değişimi → 250 puan. */
+/**
+ * Varsayılan QR grafı (şartnamede yok): 5 QR, 2 birey çıkarma + 2 ekleme, 4 formasyon, 5 irtifa değişimi.
+ * Pitch/roll manevra komutu (15 puan/adet) bu simülatörde yok; bu yüzden grafın tavanı G1'in 250'sinin altındadır (G1_GRAPH_MAX).
+ */
 export const QR_GRAPH: Record<number, QrNode> = {
   1: { pos: [0, 30], cmd: { id: 1, formation: 'v', altitude: 20, next: 2 } },
   2: { pos: [40, 60], cmd: { id: 2, altitude: 15, detach: { drone: 3, color: 'red' }, next: 3 } },
@@ -59,6 +69,8 @@ export const QR_GRAPH: Record<number, QrNode> = {
   4: { pos: [80, -10], cmd: { id: 4, formation: 'arrow', altitude: 12, detach: { drone: 2, color: 'blue' }, next: 5 } },
   5: { pos: [40, -10], cmd: { id: 5, formation: 'v', altitude: 25, attach: { drone: 2 }, next: 0 } },
 }
+/** Bu grafta alınabilecek en çok G1 puanı: 5×(5+5) + 4×15 + 5×5 + 2×30 + 2×20 = 235. */
+export const G1_GRAPH_MAX = 235
 export const AREAS: Record<AreaColor, [number, number]> = { red: [40, 82], blue: [102, -10] }
 export const HOME: [number, number] = [0, 0]
 
@@ -102,6 +114,7 @@ export class SwarmSim {
   private blend = 1
   private latestQr: QrCmd | null = null
   private qrReads = new Set<number>()
+  private legFrom: [number, number] = [HOME[0], HOME[1]]
   private pairs = new Set<string>()
   private lowNow = new Set<number>()
   private nextTrack = 0
@@ -121,9 +134,9 @@ export class SwarmSim {
 
   /** Yuvaya atanmış (formasyondaki ve katılan) İHA'lar, numara sırasıyla. */
   private members() { return this.drones.filter((d) => d.state === 'formation' || (d.state === 'rejoining')) }
+  /** Yuvalar İHA numarasına bağlıdır: ayrılan bireyin yuvası boş kalır, kalanlar yeniden dizilmez (şartname 5.1: formasyon düzeltmesi yapılmaz). */
   private slots(): Array<[number, number]> {
-    const ms = this.members()
-    return this.drones.map((d) => { const k = ms.indexOf(d); return k < 0 ? [0, 0] as [number, number] : slotOffset(this.formation, k, ms.length) })
+    return this.drones.map((d, k) => (d.state === 'landed' || d.state === 'to-area') ? [0, 0] as [number, number] : slotOffset(this.formation, k, this.n))
   }
   private retarget() {
     this.from = this.drones.map((_, i) => this.offset(i))
@@ -273,7 +286,13 @@ export class SwarmSim {
     for (const q of Object.values(QR_GRAPH)) { const d = Math.hypot(q.pos[0] - this.cx, q.pos[1] - this.cy); if (d < bd) { bd = d; best = q } }
     if (!best || bd > SWARM_DEFAULTS.qrReadRadiusM) return null
     this.latestQr = best.cmd
-    if (!this.qrReads.has(best.cmd.id)) { this.qrReads.add(best.cmd.id); this.credit(`qr${best.cmd.id}:read`) }
+    if (!this.qrReads.has(best.cmd.id)) {
+      this.qrReads.add(best.cmd.id); this.credit(`qr${best.cmd.id}:read`)
+      // Formasyon rotasyonu: sürü ilerleme yönüne (önceki noktadan bu QR'a) bakmış olmalı, ±10°.
+      const bearing = Math.atan2(best.pos[0] - this.legFrom[0], best.pos[1] - this.legFrom[1])
+      if (Math.abs(wrap(this.psi - bearing)) <= 10 * Math.PI / 180) this.credit(`qr${best.cmd.id}:rotation`)
+      this.legFrom = [best.pos[0], best.pos[1]]
+    }
     this.log.push({ t: this.t, type: 'qr', detail: String(best.cmd.id) })
     return best.cmd
   }
@@ -289,7 +308,7 @@ export class SwarmSim {
     this.retarget()
     const ok = this.until(() => d.state === 'landed', 120, 'detach')
     const a = AREAS[color], dist = Math.hypot(d.pos[0] - a[0], d.pos[1] - a[1])
-    const good = ok && dist <= SWARM_RULES.areaRadiusM
+    const good = ok && dist <= SWARM_RULES.landTolM
     this.log.push({ t: this.t, type: 'detach', detail: `${id}:${color}:${dist.toFixed(2)}` })
     const c = this.latestQr?.detach
     if (good && c && c.drone === id && c.color === color) this.credit(`qr${this.latestQr!.id}:detach`)
@@ -328,13 +347,13 @@ export class SwarmSim {
     const R = SWARM_RULES
     for (const [id, node] of Object.entries(QR_GRAPH)) {
       const c = node.cmd, k = `qr${id}`
-      parts.push({ id: `${k}:read`, label: { tr: `QR${id} okundu`, en: `QR${id} read` }, points: this.credits.has(`${k}:read`) ? 10 : 0, max: 10 })
-      if (c.formation) parts.push({ id: `${k}:formation`, label: { tr: `QR${id}: formasyon ${c.formation}`, en: `QR${id}: formation ${c.formation}` }, points: this.credits.has(`${k}:formation`) ? 10 : 0, max: 10 })
-      if (c.altitude !== undefined) parts.push({ id: `${k}:altitude`, label: { tr: `QR${id}: irtifa ${c.altitude} m`, en: `QR${id}: altitude ${c.altitude} m` }, points: this.credits.has(`${k}:altitude`) ? 10 : 0, max: 10 })
+      parts.push({ id: `${k}:read`, label: { tr: `QR${id}: navigasyon (QR okundu)`, en: `QR${id}: navigation (QR read)` }, points: this.credits.has(`${k}:read`) ? R.navigationPoints : 0, max: R.navigationPoints })
+      parts.push({ id: `${k}:rotation`, label: { tr: `QR${id}: formasyon rotasyonu`, en: `QR${id}: formation rotation` }, points: this.credits.has(`${k}:rotation`) ? R.rotationPoints : 0, max: R.rotationPoints })
+      if (c.formation) parts.push({ id: `${k}:formation`, label: { tr: `QR${id}: formasyon ${c.formation}`, en: `QR${id}: formation ${c.formation}` }, points: this.credits.has(`${k}:formation`) ? R.formationPoints : 0, max: R.formationPoints })
+      if (c.altitude !== undefined) parts.push({ id: `${k}:altitude`, label: { tr: `QR${id}: irtifa ${c.altitude} m`, en: `QR${id}: altitude ${c.altitude} m` }, points: this.credits.has(`${k}:altitude`) ? R.altitudePoints : 0, max: R.altitudePoints })
       if (c.detach) parts.push({ id: `${k}:detach`, label: { tr: `QR${id}: İHA ${c.detach.drone} ${c.detach.color === 'red' ? 'kırmızı' : 'mavi'} alana`, en: `QR${id}: UAV ${c.detach.drone} to the ${c.detach.color} area` }, points: this.credits.has(`${k}:detach`) ? R.detachPoints : 0, max: R.detachPoints })
       if (c.attach) parts.push({ id: `${k}:attach`, label: { tr: `QR${id}: İHA ${c.attach.drone} sürüye katıldı`, en: `QR${id}: UAV ${c.attach.drone} rejoined` }, points: this.credits.has(`${k}:attach`) ? R.attachPoints : 0, max: R.attachPoints })
     }
-    parts.push({ id: 'home', label: { tr: 'Eve dönüş', en: 'Return home' }, points: this.credits.has('home') ? 10 : 0, max: 10 })
     const g1 = parts.reduce((a, x) => a + x.points, 0)
     const penalty = this.collisions * R.collisionPenalty + this.altViolations * R.altitudePenalty
     return { total: Math.max(0, g1 - penalty), g1, penalty, parts, credits: [...this.credits] }

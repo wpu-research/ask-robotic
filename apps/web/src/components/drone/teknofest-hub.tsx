@@ -92,6 +92,8 @@ export function TeknofestHub({ lang, initial = 'lise' }: { lang: Lang; initial?:
 
       {id === 'suru' && <section aria-label={t('Simülatör', 'Simulator')}><TkPyLab lang={lang} taskId="swarm" /></section>}
 
+      <p className="tk-note" role="note">{t('Simülasyon, resmi değil: bu bir eğitim simülatörüdür, TEKNOFEST ürünü değildir. Esas alınan şartnameler 2026 yılına aittir (Sürü İHA: V2, 15.06.2026); kesin kurallar için resmi şartnameye bak.', 'Simulation, not official: this is a training simulator, not a TEKNOFEST product. Based on the 2026 rulebooks (Swarm UAV: V2, 15 Jun 2026); see the official rulebook for binding rules.')}</p>
+
       {comp.params.length > 0 && (
         <section className="tk-params" aria-labelledby="tk-params-h">
           <h3 id="tk-params-h">{t('Parametreler', 'Parameters')}</h3>

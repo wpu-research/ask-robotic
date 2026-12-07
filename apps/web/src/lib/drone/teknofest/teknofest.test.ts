@@ -5,7 +5,7 @@ import { DEG } from '../physics'
 import {
   AVCI_RULES, AvciMission, GnssFeed, HIT_AREA, LockTracker, checkFrame, idealLockBox, scoreAvci, targetScreenBox, targetState, worldToScreen, defaultCam, type Box,
 } from './avci'
-import { AREAS, HOME, MACX_SWARM_PY, QR_GRAPH, SWARM_RULES, SwarmSim, slotOffset } from './swarm'
+import { AREAS, G1_GRAPH_MAX, HOME, MACX_SWARM_PY, QR_GRAPH, SWARM_RULES, SwarmSim, slotOffset } from './swarm'
 import {
   FIELD_E, FIELD_N, LISE_DEFAULTS, LISE_RULES, LiseReferee, POLE1, POLE2, SCAN_E, SCAN_N, autonomyC, classifyCrossing, expectedSequence, payloadLanding, placeTargets, resolveDrop, scoreG1, scoreG2,
 } from './lise'
@@ -465,9 +465,12 @@ describe('Sürü İHA', () => {
     for (const d of s.drones) expect(d.pos[2]).toBe(15)
     expect(() => new SwarmSim(2)).toThrow()
   })
-  it('QR grafı: 250 puan; en çok 2 birey çıkarma (30) + 2 ekleme (20)', () => {
+  it('QR grafı: Tablo 5 ağırlıkları, tavan 235 (manevra yok) ≤ G1 250; 2 birey çıkarma (30) + 2 ekleme (20)', () => {
     const s = new SwarmSim()
-    expect(s.score().parts.reduce((a, x) => a + x.max, 0)).toBe(SWARM_RULES.pointsG1)
+    expect(s.score().parts.reduce((a, x) => a + x.max, 0)).toBe(G1_GRAPH_MAX)
+    expect(G1_GRAPH_MAX).toBeLessThanOrEqual(SWARM_RULES.pointsG1)
+    expect([SWARM_RULES.formationPoints, SWARM_RULES.rotationPoints, SWARM_RULES.navigationPoints, SWARM_RULES.maneuverPoints, SWARM_RULES.altitudePoints]).toEqual([15, 5, 5, 15, 5])
+    expect(SWARM_RULES.landTolM).toBe(2.5)
     expect(Object.values(QR_GRAPH).filter((q) => q.cmd.detach).length).toBe(2)
     for (const q of Object.values(QR_GRAPH)) { if (q.cmd.altitude) { expect(q.cmd.altitude).toBeGreaterThanOrEqual(5); expect(q.cmd.altitude).toBeLessThanOrEqual(30) } }
   })
@@ -498,12 +501,12 @@ describe('Sürü İHA', () => {
     s.goto(HOME[0], HOME[1])
     s.finish()
   }
-  it('mükemmel çözüm: 250 puan, ceza yok', () => {
+  it('mükemmel çözüm: grafın tavanı (235), ceza yok', () => {
     const s = new SwarmSim()
     solve(s)
     const sc = s.score()
     expect(s.collisions).toBe(0); expect(s.altViolations).toBe(0)
-    expect(sc.total).toBe(250)
+    expect(sc.total).toBe(G1_GRAPH_MAX)
     expect(s.t).toBeLessThan(600)
   })
   it('yanlış renkli alan: birey çıkarma puanı yok', () => {
@@ -511,7 +514,7 @@ describe('Sürü İHA', () => {
     try { solve(s, { wrongColor: true }) } catch { /* attach sonrası durum bozulabilir */ }
     const sc = s.score()
     expect(sc.parts.find((p) => p.id === 'qr2:detach')!.points).toBe(0)
-    expect(sc.total).toBeLessThan(250)
+    expect(sc.total).toBeLessThan(G1_GRAPH_MAX)
   })
   it('10 m altı irtifa komutu −20 (bir olay için bir kez)', () => {
     const s = new SwarmSim()
@@ -539,6 +542,22 @@ describe('Sürü İHA', () => {
     expect(JSON.parse(api.qr_map() as string).length).toBe(5)
     expect(api.info()[0]).toBe(3)
     for (const fn of ['goto', 'set_formation', 'set_altitude', 'read_qr', 'detach', 'attach', 'qr_map']) expect(MACX_SWARM_PY).toContain(`def ${fn}(`)
+  })
+  it('ayrılan bireyin yuvası boş kalır: kalanlar yeniden dizilmez (formasyon düzeltmesi yok)', () => {
+    const s = new SwarmSim()
+    s.setFormation('arrow')
+    const before = s.drones.map((d) => [...d.pos])
+    s.detach(2, 'blue')
+    s.wait(5)
+    expect(Math.hypot(s.drones[2].pos[0] - before[2][0], s.drones[2].pos[1] - before[2][1])).toBeLessThan(1.5)
+    expect(s.slotError()).toBeLessThan(1)
+  })
+  it('renkli alana iniş: merkezden 2,5 m içinde geçerli', () => {
+    const s = new SwarmSim()
+    s.goto(40, 60)
+    expect(s.detach(3, 'red')).toBe(true)
+    const a = AREAS.red
+    expect(Math.hypot(s.drones[2].pos[0] - a[0], s.drones[2].pos[1] - a[1])).toBeLessThanOrEqual(SWARM_RULES.landTolM)
   })
   it('tek İHA kalacak çıkarma reddedilir; formasyonda olmayan çıkarılamaz', () => {
     const s = new SwarmSim()

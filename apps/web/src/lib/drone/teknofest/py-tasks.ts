@@ -5,7 +5,7 @@ import type { RunRequest } from '../pyodide/protocol'
 import type { Bi } from './common'
 import { AVCI_RULES } from './avci'
 import { HUNTER_SEED, HUNTER_START_ENU, evaluateHunter } from './hunter'
-import { SWARM_RULES, type SwarmScore } from './swarm'
+import { G1_GRAPH_MAX, type SwarmScore } from './swarm'
 
 export interface PyRun { trajectory: Sample[]; calls: Record<string, number>; crashed: boolean; error?: string | null; extra?: unknown }
 export interface PyPart { id: string; label: Bi; points: number; max: number }
@@ -96,10 +96,10 @@ const swarm: PyTask = {
   id: 'swarm', kind: 'swarm', level: 3,
   title: { tr: 'Sürü İHA: QR grafını izle, formasyonu yönet', en: 'Swarm UAV: follow the QR graph, manage the formation' },
   brief: {
-    tr: '3 İHA, 15 m irtifada, 5 m aralıkla başlar. QR1\'den başla; her QR bir komut verir: formasyon (okbaşı/çizgi/V), irtifa (5-30 m), birey çıkar (renkli alana indir) ya da ekle (sürüye kat) ve sıradaki QR (0 = eve dön). Her QR okuma 10, formasyon 10, irtifa 10, eve dönüş 10, birey çıkarma 30, ekleme 20 puan (toplam 250). Çarpışma −20, 10 m altına inme −20.',
-    en: '3 UAVs start at 15 m altitude, 5 m apart. Start at QR1; each QR gives a command: formation (arrow/line/V), altitude (5-30 m), detach (land on a coloured area) or attach (rejoin the swarm), and the next QR (0 = return home). Reading a QR 10, formation 10, altitude 10, returning home 10, detach 30, attach 20 points (250 in total). Collision −20, dropping below 10 m −20.',
+    tr: '3 İHA, 15 m irtifada, 5 m aralıkla başlar. QR1\'den başla; her QR bir komut verir: formasyon (okbaşı/çizgi/V), irtifa (5-30 m), birey çıkar (renkli alana indir) ya da ekle (sürüye kat) ve sıradaki QR (0 = eve dön). Şartname Tablo 5 ağırlıkları: formasyon 15, rotasyon 5, navigasyon (QR okuma) 5, irtifa 5, birey çıkarma 30, ekleme 20 puan (bu grafta toplam 235; pitch/roll manevrası yok). Renkli alana iniş: merkezden 2,5 m içinde. Çarpışma −20, 10 m altına inme −20.',
+    en: '3 UAVs start at 15 m altitude, 5 m apart. Start at QR1; each QR gives a command: formation (arrow/line/V), altitude (5-30 m), detach (land on a coloured area) or attach (rejoin the swarm), and the next QR (0 = return home). Rulebook Table 5 weights: formation 15, rotation 5, navigation (QR read) 5, altitude 5, detach 30, attach 20 points (235 in total on this graph; no pitch/roll manoeuvre). Landing on a coloured area: within 2.5 m of the centre. Collision −20, dropping below 10 m −20.',
   },
-  passScore: 150, max: SWARM_RULES.pointsG1,
+  passScore: 150, max: G1_GRAPH_MAX,
   scenario: { maxSimTime: 600, swarm: { n: 3 } },
   starter: {
     tr: `import macx_swarm as sw
