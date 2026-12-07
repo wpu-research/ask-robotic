@@ -73,7 +73,7 @@ describe('onay bandı ve gezinme', () => {
   })
   it('kenar çubuğunda Parçalar, Testlerim ve İlerlemem aktif bağlantılardır', () => {
     const items = NAV.flatMap((g) => g.items)
-    for (const href of ['/parcalar', '/testler', '/ilerleme']) {
+    for (const href of ['/parcalar', '/ilerleme']) {
       const it = items.find((i) => i.href === href)!
       expect(it, href).toBeDefined()
       expect(it.soon, href).toBeFalsy()

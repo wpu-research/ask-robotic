@@ -29,6 +29,7 @@ export default async function Programlar() {
         <ul className="pg-jump" aria-label={en ? 'Jump to a programme' : 'Programa git'}>
           {PROGRAMS.map((p) => <li key={p.slug}><a href={`#${p.slug}`}>{p[lang].title}</a></li>)}
         </ul>
+        <p><Link href="/yol-haritasi">{en ? 'Career roadmap: what do you want to become?' : 'Yol haritası: ne olmak istiyorsun?'}</Link></p>
       </header>
 
       <div className="pg-list">

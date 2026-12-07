@@ -105,7 +105,7 @@ export function ProgressView({ quizLessons }: { quizLessons: QuizLessonInfo[] })
             })}
           </ul>
         )}
-        <p><Link href="/testler">{t('content.progress.allTests')}</Link></p>
+        <p><Link href="/testler">{t('content.progress.allTests')}</Link> · <Link href="/lig">{locale === 'en' ? 'Class league' : 'Sınıf ligi'}</Link></p>
       </section>
 
       {recording && sum.total > 0 && (
