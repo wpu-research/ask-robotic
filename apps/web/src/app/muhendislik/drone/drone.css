@@ -187,3 +187,121 @@
 .rb-prose .dr-deep > summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .rb-prose .dr-deep[open] > summary { margin-bottom: 4px; }
 .dr-units .dr-level th { background: var(--surface); color: var(--eng); text-align: left; font-size: .9rem; }
+
+/* Seyrüsefer ve haberleşme laboratuvarı (nv-): Kalman, füzyon, ara nokta görevi, CRSF/MAVLink. */
+.nv-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.nv-jump .btn { min-height: 44px; }
+.nv-sec { scroll-margin-top: calc(var(--topbar-h) + 16px); margin: 0 0 32px; min-width: 0; }
+.nv-sec > p { line-height: 1.65; max-width: 78ch; }
+.nv-lab { display: grid; gap: 12px; min-width: 0; }
+.nv-sub { scroll-margin-top: calc(var(--topbar-h) + 16px); display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); min-width: 0; }
+.nv-sub h3 { margin: 0; font-size: 1.1rem; }
+.nv-sub p { margin: 0; line-height: 1.6; }
+.nv-ctl { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.nv-ctl label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; flex-wrap: wrap; }
+.nv-ctl b { color: var(--text); font-variant-numeric: tabular-nums; }
+.nv-ctl input[type='range'] { width: 130px; min-height: 44px; cursor: pointer; }
+.nv-ctl select, .nv-ctl input[type='number'] { font: inherit; min-height: 44px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); }
+.nv-ctl input[type='number'] { width: 76px; }
+.nv-ctl .btn { min-height: 44px; }
+.nv-ck { min-height: 44px; cursor: pointer; }
+.nv-ck input { width: 22px; height: 22px; }
+.nv-note { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.6; }
+.nv-warn { margin: 0; padding: 8px 12px; border-left: 3px solid #e8a400; background: color-mix(in srgb, #e8a400 12%, var(--surface)); border-radius: 0 8px 8px 0; font-size: .88rem; }
+.nv-fig { margin: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); overflow: hidden; min-width: 0; }
+.nv-svg { display: block; width: 100%; height: auto; }
+.nv-bg { fill: var(--surface-2); }
+.nv-grid { stroke: var(--border); stroke-width: 1; }
+.nv-tick { fill: var(--muted); font: 10px ui-monospace, Menlo, Consolas, monospace; }
+.nv-axis { fill: var(--muted); font: 11px system-ui, sans-serif; }
+.nv-band { fill: #d73027; opacity: .12; }
+.nv-line { stroke-width: 2; stroke-linejoin: round; }
+.nv-s-a { stroke: var(--text); fill: var(--text); } .nv-s-b { stroke: #2f6fd0; fill: #2f6fd0; } .nv-s-c { stroke: #8a8f98; fill: #8a8f98; }
+.nv-s-d { stroke: #d73027; fill: #d73027; } .nv-s-e { stroke: #1a9850; fill: #1a9850; }
+.nv-dots circle { opacity: .7; }
+.nv-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 6px 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: .78rem; }
+.nv-sw { display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: 3px; }
+.nv-two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.nv-stats { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.nv-stats div { flex: 1 1 130px; padding: 7px 10px; background: var(--surface); font-variant-numeric: tabular-nums; }
+.nv-stats small { display: block; color: var(--muted); font-size: .62rem; letter-spacing: .06em; }
+.nv-stats b { font: 700 1rem/1.3 ui-monospace, Menlo, Consolas, monospace; }
+.nv-why { color: var(--muted); font-size: .8rem; }
+.nv-good { color: #1a9850; } .nv-warnc { color: #b97a00; } .nv-badc { color: #d73027; }
+/* ara nokta haritası */
+.nv-map-wrap { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.nv-map { display: block; width: 100%; height: auto; touch-action: manipulation; }
+.nv-click { cursor: crosshair; }
+.nv-fence { fill: color-mix(in srgb, #1a9850 8%, transparent); stroke: #d73027; stroke-width: .8; stroke-dasharray: 4 2; }
+.nv-route { stroke: #8a8f98; stroke-width: .7; stroke-dasharray: 2 2; }
+.nv-trail { stroke: #2f6fd0; stroke-width: 1.2; } .nv-trail.rtl { stroke: #d73027; }
+.nv-wp circle { fill: var(--surface); stroke: var(--text); stroke-width: .9; } .nv-wp.done circle { fill: #1a9850; stroke: #1a9850; }
+.nv-wp text { font: 700 4.4px system-ui, sans-serif; fill: var(--text); pointer-events: none; } .nv-wp.done text { fill: #fff; }
+.nv-home rect { fill: #e8a400; } .nv-home text { font: 700 5px system-ui, sans-serif; fill: var(--text); }
+.nv-drone circle:first-child { fill: #2f6fd0; stroke: #fff; stroke-width: .6; } .nv-drone.rtl circle:first-child, .nv-drone.land circle:first-child { fill: #d73027; }
+.nv-acc { fill: none; stroke: #2f6fd0; stroke-width: .4; opacity: .5; }
+.nv-hint { margin: 0; padding: 6px 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: .8rem; }
+.nv-events { margin: 0; padding: 8px 12px 8px 30px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font: .8rem/1.6 ui-monospace, Menlo, Consolas, monospace; max-height: 170px; overflow: auto; }
+/* bayt şeritleri ve tablolar */
+.nv-bytes { display: flex; flex-wrap: wrap; gap: 3px; }
+.nv-byte { font: 700 .82rem/1 ui-monospace, Menlo, Consolas, monospace; min-width: 44px; min-height: 44px; padding: 0 4px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.nv-byte.adr { background: color-mix(in srgb, #8e44ad 18%, var(--surface)); } .nv-byte.len { background: color-mix(in srgb, #e8a400 20%, var(--surface)); }
+.nv-byte.typ { background: color-mix(in srgb, #1a9850 18%, var(--surface)); } .nv-byte.pay { background: color-mix(in srgb, #2f6fd0 14%, var(--surface)); }
+.nv-byte.crc { background: color-mix(in srgb, #d73027 16%, var(--surface)); }
+.nv-byte.flipped { outline: 2px solid #d73027; outline-offset: 1px; }
+.nv-sw.nv-byte { width: 14px; height: 14px; min-width: 0; min-height: 0; padding: 0; vertical-align: -2px; cursor: default; }
+.nv-keys { border: 0; padding: 0; }
+.nv-verdict { padding: 8px 12px; border-radius: 8px; border: 1px solid; font-weight: 700; font-size: .9rem; }
+.nv-verdict.ok { color: #1a9850; border-color: #1a9850; } .nv-verdict.bad { color: #d73027; border-color: #d73027; }
+.nv-mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; font-weight: 500; }
+.nv-wrap { overflow-wrap: anywhere; }
+.nv-table { width: 100%; border-collapse: collapse; font-size: .85rem; display: block; overflow-x: auto; }
+.nv-table th, .nv-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.nv-table th { color: var(--muted); font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; }
+.nv-chs { display: grid; gap: 2px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.nv-chs label { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted); flex-wrap: wrap; }
+.nv-chs input[type='range'] { flex: 1 1 100px; min-height: 44px; }
+.nv-chs b { color: var(--text); font-variant-numeric: tabular-nums; min-width: 64px; } .nv-chs small { font-family: ui-monospace, Menlo, monospace; }
+.nv-flags { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .82rem; }
+.nv-decoded { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.nv-decoded > div { display: grid; grid-template-columns: 38px 1fr; gap: 2px 6px; align-items: center; font-size: .78rem; }
+.nv-decoded .nv-mono { grid-column: 2; }
+.nv-bar { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; } .nv-bar i { display: block; height: 100%; background: #2f6fd0; }
+
+/* Gören drone (/muhendislik/drone/gorus): vs- öneki. Kamera, lidar, SLAM, nesne tanıma. */
+.vs-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.vs-jump .btn { min-height: 44px; }
+.vs-sec { scroll-margin-top: calc(var(--topbar-h) + 16px); margin: 0 0 36px; min-width: 0; }
+.vs-sec > p { line-height: 1.65; max-width: 80ch; }
+.vs-lab { display: grid; gap: 12px; min-width: 0; margin: 12px 0; }
+.vs-trio { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.vs-lidar { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 920px) { .vs-lidar { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+.vs-fig { margin: 0; min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.vs-fig canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; touch-action: manipulation; }
+.vs-fig-map canvas, .vs-fig-polar canvas, .vs-fig-slam canvas, .vs-map canvas { image-rendering: auto; }
+.vs-fig-map canvas { cursor: crosshair; }
+.vs-fig figcaption { padding: 6px 10px; color: var(--muted); font-size: .78rem; line-height: 1.5; border-top: 1px solid var(--border); }
+.vs-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.vs-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; box-sizing: border-box; }
+.vs-panel { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); min-width: 0; }
+.vs-panel h3 { margin: 0; font-size: 1.05rem; }
+.vs-panel p { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.55; max-width: 80ch; }
+.vs-ctl { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.vs-ctl label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; }
+.vs-ctl input[type='range'] { width: 120px; }
+.vs-ctl output { min-width: 3.2em; font: 700 .8rem ui-monospace, Menlo, Consolas, monospace; color: var(--text); font-variant-numeric: tabular-nums; }
+.vs-ctl select { font: inherit; min-height: 36px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); }
+.vs-ctl-tight { padding: 8px 10px; border-top: 1px solid var(--border); }
+.vs-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vs-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vs-actions small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.vs-map canvas { display: block; width: 100%; max-width: 560px; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+.vs-stats { display: flex; flex-wrap: wrap; gap: 1px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--border); }
+.vs-stats div { flex: 1 1 130px; padding: 6px 10px; background: var(--surface); font-variant-numeric: tabular-nums; }
+.vs-stats small { display: block; color: var(--muted); font-size: .62rem; letter-spacing: .06em; }
+.vs-stats b { font: 700 .95rem/1.4 ui-monospace, Menlo, Consolas, monospace; }
+.vs-note { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.55; max-width: 84ch; }
+.vs-future { padding: 8px 12px; border-left: 3px solid var(--eng); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.vs-code { width: 100%; box-sizing: border-box; min-height: 260px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font: .8rem/1.5 ui-monospace, Menlo, Consolas, monospace; tab-size: 4; resize: vertical; }
+.vs-err { margin: 0; padding: 8px 10px; border: 1px solid #d73027; border-radius: 8px; color: #b4231b; background: color-mix(in srgb, #d73027 8%, var(--surface)); font: .78rem/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-x: auto; }

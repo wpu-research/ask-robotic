@@ -21,7 +21,7 @@ const PAGES = [
   '/robotun-gozleri/demolar', ...DEMOS.map((d) => `/robotun-gozleri/demolar/${d.slug}`),
   '/makine-ogrenmesi', '/laboratuvar', '/parcalar', '/muhendislik', '/muhendislik/robotik',
   '/muhendislik/drone', '/muhendislik/drone/parcalar', '/muhendislik/drone/simulasyon', '/muhendislik/drone/proje',
-  '/muhendislik/drone/ucus', '/muhendislik/drone/garaj', '/muhendislik/drone/kod', '/muhendislik/drone/whoop', '/muhendislik/drone/teknofest',
+  '/muhendislik/drone/ucus', '/muhendislik/drone/garaj', '/muhendislik/drone/kod', '/muhendislik/drone/whoop', '/muhendislik/drone/seyrusefer', '/muhendislik/drone/gorus', '/muhendislik/drone/teknofest',
   ...UNITS.map((u) => unitHref(u.n)),
   ...[RPI_COURSE, STM32_COURSE].flatMap((c) => [`/muhendislik/${c.slug}`, `/muhendislik/${c.slug}/simulasyon`, `/muhendislik/${c.slug}/proje`, ...c.units.map((u) => `/muhendislik/${c.slug}/unite/${u.n}`)]), ...LESSONS.map((l) => `/makine-ogrenmesi/${l.slug}`),
   '/muhendislik/iot', '/muhendislik/iot/simulasyon', '/muhendislik/iot/proje', ...IOT_UNITS.map((u) => `/muhendislik/iot/unite/${u.n}`),
