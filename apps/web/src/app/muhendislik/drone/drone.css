@@ -305,3 +305,35 @@
 .vs-future { padding: 8px 12px; border-left: 3px solid var(--eng); background: var(--surface-2); border-radius: 0 8px 8px 0; }
 .vs-code { width: 100%; box-sizing: border-box; min-height: 260px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font: .8rem/1.5 ui-monospace, Menlo, Consolas, monospace; tab-size: 4; resize: vertical; }
 .vs-err { margin: 0; padding: 8px 10px; border: 1px solid #d73027; border-radius: 8px; color: #b4231b; background: color-mix(in srgb, #d73027 8%, var(--surface)); font: .78rem/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-x: auto; }
+
+/* Drone'a özgü düğme ve kod düzenleyici (başka derslerin CSS'ine bağlı değil: .sbtn / .py-run-* / .ml-* yerine) */
+.dr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 700; font-size: .9rem; min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--primary); background: var(--primary); color: var(--primary-ink); cursor: pointer; text-decoration: none; }
+.dr-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.dr-btn.ghost { background: transparent; color: var(--text); border-color: var(--border-strong); }
+.dr-btn:disabled { opacity: .5; cursor: default; }
+.dr-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.dr-btn.go { background: #16a34a; border-color: #16a34a; color: #fff; font-size: 1rem; padding: 10px 24px; }
+.dr-3d-bar .dr-btn { min-width: 88px; }
+
+.dr-code-box { border-radius: 10px; overflow: hidden; background: #12161f; width: 100%; }
+.dr-code-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #232a38; font-size: 12px; }
+.dr-code-head b { font: 600 12px ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace; color: #e6eaf2; }
+.dr-code-head small { margin-left: auto; color: #7d8799; }
+.dr-dots { display: inline-flex; gap: 5px; }
+.dr-dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a4255; }
+.dr-code-ta { display: block; width: 100%; box-sizing: border-box; min-height: calc(16 * 1.7em); border: 0; resize: vertical; padding: 12px 14px; background: #12161f; color: #d8dee9; font: 14px/1.7 ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace; tab-size: 4; white-space: pre; overflow: auto; }
+.dr-code-ta:focus { outline: 2px solid #e0aa76; outline-offset: -2px; }
+.dr-code-ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dr-code-status { margin-left: auto; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.dr-code-out-h { margin: 0 0 6px; font-size: .78rem; color: var(--muted); font-weight: 600; }
+.dr-code-out { margin: 0; min-height: 64px; max-height: 360px; overflow: auto; padding: 10px 14px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font: 12px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dr-code-err { color: #dc2626; }
+.dr-code-info { color: var(--muted); font-style: italic; }
+@media (max-width: 640px) { .dr-code-status { margin-left: 0; width: 100%; } .dr-code-ta { font-size: 13px; } }
+
+/* Garaj hazır yapı düğmeleri */
+.gr-presets .dr-btn { min-height: 40px; padding: 6px 14px; font-size: .85rem; }
+.gr-presets .dr-btn[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+
+/* Uçuş: ilk ipucu */
+.dr-fpv-tip { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 12px 20px; max-width: calc(100% - 32px); border-radius: 14px; background: rgba(15, 23, 42, .55); color: #f8fafc; font-weight: 700; font-size: 1rem; text-align: center; pointer-events: none; backdrop-filter: blur(2px); }

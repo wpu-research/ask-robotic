@@ -139,8 +139,8 @@ export function CodeDrone3D({ traj, markers, lang }: { traj: Sample[]; markers: 
       </div>
       {gl === 'ok' && (
         <div className="dr-3d-bar">
-          <button type="button" className="sbtn" disabled={!traj.length} onClick={() => { if (sc.current && sc.current.time() >= sc.current.end()) sc.current.seek(0); setPlaying((x) => !x) }}>{playing ? t('Duraklat', 'Pause') : t('Oynat', 'Play')}</button>
-          <button type="button" className="sbtn ghost" disabled={!traj.length} onClick={() => { sc.current?.seek(0); setPlaying(true) }}>{t('Baştan', 'Restart')}</button>
+          <button type="button" className="dr-btn" disabled={!traj.length} onClick={() => { if (sc.current && sc.current.time() >= sc.current.end()) sc.current.seek(0); setPlaying((x) => !x) }}>{playing ? t('Duraklat', 'Pause') : t('Oynat', 'Play')}</button>
+          <button type="button" className="dr-btn ghost" disabled={!traj.length} onClick={() => { sc.current?.seek(0); setPlaying(true) }}>{t('Baştan', 'Restart')}</button>
           <input type="range" min={0} max={1000} value={Math.round(pos * 1000)} disabled={!traj.length} aria-label={t('Zaman', 'Time')}
             onChange={(e) => { const f = +e.target.value / 1000; sc.current?.seek(f * (sc.current?.end() ?? 0)); setPos(f) }} />
           <div className="dr-seg" role="group" aria-label={t('Hız', 'Speed')}>

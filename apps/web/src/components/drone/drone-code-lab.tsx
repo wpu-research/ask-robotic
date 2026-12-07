@@ -67,24 +67,24 @@ export function DroneCodeLab({ lang }: { lang: Lang }) {
 
       <CodeDrone3D traj={traj} markers={task.markers} lang={lang} />
 
-      <div className="py-run-box">
-        <div className="ml-code-head"><span className="ml-dots" aria-hidden="true"><i /><i /><i /></span><b>ucus.py</b><small>python</small></div>
+      <div className="dr-code-box">
+        <div className="dr-code-head"><span className="dr-dots" aria-hidden="true"><i /><i /><i /></span><b>ucus.py</b><small>python</small></div>
         <textarea
-          className="py-run-code" value={src} onChange={(e) => setSrc(e.target.value)} spellCheck={false} aria-label={t('Python kodu', 'Python code')}
-          rows={Math.min(26, Math.max(10, src.split('\n').length + 1))} wrap="off" autoCapitalize="off" autoCorrect="off" data-testid="drone-code"
+          className="dr-code-ta" value={src} onChange={(e) => setSrc(e.target.value)} spellCheck={false} aria-label={t('Python kodu', 'Python code')}
+          rows={Math.min(30, Math.max(16, src.split('\n').length + 1))} wrap="off" autoCapitalize="off" autoCorrect="off" data-testid="drone-code"
         />
       </div>
-      <div className="py-run-ctl">
-        <button type="button" className="btn btn-primary btn-small" onClick={run} disabled={busy} data-testid="drone-run">{t('Çalıştır', 'Run')}</button>
-        <button type="button" className="btn btn-outline btn-small" onClick={stop} disabled={!busy}>{t('Durdur', 'Stop')}</button>
-        <button type="button" className="btn btn-outline btn-small" onClick={() => setSrc(starter)} disabled={src === starter}>{t('Kodu sıfırla', 'Reset code')}</button>
-        <span className="py-run-status" aria-live="polite" data-testid="drone-status">{status}</span>
+      <div className="dr-code-ctl">
+        <button type="button" className="dr-btn go" onClick={run} disabled={busy} data-testid="drone-run">{t('Çalıştır ve izle', 'Run and watch')}</button>
+        <button type="button" className="dr-btn ghost" onClick={stop} disabled={!busy}>{t('Durdur', 'Stop')}</button>
+        <button type="button" className="dr-btn ghost" onClick={() => setSrc(starter)} disabled={src === starter}>{t('Kodu sıfırla', 'Reset code')}</button>
+        <span className="dr-code-status" aria-live="polite" data-testid="drone-status">{status}</span>
       </div>
 
-      <div className="py-run-out-wrap">
-        <p className="py-run-out-h">{t('Çıktı', 'Output')}</p>
-        <pre className="py-run-out" aria-live="polite" data-testid="drone-out">
-          {out.length ? out.map((l, i) => <span key={i} className={`py-run-${l.stream}`}>{l.text}{'\n'}</span>) : <span className="py-run-info">{t('Henüz çıktı yok.', 'No output yet.')}</span>}
+      <div className="dr-code-out-wrap">
+        <p className="dr-code-out-h">{t('Çıktı', 'Output')}</p>
+        <pre className="dr-code-out" aria-live="polite" data-testid="drone-out">
+          {out.length ? out.map((l, i) => <span key={i} className={l.stream === 'stderr' ? 'dr-code-err' : undefined}>{l.text}{'\n'}</span>) : <span className="dr-code-info">{t('Henüz çıktı yok.', 'No output yet.')}</span>}
         </pre>
       </div>
 

@@ -67,8 +67,8 @@ export function Drone3D({ id, link, lang, cfg }: { id: string; link: SimLink; la
       </div>
       {gl === 'ok' && scene && (
         <div className="dr-3d-bar">
-          <button type="button" className="sbtn" data-testid="drone-3d-play" onClick={() => setPlaying((x) => !x)}>{playing ? t('Duraklat', 'Pause') : t('Oynat', 'Play')}</button>
-          <button type="button" className="sbtn ghost" onClick={() => scene.restart()}>{t('Baştan', 'Restart')}</button>
+          <button type="button" className="dr-btn" data-testid="drone-3d-play" onClick={() => setPlaying((x) => !x)}>{playing ? t('Duraklat', 'Pause') : t('Oynat', 'Play')}</button>
+          <button type="button" className="dr-btn ghost" onClick={() => scene.restart()}>{t('Baştan', 'Restart')}</button>
           <div className="dr-seg" role="group" aria-label={t('Hız', 'Speed')}>
             {SPEEDS.map((v) => <button key={v} type="button" aria-pressed={speed === v} onClick={() => setSpeed(v)}>{String(v).replace('.', lang === 'en' ? '.' : ',')}×</button>)}
           </div>

@@ -25,6 +25,8 @@ Amaç: araçlar **basit** ve **öğrenmeye odaklı** olsun. Öğrenci her ekrand
 5. **Python'a geçiş**: aynı blok programının Python karşılığı yan yana gösterilir ("Python'u göster"), sonra öğrenci doğrudan Python yazar (`macx_drone` API'si aynı).
 6. İleri seviyeler (PID, sensör, seyrüsefer, görüş) bu drone üzerinde devam eder.
 
+**Tek simülasyon ekranı (kullanıcı kararı, 2026-12-07):** montaj, elektronik, ayar, blokla uçuş, Python ve uçuş ayrı sayfalarda değil, **tek bir 3B sahnede** geçer. Aynı drone atölye masasında toplanır, sonra aynı sahnede piste çıkar ve uçar. Ekranın üstünde aşama şeridi (Mekanik → Elektronik → Ayar → Bloklar → Python → Serbest uçuş); aşama değişince sahne aynı kalır, yalnız yan panel (parça tepsisi / blok alanı / kod editörü / kumanda) ve kamera değişir. Mevcut araç sayfaları bu ekranın bileşenlerine dönüşür; ünite lab bağlantıları ekranı ilgili aşama ve görevle açar (`/muhendislik/drone/lab?asama=bloklar&gorev=kare`).
+
 Kalıcı durum: öğrencinin drone'u (`DroneBuild` JSON) localStorage'da tutulur; her aşama onu açar.
 
 ## 2. İlkeler
@@ -82,7 +84,7 @@ Kalıcı durum: öğrencinin drone'u (`DroneBuild` JSON) localStorage'da tutulur
 | Faz | İş | Süre |
 |---|---|---|
 | U0 | Acil düzeltme: ödünç CSS'leri drone'a taşı (editör tam genişlik, düğme stilleri), kod çalışınca sahne otomatik oynasın, garaj 5" hazır yapıyla açılsın, uçuş takip kamerasıyla açılsın + ilk ipucu | 1 gün |
-| U1 | Ortak `LabShell` bileşeni (görev adımları, otomatik işaretleme, ipucu kademesi, sahne/kod/çıktı yerleşimi, mobil sekmeler) + CodeMirror editör | 2-3 gün |
+| U1 | Tek simülasyon ekranı `/muhendislik/drone/lab`: ortak 3B sahne (atölye masası + pist aynı dünyada), aşama şeridi, değişen yan panel; ortak `LabShell` bileşeni (görev adımları, otomatik işaretleme, ipucu kademesi, sahne/kod/çıktı yerleşimi, mobil sekmeler) + CodeMirror editör | 2-3 gün |
 | U2 | Garaj yolculuğu: mekanik montaj adımları → elektronik/kablolama → ayar ve test (adım adım, 3B'de "oturan" parçalar), drone'u kalıcı kaydet | 3-4 gün |
 | U3 | Bloklarla uçuş: Blockly + drone blokları, hazır programlar, kendi drone'u sahnede; blok → Python çevirisi yan yana; sonra Python editörü | 3-4 gün |
 | U4 | Seyrüsefer, Görüş, Whoop, TEKNOFEST'i kabuğa taşı; ünite sayfasına "Lab" sekmesi | 3 gün |

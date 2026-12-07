@@ -19,6 +19,8 @@ export function FpvFlight({ lang }: { lang: Lang }) {
   const [gl, setGl] = useState<'wait' | 'ok' | 'none'>('wait')
   const [mode, setMode] = useState<FlightMode>('angle')
   const [cam, setCam] = useState<CamKind>('chase')
+  const [flown, setFlown] = useState(false) // ilk kalkıştan sonra ipucu kaybolur
+  const [touch, setTouch] = useState(false)
   const [profile, setProfile] = useState<PadProfile>('standard')
   const [hud, setHud] = useState<Hud>({ time: 0, passed: 0, total: 10, speed: 0, alt: 0, thr: 0, msg: '', best: null, crashes: 0, pad: '' })
   // canlı değerler: animasyon döngüsü yeniden kurulmadan okunur
@@ -132,7 +134,8 @@ export function FpvFlight({ lang }: { lang: Lang }) {
       const tmp = new THREE.Vector3(), look = new THREE.Vector3()
       let smoothYaw = 0, camInit = false
 
-      let msg = '', msgUntil = 0, lastHud = 0
+      let msg = '', msgUntil = 0, lastHud = 0, flownRef = false
+      setTouch(!!window.matchMedia?.('(pointer: coarse)').matches)
       const say = (m: string, sec = 1.6) => { msg = m; msgUntil = performance.now() + sec * 1000 }
 
       stage.onFrame = (dt) => {
@@ -166,6 +169,7 @@ export function FpvFlight({ lang }: { lang: Lang }) {
         // sahne
         const q = sim.q
         kit.nedTo(q.pos, holder.position)
+        holder.position.y += 0.07 // pistin (0,06 m) üstünde dursun
         kit.attQuat(q.att, holder.quaternion)
         if (q.q) { // takla sırasında Euler yerine kuaterniyondan doğrudan: gövde → dünya (NED/FRD) → three
           const [w, x, y, z] = q.q
@@ -189,13 +193,14 @@ export function FpvFlight({ lang }: { lang: Lang }) {
           let dy = ψ - smoothYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy))
           smoothYaw = camInit ? smoothYaw + dy * Math.min(1, dt * 3) : ψ
           const fx = Math.sin(smoothYaw), fz = -Math.cos(smoothYaw)
-          tmp.set(holder.position.x - fx * 3.2, Math.max(0.5, holder.position.y + 1.1), holder.position.z - fz * 3.2)
+          tmp.set(holder.position.x - fx * 1.9, Math.max(0.45, holder.position.y + 0.75), holder.position.z - fz * 1.9)
           if (camInit) camera.position.lerp(tmp, Math.min(1, dt * 6)); else camera.position.copy(tmp)
-          look.set(holder.position.x + fx * 2, holder.position.y + 0.2, holder.position.z + fz * 2)
+          look.set(holder.position.x + fx * 2, holder.position.y + 0.1, holder.position.z + fz * 2)
           camera.lookAt(look)
           camInit = true
         }
 
+        if (!flownRef && (sim.altitude() > 0.4 || sticks.throttle > 0.7)) { flownRef = true; setFlown(true) }
         const now = performance.now()
         if (now - lastHud > 100) {
           lastHud = now
@@ -232,6 +237,7 @@ export function FpvFlight({ lang }: { lang: Lang }) {
               <div><small>{t('Kip', 'Mode')}</small><b>{mode === 'angle' ? 'ANGLE' : 'ACRO'}</b></div>
             </div>
             <div className="dr-fpv-thr" aria-hidden="true"><i style={{ height: `${Math.round(hud.thr * 100)}%` }} /></div>
+            {!flown && <p className="dr-fpv-tip" data-testid="fpv-tip">{hud.pad ? t('Sol çubuğu yukarı it: kalk · sağ çubuk: yön', 'Push the left stick up: take off · right stick: direction') : touch ? t('Dokunmatik ekranda klavye ya da gamepad gerekir: bağla ve W / sol çubukla kalk', 'This needs a keyboard or gamepad: connect one, then hold W / left stick to take off') : t('W\'yi basılı tut: kalk · ok tuşları: yön · S: in', 'Hold W: take off · arrow keys: direction · S: descend')}</p>}
             {hud.msg && <p className="dr-fpv-msg" role="status">{hud.msg}</p>}
           </>
         )}
@@ -246,7 +252,7 @@ export function FpvFlight({ lang }: { lang: Lang }) {
             <button type="button" aria-pressed={cam === 'chase'} onClick={() => api.current?.setCam('chase')}>{t('Takip', 'Chase')}</button>
             <button type="button" aria-pressed={cam === 'fpv'} onClick={() => api.current?.setCam('fpv')}>FPV</button>
           </div>
-          <button type="button" className="sbtn ghost" onClick={() => api.current?.reset()} data-testid="fpv-reset">{t('Sıfırla (R)', 'Reset (R)')}</button>
+          <button type="button" className="dr-btn ghost" onClick={() => api.current?.reset()} data-testid="fpv-reset">{t('Sıfırla (R)', 'Reset (R)')}</button>
           <label className="dr-3d-sel">
             <span>{t('Kumanda eşlemesi', 'Controller map')}</span>
             <select value={profile} onChange={(e) => setProfile(e.target.value as PadProfile)}>

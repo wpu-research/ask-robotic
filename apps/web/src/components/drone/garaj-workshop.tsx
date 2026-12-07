@@ -16,7 +16,8 @@ const PRESETS: Array<{ tr: string; en: string; sel: Selection }> = [
 export function GarajWorkshop({ lang }: { lang: 'tr' | 'en' }) {
   const en = lang === 'en'
   const t = (tr: string, e: string) => (en ? e : tr)
-  const [sel, setSel] = useState<Selection>({})
+  const [sel, setSel] = useState<Selection>(PRESETS[0].sel)
+  const [preset, setPreset] = useState<number | null>(0)
   const build = useMemo(() => createBuild(sel, 'Garaj'), [sel])
   const m = build.metrics
   const host = useRef<HTMLDivElement>(null)
@@ -55,7 +56,7 @@ export function GarajWorkshop({ lang }: { lang: 'tr' | 'en' }) {
   }, [])
   useEffect(() => { api.current?.update(sel) }, [sel])
 
-  const pick = (c: PartCategory, id: string) => setSel((s) => ({ ...s, [c]: id || null }))
+  const pick = (c: PartCategory, id: string) => { setPreset(null); setSel((s) => ({ ...s, [c]: id || null })) }
   const download = () => {
     const url = URL.createObjectURL(new Blob([serializeBuild(build)], { type: 'application/json' }))
     const a = document.createElement('a')
@@ -71,8 +72,8 @@ export function GarajWorkshop({ lang }: { lang: 'tr' | 'en' }) {
   return (
     <div className="gr-wrap" data-testid="garaj">
       <div className="gr-presets" role="group" aria-label={t('Hazır yapılar', 'Presets')}>
-        {PRESETS.map((p) => <button key={p.tr} type="button" className="sbtn ghost" onClick={() => setSel(p.sel)}>{en ? p.en : p.tr}</button>)}
-        <button type="button" className="sbtn ghost" onClick={() => setSel({})}>{t('Temizle', 'Clear')}</button>
+        {PRESETS.map((p, i) => <button key={p.tr} type="button" className="dr-btn ghost" aria-pressed={preset === i} onClick={() => { setSel(p.sel); setPreset(i) }}>{en ? p.en : p.tr}</button>)}
+        <button type="button" className="dr-btn ghost" onClick={() => { setSel({}); setPreset(null) }}>{t('Temizle', 'Clear')}</button>
       </div>
 
       <div className="gr-grid">
@@ -128,9 +129,9 @@ export function GarajWorkshop({ lang }: { lang: 'tr' | 'en' }) {
           </section>
 
           <div className="gr-actions">
-            <button type="button" className="sbtn" onClick={download} disabled={!build.complete} data-testid="garaj-download">{t('DroneBuild JSON indir', 'Download DroneBuild JSON')}</button>
+            <button type="button" className="dr-btn" onClick={download} disabled={!build.complete} data-testid="garaj-download">{t('DroneBuild JSON indir', 'Download DroneBuild JSON')}</button>
             {quad && build.ok && (
-              <a className="sbtn" href="/muhendislik/drone/ucus?garaj=1" data-testid="garaj-fly"
+              <a className="dr-btn" href="/muhendislik/drone/ucus?garaj=1" data-testid="garaj-fly"
                 onClick={() => { try { saveForFlight(build, window.localStorage) } catch { /* depolama kapalı */ } }}>
                 {t('Uçuşta dene', 'Try in flight')}
               </a>

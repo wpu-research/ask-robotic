@@ -356,8 +356,8 @@ export function TkFlight({ lang, mode, course = 'kare', category = 'lise', seed 
             <button type="button" aria-pressed={cam === 'chase'} onClick={() => api.current?.setCam('chase')}>{t('Takip', 'Chase')}</button>
             <button type="button" aria-pressed={cam === 'fpv'} onClick={() => api.current?.setCam('fpv')}>FPV</button>
           </div>
-          <button type="button" className="sbtn ghost" onClick={() => api.current?.reset()}>{t('Sıfırla (R)', 'Reset (R)')}</button>
-          {mode === 'lise2' && <button type="button" className="sbtn" onClick={() => api.current?.drop()} data-testid="tk-drop">{t('Yük bırak (B)', 'Drop payload (B)')}</button>}
+          <button type="button" className="dr-btn ghost" onClick={() => api.current?.reset()}>{t('Sıfırla (R)', 'Reset (R)')}</button>
+          {mode === 'lise2' && <button type="button" className="dr-btn" onClick={() => api.current?.drop()} data-testid="tk-drop">{t('Yük bırak (B)', 'Drop payload (B)')}</button>}
           <label className="dr-3d-sel">
             <span>{t('Kumanda eşlemesi', 'Controller map')}</span>
             <select value={profile} onChange={(e) => setProfile(e.target.value as PadProfile)}>
