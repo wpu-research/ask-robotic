@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '@/lib/gamification'
 import { streak } from '@/lib/gamification-core'
-import { useLocale, useT } from '@/i18n/client'
+import { useT } from '@/i18n/client'
 import { useBrand } from './brand-context'
 import { isActive, MACADEMIA_PROGRAMS, MAIN_NAV, NAV } from './nav-items'
 
@@ -16,9 +16,7 @@ const Chevron = () => <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l
  */
 export function MainNav({ pathname, open, actions }: { pathname: string; open: boolean; actions?: React.ReactNode }) {
   const t = useT()
-  const locale = useLocale()
   const brand = useBrand()
-  const groupTitle = (key: string) => (key === 'shell.groups.kids' && brand[locale].kidsGroup) || (key === 'shell.groups.adults' && brand[locale].adultsGroup) || t(key as never)
   // Hakkımızda ve İletişim markanın kendi adresine gider; Yöntemimiz yalnız Macademia'da var
   const mainNav = MAIN_NAV.filter((it) => brand.id === 'macademiax' || it.key !== 'shell.mnav.method')
     .map((it) => (it.key === 'shell.mnav.about' ? { ...it, href: brand.aboutHref } : it.key === 'shell.mnav.contact' ? { ...it, href: brand.contactHref, external: /^https?:/.test(brand.contactHref) } : it))
@@ -34,8 +32,8 @@ export function MainNav({ pathname, open, actions }: { pathname: string; open: b
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [mega])
   const wide = () => typeof window !== 'undefined' && window.innerWidth > 960
-  const groups = NAV.filter((g) => g.key !== 'shell.groups.learn')
-  const programsActive = groups.some((g) => g.items.some((i) => isActive(i.href, pathname))) || isActive('/konular', pathname)
+  const groups = NAV
+  const programsActive = groups.some((g) => g.items.some((i) => isActive(i.href, pathname)))
   return (
     <nav className={`main-nav${open ? ' open' : ''}`} id="main-nav" aria-label={t('shell.mainMenu')}>
       {mainNav.map((it) => {
@@ -46,18 +44,12 @@ export function MainNav({ pathname, open, actions }: { pathname: string; open: b
                 {t(it.key)} <Chevron />
               </button>
               <div className="mega" id="mega" hidden={!mega}>
-                <div>
-                  <h4>{t('shell.groups.learn')}</h4>
-                  <Link href="/konular" aria-current={isActive('/konular', pathname) ? 'page' : undefined}>{t('shell.nav.topics')}</Link>
-                  <Link href="/panel" aria-current={pathname === '/panel' ? 'page' : undefined}>{t('shell.nav.dashboard')}</Link>
-                  {groups.filter((g) => g.tone === 'learning').flatMap((g) => g.items).map((i) => (
-                    <Link key={i.href} href={i.href} aria-current={isActive(i.href, pathname) ? 'page' : undefined}>{t(i.key)}</Link>
-                  ))}
-                </div>
-                {groups.filter((g) => g.tone !== 'learning').map((g) => (
+                {groups.map((g) => (
                   <div key={g.key}>
-                    <h4>{groupTitle(g.key)}</h4>
-                    {g.items.map((i) => <Link key={i.href} href={i.href} aria-current={isActive(i.href, pathname) ? 'page' : undefined}>{t(i.key)}</Link>)}
+                    <h4>{t(g.key)}</h4>
+                    {g.items.map((i) => (
+                      <Link key={i.href} href={i.href} className={[i.sub ? 'sub' : '', i.featured ? 'feat' : ''].filter(Boolean).join(' ') || undefined} aria-current={isActive(i.href, pathname) ? 'page' : undefined}>{t(i.key)}</Link>
+                    ))}
                   </div>
                 ))}
                 {brand.macademiaPrograms && (

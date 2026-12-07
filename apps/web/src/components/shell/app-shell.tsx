@@ -56,8 +56,9 @@ export function AppShell({ children, authOn, robiOn = false, ttsOn = false }: { 
     return <main id="icerik" tabIndex={-1} className="exam-bare">{children}</main>
   }
 
-  const kids = NAV.find((g) => g.tone === 'kids')?.items ?? []
-  const adults = NAV.find((g) => g.tone === 'adults')?.items ?? []
+  // Alt bilgide kademeler iki sütunda (alt bağlantılar atlanır); ortak bağlantılar "Destek" sütunundadır
+  const level = (tone: string) => NAV.find((g) => g.tone === tone)!
+  const footGroup = (tone: string) => { const g = level(tone); return <><h4>{t(g.key)}</h4>{g.items.filter((i) => !i.sub).map((i) => <Link key={i.href} href={i.href}>{t(i.key)}</Link>)}</> }
 
   return (
     <VoiceProvider natural={ttsOn}>
@@ -122,13 +123,14 @@ export function AppShell({ children, authOn, robiOn = false, ttsOn = false }: { 
               )}
             </div>
             <div>
-              <h4>{bt.kidsGroup || t('shell.groups.kids')}</h4>
-              {kids.map((i) => <Link key={i.href} href={i.href}>{t(i.key)}</Link>)}
+              {footGroup('primary')}
+              <div className="foot-gap" />
+              {footGroup('middle')}
             </div>
             <div>
-              <h4>{bt.adultsGroup || t('shell.groups.adults')}</h4>
-              {adults.map((i) => <Link key={i.href} href={i.href}>{t(i.key)}</Link>)}
-              <Link href="/konular">{t('shell.nav.topics')}</Link>
+              {footGroup('high')}
+              <div className="foot-gap" />
+              {footGroup('advanced')}
             </div>
             <div>
               <h4>{t('shell.foot.support')}</h4>
@@ -137,6 +139,8 @@ export function AppShell({ children, authOn, robiOn = false, ttsOn = false }: { 
               <Link href={partner ? '/#teklif' : '/okullar'}>{t('shell.foot.corporate')}</Link>
               <a href={brand.contactHref}>{t('shell.mnav.contact')}</a>
               <Link href="/basla">{t('shell.foot.level')}</Link>
+              <Link href="/konular">{t('shell.nav.topics')}</Link>
+              <Link href="/programlar">{t('shell.nav.paths')}</Link>
               <Link href="/fiyatlar">{t('shell.footerPricing')}</Link>
               <Link href="/yasal/kvkk-aydinlatma">{t('shell.footerKvkk')}</Link>
             </div>

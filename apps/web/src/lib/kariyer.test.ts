@@ -54,7 +54,7 @@ describe('yol haritası verisi', () => {
 
 describe('yol haritası kayıtları', () => {
   it('menü, komut paleti, site haritası', () => {
-    expect(NAV.find((g) => g.tone === 'adults')!.items.map((i) => i.href)).toContain('/yol-haritasi')
+    expect(NAV.find((g) => g.tone === 'learning')!.items.map((i) => i.href)).toContain('/yol-haritasi')
     expect(STATIC_ITEMS.map((i) => i.href)).toContain('/yol-haritasi')
     expect(sitemap().some((u) => u.url.endsWith('/yol-haritasi'))).toBe(true)
   })

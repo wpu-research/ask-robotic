@@ -9,7 +9,7 @@ const STEPS: Record<BandKey, { icon: string; links: { href: string; tr: string; 
   kasifler: { icon: '🤖', links: [{ href: '/robot-atolyesi', tr: 'Robot atölyesi', en: 'Robot workshop' }, { href: '/robot-atolyesi/yuz', tr: 'Konuşan Yüz', en: 'Talking Face' }, { href: '/mikro-kart', tr: 'Mikro Kart', en: 'Micro Card' }] },
   yapicilar: { icon: '🛠️', links: [{ href: '/robot-atolyesi/tasarla', tr: 'Robotunu Tasarla', en: 'Design your robot' }, { href: '/oyun-atolyesi', tr: 'Oyun atölyesi', en: 'Game studio' }] },
   'muhendis-adaylari': { icon: '🔌', links: [{ href: '/laboratuvar', tr: 'Devre laboratuvarı', en: 'Circuit lab' }, { href: '/arena', tr: 'Robot arenası', en: 'Robot arena' }] },
-  muhendisler: { icon: '🚀', links: [{ href: '/muhendislik/mujoco', tr: 'MuRoKo fizik', en: 'MuRoKo physics' }, { href: '/muhendislik/robotik', tr: 'Robotik dersi', en: 'Robotics course' }, { href: '/makine-ogrenmesi', tr: 'Makine öğrenmesi', en: 'Machine learning' }] },
+  muhendisler: { icon: '🚀', links: [{ href: '/muhendislik/mujoco', tr: 'MuRoKo fizik', en: 'MuRoKo physics' }, { href: '/muhendislik/drone', tr: 'Drone', en: 'Drone' }, { href: '/makine-ogrenmesi', tr: 'Makine öğrenmesi', en: 'Machine learning' }] },
 }
 
 export function AgeLadder() {

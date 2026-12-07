@@ -66,7 +66,7 @@ export default async function Unite({ params }: { params: Promise<{ n: string }>
             {u.esofSims?.map((id) => <SimBox key={id} id={id} lang={lang} />)}
           </div>
           {u.esofSims && (
-            <p className="rk-note">{en ? 'The two-link arm simulation above is the one from ESOF 323 week 7, reused as is.' : 'Yukarıdaki iki eklemli kol simülasyonu ESOF 323 7. haftadakinin aynısıdır, yeniden kullanıldı.'} <Link href="/muhendislik/robotik/hafta/7">{en ? 'Open week 7' : '7. haftayı aç'}</Link></p>
+            <p className="rk-note">{en ? 'The two-link arm simulation above is the one from ESOF 323 week 7, reused as is.' : 'Yukarıdaki iki eklemli kol simülasyonu ESOF 323 7. haftadakinin aynısıdır, yeniden kullanıldı.'}</p>
           )}
           <section className="rb-box">
             <h3>{en ? 'Try it yourself' : 'Kendin dene'}</h3>

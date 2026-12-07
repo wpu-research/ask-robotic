@@ -33,7 +33,7 @@ export const CV_CONFIG: KursConfig<CvToolId> = {
         <li>{lang === 'en' ? 'Every unit has a playground: sample images we generated, your own photo or a camera frame; before/after side by side. Nothing leaves your device.' : 'Her ünitede bir oyun alanı: kendi ürettiğimiz örnek görüntüler, kendi fotoğrafın ya da kameradan bir kare; önce/sonra yan yana. Hiçbir şey cihazından çıkmaz.'}</li>
         <li>{lang === 'en' ? 'The Python cv2 code next to it runs in the browser too (Pyodide + OpenCV) on the same image; then on your own computer with pip install opencv-python.' : 'Yanındaki Python cv2 kodu da tarayıcıda (Pyodide + OpenCV) aynı görüntü üstünde çalışır; sonra kendi bilgisayarında pip install opencv-python ile.'}</li>
         <li><Link href="/robotun-gozleri/demolar">{lang === 'en' ? 'Real-Life Demos: the same methods in eight on-device applications' : 'Gerçek Hayat Demoları: aynı yöntemler sekiz cihaz içi uygulamada'}</Link></li>
-        <li><Link href="/muhendislik/robotik/hafta/10">{lang === 'en' ? 'ESOF 323, week 10: computer vision for robots' : 'ESOF 323, 10. hafta: robotlar için bilgisayarlı görü'}</Link></li>
+        <li>{lang === 'en' ? 'ESOF 323, week 10: computer vision for robots' : 'ESOF 323, 10. hafta: robotlar için bilgisayarlı görü'}</li>
       </ul>
     </section>
   ),

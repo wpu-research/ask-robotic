@@ -16,7 +16,6 @@ const LAB = C('/laboratuvar', 8, ['Devre laboratuvarı', 'Sanal Arduino Uno ile 
 const ARDUINO = C('/moduller/arduino-temelleri', 28, ['Arduino Temelleri', 'Giriş/çıkış, analog, PWM, motorlar, zamanlama ve ekranlar; 7 hafta, her hafta bir proje.'], ['Arduino Basics', 'Input/output, analog, PWM, motors, timing and displays; 7 weeks, a project every week.'])
 const SENSORS = C('/moduller/sensorler-ve-projeler', 32, ['Sensörler ve Projeler', 'Mesafe, hareket, ortam, ses, gaz ve kimlik sensörleri; 8 hafta.'], ['Sensors and Projects', 'Distance, motion, environment, sound, gas and identity sensors; 8 weeks.'])
 const ROBOTIK_MOD = C('/moduller/robotik', 32, ['Robotik modülü', 'Sürüş, engel, çizgi, enkoder, PID ve denge; sanal robot arenasında.'], ['Robotics module', 'Driving, obstacles, lines, encoders, PID and balance in the virtual robot arena.'])
-const ESOF = C('/muhendislik/robotik', 56, ['Üniversite dersi: Robotik (ESOF 323)', '14 hafta: gömülü programlama, PID, kinematik, planlama, görü, ROS 2; 15 simülasyon ve dönem projeleri.'], ['University course: Robotics (ESOF 323)', '14 weeks: embedded programming, PID, kinematics, planning, vision, ROS 2; 15 simulations and term projects.'])
 const DRONE = C('/muhendislik/drone', 40, ['Drone mühendisliği', 'Parça, simülasyon ve yazılım; PX4, MAVLink, ROS 2; hassas inişli bitirme görevi.'], ['Drone engineering', 'Parts, simulation and software; PX4, MAVLink, ROS 2; a capstone mission with precision landing.'])
 const ML = C('/makine-ogrenmesi', 60, ['Makine öğrenmesi', 'Regresyondan sinir ağına ve dikkate; algoritmalar sıfırdan, kod tarayıcıda çalışır.'], ['Machine learning', 'From regression to neural networks and attention; algorithms from scratch, code runs in the browser.'])
 const LLM = C('/muhendislik/llm', 40, ['Büyük Dil Modeli Uygulamaları', 'Token, gömme, prompt, JSON çıktı, RAG, ajan, değerlendirme, güvenlik, maliyet, akışlı arayüz.'], ['Large Language Model Applications', 'Tokens, embeddings, prompts, JSON output, RAG, agents, evaluation, safety, cost, streaming front-end.'])
@@ -63,7 +62,7 @@ export const PROGRAMS: readonly Program[] = [
       capstone: 'A two-layer system that reads sensors on an ARM board, drives a motor with PID and passes its data to a Raspberry Pi; with an architecture document and a test report.',
     },
     courses: [ARDUINO, C('/muhendislik/arm-stm32', 47, ['ARM ve STM32 ile gömülü programlama', 'Cortex-M mimarisi, HAL, kesmeler, DMA ve haberleşme; kartsız STM32 çalışması.'], ['Embedded programming with ARM and STM32', 'Cortex-M architecture, HAL, interrupts, DMA and communication; STM32 work without a board.']),
-      C('/muhendislik/raspberry-pi', 45, ['Raspberry Pi ile robotik', 'Linux, Python, GPIO ve kamera; kart olmadan pratik.'], ['Robotics with Raspberry Pi', 'Linux, Python, GPIO and the camera; practice without a board.']), ESOF],
+      C('/muhendislik/raspberry-pi', 45, ['Raspberry Pi ile robotik', 'Linux, Python, GPIO ve kamera; kart olmadan pratik.'], ['Robotics with Raspberry Pi', 'Linux, Python, GPIO and the camera; practice without a board.'])],
   },
   {
     slug: 'iot-ve-veri', tone: 'iot',
@@ -146,7 +145,7 @@ export const PROGRAMS: readonly Program[] = [
       outcomes: ['Apply sensor fusion and state estimation (complementary filter, Kalman)', 'Control a robot or drone with PID and kinematics', 'Build maps, path planning and a mission state machine', 'Run an end-to-end mission in simulation with ROS 2 and PX4 SITL', 'Verify an autonomous system with requirements, architecture, SIL tests and failsafe scenarios', 'Program a six-axis robot arm with kinematics, collision-free planning and cell safety'],
       capstone: 'A simulated autonomous mission: take-off, waypoints and precision landing on ArUco, or mapping with a ground robot and driving to a goal; with SIL test evidence.',
     },
-    courses: [ESOF, DRONE, ROBOT_ARM, C('/muhendislik/opencv', 36, ['OpenCV ile görüntü işleme', 'Hassas iniş ve hedef takibi için görü temeli.'], ['Image processing with OpenCV', 'The vision basis for precision landing and target tracking.']), C('/muhendislik', 10, ['Mühendislik yolu: 128 gerçek parça', 'Sensör, sürücü ve güç parçalarını seviyelerle tanı; Hyvex kartları.'], ['Engineering path: 128 real parts', 'Get to know sensor, driver and power parts by level; Hyvex cards.'])],
+    courses: [DRONE, ROBOT_ARM, C('/muhendislik/opencv', 36, ['OpenCV ile görüntü işleme', 'Hassas iniş ve hedef takibi için görü temeli.'], ['Image processing with OpenCV', 'The vision basis for precision landing and target tracking.']), C('/muhendislik', 10, ['Mühendislik yolu: 128 gerçek parça', 'Sensör, sürücü ve güç parçalarını seviyelerle tanı; Hyvex kartları.'], ['Engineering path: 128 real parts', 'Get to know sensor, driver and power parts by level; Hyvex cards.'])],
   },
 ]
 

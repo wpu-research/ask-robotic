@@ -311,7 +311,6 @@ export const UNITS_A: CourseUnit<IotSimId>[] = [
     related: [
       { href: '/laboratuvar', tr: 'Devre laboratuvarı: aynı LED ve LDR devresini Uno ile kur', en: 'Circuit lab: build the same LED and LDR circuit on the Uno' },
       { href: '/muhendislik/seviye/7', tr: 'Mühendislik yolu, 7. seviye: mikrodenetleyici kartları', en: 'Engineering path, level 7: microcontroller boards' },
-      { href: '/muhendislik/robotik/hafta/1', tr: 'ESOF 323, 1. hafta: gömülü programlama', en: 'ESOF 323, week 1: embedded programming' },
     ],
     tr: {
       title: 'ESP32\'ye giriş: Uno\'dan bağlı karta',
@@ -369,7 +368,6 @@ export const UNITS_A: CourseUnit<IotSimId>[] = [
   {
     n: 2, sims: ['wifi'], parts: ['esp32-esp32-wroom-devkit'], wokwi: true,
     related: [
-      { href: '/muhendislik/robotik/hafta/1', tr: 'ESOF 323, 1. hafta: bloklamayan döngü ve durum makinesi', en: 'ESOF 323, week 1: non-blocking loop and state machine' },
     ],
     tr: {
       title: 'Wi-Fi: bağlanmak, kopmak, yeniden bağlanmak',

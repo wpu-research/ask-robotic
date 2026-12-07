@@ -65,7 +65,6 @@ export default async function DroneProje() {
           <section className="panel" aria-labelledby="dp-esof">
             <h2 id="dp-esof" className="panel-title">ESOF 323</h2>
             <p className="rb-small">{en ? 'The same mission is the drone track of the ESOF 323 term project, with weekly milestones.' : 'Aynı görev, haftalık ara teslimleriyle ESOF 323 dönem projesinin drone koludur.'}</p>
-            <Link href={`/muhendislik/robotik/proje/${CAPSTONE.esofProject}`}>{en ? 'Open the ESOF 323 drone track' : 'ESOF 323 drone kolunu aç'}</Link>
           </section>
         </aside>
       </div>

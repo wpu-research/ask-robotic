@@ -1,8 +1,8 @@
 import type { MessageKey } from '@/i18n'
 import type { IconName } from './icons'
 
-export interface NavItem { href: string; /** Türkçe ad (testler ve dil bağımsız tüketiciler); arayüz `key` ile çevirir. */ label: string; key: MessageKey; icon: IconName; soon?: boolean; /** Alt çubukta (mobil) görünür. */ tab?: boolean }
-export interface NavGroup { title: string; key: MessageKey; items: NavItem[]; /** Atölyeler panelindeki alt başlık ve renk tonu. */ desc?: MessageKey; tone?: 'kids' | 'adults' | 'learning' }
+export interface NavItem { href: string; /** Türkçe ad (testler ve dil bağımsız tüketiciler); arayüz `key` ile çevirir. */ label: string; key: MessageKey; icon: IconName; soon?: boolean; /** Üstteki öğenin alt bağlantısı. */ sub?: boolean; /** Öne çıkan ders. */ featured?: boolean; /** Alt çubukta (mobil) görünür. */ tab?: boolean }
+export interface NavGroup { title: string; key: MessageKey; items: NavItem[]; /** Atölyeler panelindeki alt başlık ve renk tonu. */ desc?: MessageKey; tone?: 'primary' | 'middle' | 'high' | 'advanced' | 'learning' }
 
 /** Macademia ana sitesi: MacademiaX onun robotik ve mühendislik programıdır. */
 export const MACADEMIA_URL = 'https://www.macademia.com.tr/'
@@ -33,66 +33,81 @@ export const MACADEMIA_PROGRAMS: Array<{ key: MessageKey; href: string }> = [
 ]
 
 // `soon: true` işaretli öğeler devre dışı görünür ("Yakında"); şu an hepsi aktiftir.
+// `sub`: üstteki öğenin alt bağlantısı (girintili gösterilir). `featured`: öne çıkan ders.
+// Kademeler (2026-12-07 sadeleştirme): İlkokul · Ortaokul · Lise / kolej · İleri · Ortak.
+// ESOF 323 Robotik dersi (/muhendislik/robotik) ve /sinav bilerek menüde yoktur (üniversite dersi için gizli, rotalar çalışır).
 export const NAV: NavGroup[] = [
   {
-    title: 'Öğren', key: 'shell.groups.learn',
+    title: 'İlkokul', key: 'shell.groups.primary', desc: 'shell.groupDesc.primary', tone: 'primary',
     items: [
-      { href: '/panel', label: 'Ana sayfa', key: 'shell.nav.home', icon: 'panel', tab: true },
-      { href: '/konular', label: 'Konular', key: 'shell.nav.topics', icon: 'moduller', tab: true },
-      { href: '/okullar', label: 'Okullar için', key: 'shell.nav.schools', icon: 'book' },
-    ],
-  },
-  {
-    title: 'Çocuklar için', key: 'shell.groups.kids', desc: 'shell.groupDesc.kids', tone: 'kids',
-    items: [
-      { href: '/atolye', label: 'Blok atölyesi', key: 'shell.nav.blocks', icon: 'atolye', tab: true },
-      { href: '/robot-atolyesi', label: 'Robot atölyesi', key: 'shell.nav.robotStudio', icon: 'arena' },
-      { href: '/robot-atolyesi/sezonlar', label: 'Yarışma sezonları', key: 'shell.nav.seasons', icon: 'target' },
-      { href: '/robot-atolyesi/tasarla', label: 'Robotunu Tasarla', key: 'shell.nav.robotDesign', icon: 'arena' },
-      { href: '/robot-atolyesi/yuz', label: 'Konuşan Yüz', key: 'shell.nav.talkingFace', icon: 'ai' },
-      { href: '/mikro-kart', label: 'Mikro Kart atölyesi', key: 'shell.nav.microCard', icon: 'mikro' },
-      { href: '/robotun-gozleri', label: 'Robotun Gözleri', key: 'shell.nav.vision', icon: 'eye' },
-      { href: '/oyun-atolyesi', label: 'Oyun atölyesi', key: 'shell.nav.gameStudio', icon: 'oyun' },
+      { href: '/atolye', label: 'Bloklarla kodlama', key: 'shell.nav.blocks', icon: 'atolye', tab: true },
+      { href: '/oyunlar', label: 'Oyunlar', key: 'shell.nav.games', icon: 'oyun', sub: true },
       { href: '/sahne-atolyesi', label: 'Sahne atölyesi', key: 'shell.nav.stage', icon: 'sahne' },
-      { href: '/oyunlar', label: 'Oyunlar', key: 'shell.nav.games', icon: 'oyun' },
+      { href: '/mikro-kart', label: 'Mikro Kart atölyesi', key: 'shell.nav.microCard', icon: 'mikro' },
+      { href: '/oyun-atolyesi', label: 'Oyun atölyesi', key: 'shell.nav.gameStudio', icon: 'oyun' },
     ],
   },
   {
-    title: 'Büyükler için', key: 'shell.groups.adults', desc: 'shell.groupDesc.adults', tone: 'adults',
+    title: 'Ortaokul', key: 'shell.groups.middle', desc: 'shell.groupDesc.middle', tone: 'middle',
     items: [
-      { href: '/laboratuvar', label: 'Devre laboratuvarı', key: 'shell.nav.lab', icon: 'laboratuvar', tab: true },
-      { href: '/arena', label: 'Robot arenası', key: 'shell.nav.arena', icon: 'arena', tab: true },
+      { href: '/robot-atolyesi', label: 'Robot atölyesi', key: 'shell.nav.robotStudio', icon: 'arena' },
+      { href: '/robot-atolyesi/tasarla', label: 'Robotunu Tasarla', key: 'shell.nav.robotDesign', icon: 'arena', sub: true },
+      { href: '/robot-atolyesi/sezonlar', label: 'Yarışma sezonları', key: 'shell.nav.seasons', icon: 'target', sub: true },
+      { href: '/robotun-gozleri', label: 'Robotun Gözleri', key: 'shell.nav.vision', icon: 'eye' },
+      { href: '/robotun-gozleri/demolar', label: 'Gelişmiş: gerçek hayat demoları', key: 'shell.nav.cvDemos', icon: 'eye', sub: true },
+      { href: '/laboratuvar', label: 'Arduino lab', key: 'shell.nav.lab', icon: 'laboratuvar', tab: true },
       { href: '/ai-atolyesi', label: 'AI atölyesi', key: 'shell.nav.ai', icon: 'ai' },
-      { href: '/makine-ogrenmesi', label: 'Makine öğrenmesi', key: 'shell.nav.ml', icon: 'ai' },
-      { href: '/robotun-gozleri/demolar', label: 'Gerçek hayat demoları', key: 'shell.nav.cvDemos', icon: 'eye' },
-      { href: '/muhendislik', label: 'Mühendislik yolu', key: 'shell.nav.engineering', icon: 'drone' },
-      { href: '/muhendislik#parcalar', label: 'Parçalar (3B)', key: 'shell.nav.engParts', icon: 'parcalar' },
-      { href: '/muhendislik/robotik', label: 'Robotik dersi', key: 'shell.nav.robotics', icon: 'book' },
-      { href: '/muhendislik/drone', label: 'Drone dersi', key: 'shell.nav.drone', icon: 'drone' },
-      { href: '/muhendislik/llm', label: 'LLM uygulamaları', key: 'shell.nav.llm', icon: 'ai' },
-      { href: '/muhendislik/robot-kolu', label: 'Robot kolu dersi', key: 'shell.nav.robotArm', icon: 'arena' },
-      { href: '/muhendislik/mujoco', label: 'MuRoKo fizik laboratuvarı', key: 'shell.nav.mujoco', icon: 'arena' },
-      { href: '/muhendislik/insansi', label: 'İnsansı robot', key: 'shell.nav.humanoid', icon: 'arena' },
-      { href: '/yol-haritasi', label: 'Yol haritası', key: 'shell.nav.roadmap', icon: 'target' },
-      { href: '/programlar', label: 'Programlar', key: 'shell.nav.programs', icon: 'book' },
-      { href: '/muhendislik/raspberry-pi', label: 'Raspberry Pi dersi', key: 'shell.nav.rpi', icon: 'code' },
-      { href: '/muhendislik/arm-stm32', label: 'STM32 dersi', key: 'shell.nav.stm32', icon: 'mikro' },
-      { href: '/muhendislik/iot', label: 'IoT dersi (ESP32)', key: 'shell.nav.iot', icon: 'mikro' },
-      { href: '/muhendislik/sensor-ml', label: 'Sensör verisinden ML', key: 'shell.nav.sensorMl', icon: 'ai' },
-      { href: '/muhendislik/opencv', label: 'OpenCV ile görüntü işleme', key: 'shell.nav.opencv', icon: 'eye' },
-      { href: '/muhendislik/pytorch', label: 'PyTorch ile derin öğrenme', key: 'shell.nav.pytorch', icon: 'ai' },
     ],
   },
   {
-    title: 'Öğrenme', key: 'shell.groups.learning', desc: 'shell.groupDesc.learning', tone: 'learning',
+    title: 'Lise / kolej', key: 'shell.groups.high', desc: 'shell.groupDesc.high', tone: 'high',
     items: [
-      { href: '/parcalar', label: 'Parçalar', key: 'shell.nav.parts', icon: 'parcalar' },
-      { href: '/testler', label: 'Testlerim', key: 'shell.nav.tests', icon: 'testler' },
-      { href: '/ilerleme', label: 'İlerlemem', key: 'shell.nav.progress', icon: 'ilerleme' },
-      { href: '/lig', label: 'Sınıf ligi', key: 'shell.nav.league', icon: 'target' },
-      { href: '/fiyatlar', label: 'Planlar ve fiyatlar', key: 'shell.nav.pricing', icon: 'spark' },
+      { href: '/arena', label: 'Robotik arena', key: 'shell.nav.arena', icon: 'arena', tab: true },
+      { href: '/moduller/sensorler-ve-projeler', label: 'Sensörler', key: 'shell.nav.sensors', icon: 'mikro' },
+      { href: '/makine-ogrenmesi', label: 'Yapay Zekâ', key: 'shell.nav.ml', icon: 'ai' },
+      { href: '/muhendislik/drone', label: 'Drone', key: 'shell.nav.drone', icon: 'drone', featured: true },
+      { href: '/muhendislik/robot-kolu', label: 'Robot kolu', key: 'shell.nav.robotArm', icon: 'arena' },
+      { href: '/muhendislik/mujoco', label: 'Fizik lab (MuRoKo)', key: 'shell.nav.mujoco', icon: 'arena', sub: true },
     ],
   },
+  {
+    title: 'İleri', key: 'shell.groups.advanced', desc: 'shell.groupDesc.advanced', tone: 'advanced',
+    items: [
+      { href: '/muhendislik', label: 'Mühendislik yolu', key: 'shell.nav.engineering', icon: 'drone' },
+      { href: '/muhendislik/opencv', label: 'Görü (OpenCV)', key: 'shell.nav.opencv', icon: 'eye' },
+      { href: '/muhendislik/raspberry-pi', label: 'Raspberry Pi', key: 'shell.nav.rpi', icon: 'code' },
+      { href: '/muhendislik/arm-stm32', label: 'STM32', key: 'shell.nav.stm32', icon: 'mikro' },
+      { href: '/muhendislik/iot', label: 'IoT (ESP32)', key: 'shell.nav.iot', icon: 'mikro' },
+      { href: '/muhendislik/insansi', label: 'İnsansı robot', key: 'shell.nav.humanoid', icon: 'arena' },
+      { href: '/robot-atolyesi/yuz', label: 'Konuşan Yüz', key: 'shell.nav.talkingFace', icon: 'ai' },
+    ],
+  },
+  {
+    title: 'Ortak', key: 'shell.groups.shared', desc: 'shell.groupDesc.learning', tone: 'learning',
+    items: [
+      { href: '/konular', label: 'Konular', key: 'shell.nav.topics', icon: 'moduller', tab: true },
+      { href: '/panel', label: 'Panelim', key: 'shell.nav.dashboard', icon: 'panel', tab: true },
+      { href: '/ilerleme', label: 'İlerlemem', key: 'shell.nav.progress', icon: 'ilerleme' },
+      { href: '/testler', label: 'Testlerim', key: 'shell.nav.tests', icon: 'testler', sub: true },
+      { href: '/lig', label: 'Sınıf ligi', key: 'shell.nav.league', icon: 'target', sub: true },
+      { href: '/parcalar', label: 'Parçalar', key: 'shell.nav.parts', icon: 'parcalar' },
+      { href: '/programlar', label: 'Yollar (programlar)', key: 'shell.nav.paths', icon: 'book' },
+      { href: '/yol-haritasi', label: 'Yol haritası', key: 'shell.nav.roadmap', icon: 'target', sub: true },
+      { href: '/okullar', label: 'Okullar / Öğretmen', key: 'shell.nav.schools', icon: 'book' },
+      { href: '/fiyatlar', label: 'Fiyatlar', key: 'shell.nav.pricing', icon: 'spark' },
+    ],
+  },
+]
+
+/**
+ * Yapay Zekâ (ML) yolunun ileri adımları: menüde yoktur, /makine-ogrenmesi sayfasından bağlanır.
+ * (AI Mühendisliği, LLM uygulamaları, Sensör verisinden ML, PyTorch.)
+ */
+export const ML_NEXT: NavItem[] = [
+  { href: '/moduller/ai-muhendisligi', label: 'AI Mühendisliği', key: 'shell.nav.aiEng', icon: 'ai' },
+  { href: '/muhendislik/llm', label: 'LLM uygulamaları', key: 'shell.nav.llm', icon: 'ai' },
+  { href: '/muhendislik/sensor-ml', label: 'Sensör verisinden ML', key: 'shell.nav.sensorMl', icon: 'ai' },
+  { href: '/muhendislik/pytorch', label: 'PyTorch ile derin öğrenme', key: 'shell.nav.pytorch', icon: 'ai' },
 ]
 
 /** Menüde işaretli öğe: "/" yalnız tam eşleşme, diğerleri önek (ders sayfası Modüller altında sayılır). */
@@ -100,24 +115,13 @@ export function isActive(href: string, pathname: string): boolean {
   if (href === '/') return pathname === '/'
   // Panel: giriş yapmış kullanıcıda "/" da paneldir
   if (href === '/panel') return pathname === '/panel' || pathname === '/'
-  if (href === '/konular') return pathname.startsWith('/konular') || pathname.startsWith('/moduller') || pathname.startsWith('/ders')
-  // Robotik ve drone dersleri kendi menü öğelerinde işaretlenir, üst "Mühendislik yolu" değil
-  if (href === '/muhendislik' && (pathname.startsWith('/muhendislik/robotik') || pathname.startsWith('/muhendislik/drone'))) return false
-  if (href === '/muhendislik' && pathname.startsWith('/muhendislik/llm')) return false
-  if (href === '/muhendislik' && pathname.startsWith('/muhendislik/robot-kolu')) return false
-  if (href === '/muhendislik' && (pathname.startsWith('/muhendislik/robotik') || pathname.startsWith('/muhendislik/drone') || pathname.startsWith('/muhendislik/raspberry-pi') || pathname.startsWith('/muhendislik/arm-stm32'))) return false
-  if (href === '/muhendislik' && (pathname.startsWith('/muhendislik/insansi') || pathname.startsWith('/muhendislik/mujoco'))) return false
-  // Parça ve seviye sayfaları "Parçalar (3B)" öğesinde işaretlenir
-  if (href === '/muhendislik#parcalar') return pathname.startsWith('/muhendislik/parca/') || pathname.startsWith('/muhendislik/seviye/')
-  if (href === '/muhendislik' && (pathname.startsWith('/muhendislik/parca/') || pathname.startsWith('/muhendislik/seviye/'))) return false
-  // Robotunu Tasarla kendi öğesinde işaretlenir
-  if (href === '/robot-atolyesi' && (pathname.startsWith('/robot-atolyesi/tasarla') || pathname.startsWith('/robot-atolyesi/yuz'))) return false
-  // Robotik, drone, IoT ve sensör-ML dersleri kendi menü öğelerinde işaretlenir, üst "Mühendislik yolu" değil
-  if (href === '/muhendislik' && (pathname.startsWith('/muhendislik/robotik') || pathname.startsWith('/muhendislik/drone') || pathname.startsWith('/muhendislik/iot') || pathname.startsWith('/muhendislik/sensor-ml'))) return false
-  if (href === '/muhendislik' && (pathname.startsWith('/muhendislik/opencv') || pathname.startsWith('/muhendislik/pytorch'))) return false
-  // Gerçek hayat demoları (büyükler) kendi öğesinde işaretlenir, çocukların "Robotun Gözleri" öğesinde değil
+  // Konular: ders sayfaları da buraya sayılır; Sensörler kendi öğesinde işaretlenir
+  if (href === '/konular') return pathname.startsWith('/konular') || pathname.startsWith('/ders') || (pathname.startsWith('/moduller') && !pathname.startsWith('/moduller/sensorler-ve-projeler') && !pathname.startsWith('/moduller/ai-muhendisligi'))
+  // Mühendislik yolu yalnız merkez sayfada (ve parça/seviye sayfalarında); dersler kendi öğelerinde işaretlenir
+  if (href === '/muhendislik') return pathname === '/muhendislik' || pathname.startsWith('/muhendislik/parca/') || pathname.startsWith('/muhendislik/seviye/')
+  // Robot atölyesinin alt bağlantıları (tasarla, sezonlar) ve Konuşan Yüz kendi öğelerinde işaretlenir
+  if (href === '/robot-atolyesi' && (pathname.startsWith('/robot-atolyesi/tasarla') || pathname.startsWith('/robot-atolyesi/yuz') || pathname.startsWith('/robot-atolyesi/sezonlar'))) return false
+  // Gerçek hayat demoları (Gelişmiş) kendi öğesinde işaretlenir, "Robotun Gözleri"nde değil
   if (href === '/robotun-gozleri' && pathname.startsWith('/robotun-gozleri/demolar')) return false
-  // Yarışma sezonları kendi öğesinde işaretlenir
-  if (href === '/robot-atolyesi' && pathname.startsWith('/robot-atolyesi/sezonlar')) return false
   return pathname === href || pathname.startsWith(`${href}/`)
 }

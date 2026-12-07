@@ -71,9 +71,9 @@ describe('Gerçek Hayat Demoları kaydı', () => {
 })
 
 describe('Gerçek Hayat Demoları: menü, komut paleti, site haritası', () => {
-  it('Büyükler için menüsünde, komut paletinde ve site haritasında', () => {
-    const adults = NAV.find((g) => g.tone === 'adults')!
-    expect(adults.items.map((i) => i.href)).toContain('/robotun-gozleri/demolar')
+  it('Ortaokul menüsünde (Robotun Gözleri altında), komut paletinde ve site haritasında', () => {
+    const middle = NAV.find((g) => g.tone === 'middle')!
+    expect(middle.items.map((i) => i.href)).toContain('/robotun-gozleri/demolar')
     expect(STATIC_ITEMS.map((i) => i.href)).toContain('/robotun-gozleri/demolar')
     const urls = sitemap().map((u) => u.url)
     expect(urls.some((u) => u.endsWith('/robotun-gozleri/demolar'))).toBe(true)

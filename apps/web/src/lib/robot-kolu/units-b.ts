@@ -8,7 +8,6 @@ export const UNITS_B: Unit[] = [
     n: 6, sims: ['script'],
     simCfg: { script: { sample: 'ilk' } },
     related: [
-      { href: '/muhendislik/robotik/hafta/2', tr: 'ESOF 323, 2. hafta: Arduino ile gömülü programlama (durum makinesi)', en: 'ESOF 323, week 2: embedded programming with Arduino (state machine)' },
     ],
     tr: {
       title: 'ArmScript I: kolu programlamanın temelleri',
@@ -67,7 +66,6 @@ export const UNITS_B: Unit[] = [
     n: 7, sims: ['script'],
     simCfg: { script: { sample: 'istif' } },
     related: [
-      { href: '/muhendislik/robotik/hafta/12', tr: 'ESOF 323, 12. hafta: ROS 2 ve simülasyon', en: 'ESOF 323, week 12: ROS 2 and simulation' },
     ],
     tr: {
       title: 'ArmScript II: yordam, sensör, hata ayıklama ve yalıtım',
@@ -121,7 +119,6 @@ export const UNITS_B: Unit[] = [
   {
     n: 8, sims: ['plan'],
     related: [
-      { href: '/muhendislik/robotik/hafta/9', tr: 'ESOF 323, 9. hafta: ızgarada yol planlama (burada eklem uzayında RRT)', en: 'ESOF 323, week 9: grid path planning (here RRT in joint space)' },
     ],
     tr: {
       title: 'Çarpışmasız yörünge: çarpışma denetimi ve RRT ile planlama',
@@ -228,7 +225,6 @@ export const UNITS_B: Unit[] = [
     n: 10, sims: ['script'],
     simCfg: { script: { sample: 'bitirme' } },
     related: [
-      { href: '/muhendislik/robotik/proje/robot-kol', tr: 'ESOF 323 dönem projesi: robot kol (Webots)', en: 'ESOF 323 term project: robot arm (Webots)' },
       { href: '/muhendislik/drone/proje', tr: 'Drone bitirme projesi (aynı teslim düzeni)', en: 'Drone capstone (same deliverable layout)' },
     ],
     tr: {

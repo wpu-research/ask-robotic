@@ -19,7 +19,7 @@ import { LEGAL } from './yasal/metinler'
 const PAGES = [
   '', '/fiyatlar', '/okullar', '/tanitim', '/konular', '/moduller', '/atolye', '/robot-atolyesi', '/robotun-gozleri',
   '/robotun-gozleri/demolar', ...DEMOS.map((d) => `/robotun-gozleri/demolar/${d.slug}`),
-  '/makine-ogrenmesi', '/laboratuvar', '/parcalar', '/muhendislik', '/muhendislik/robotik',
+  '/makine-ogrenmesi', '/laboratuvar', '/parcalar', '/muhendislik',
   '/muhendislik/drone', '/muhendislik/drone/parcalar', '/muhendislik/drone/simulasyon', '/muhendislik/drone/proje',
   '/muhendislik/drone/ucus', '/muhendislik/drone/garaj', '/muhendislik/drone/kod', '/muhendislik/drone/whoop', '/muhendislik/drone/seyrusefer', '/muhendislik/drone/gorus', '/muhendislik/drone/teknofest', '/muhendislik/drone/sertifika',
   ...UNITS.map((u) => unitHref(u.n)),

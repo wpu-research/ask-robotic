@@ -7,8 +7,6 @@ export const UNITS_A: Unit[] = [
   {
     n: 1, sims: ['workspace'],
     related: [
-      { href: '/muhendislik/robotik/hafta/7', tr: 'ESOF 323, 7. hafta: mobil robot ve manipülatör kinematiği (ön koşul)', en: 'ESOF 323, week 7: mobile robot and manipulator kinematics (prerequisite)' },
-      { href: '/muhendislik/robotik/proje/robot-kol', tr: 'ESOF 323 dönem projesi: robot kol', en: 'ESOF 323 term project: robot arm' },
       { href: '/muhendislik/parca/mg996r', tr: 'Hyvex: MG996R servo (küçük kolların eklem motoru)', en: 'Hyvex: MG996R servo (a joint motor for small arms)' },
     ],
     tr: {
@@ -63,7 +61,6 @@ export const UNITS_A: Unit[] = [
   {
     n: 2, sims: ['fk'], esofSims: ['arm'],
     related: [
-      { href: '/muhendislik/robotik/hafta/7', tr: 'ESOF 323, 7. hafta: iki eklemli kolun ileri kinematiği', en: 'ESOF 323, week 7: forward kinematics of a two-link arm' },
     ],
     tr: {
       title: 'İleri kinematik: eklem açılarından TCP\'ye',
@@ -117,7 +114,6 @@ export const UNITS_A: Unit[] = [
   {
     n: 3, sims: ['ik'], esofSims: ['arm'],
     related: [
-      { href: '/muhendislik/robotik/hafta/7', tr: 'ESOF 323, 7. hafta: iki eklemli kolun ters kinematiği ve çoklu çözüm', en: 'ESOF 323, week 7: inverse kinematics of a two-link arm and multiple solutions' },
     ],
     tr: {
       title: 'Ters kinematik: hedeften eklem açılarına',
@@ -175,7 +171,6 @@ export const UNITS_A: Unit[] = [
   {
     n: 4, sims: ['motion'],
     related: [
-      { href: '/muhendislik/robotik/hafta/5', tr: 'ESOF 323, 5. hafta: eyleyiciler ve motor kontrolü', en: 'ESOF 323, week 5: actuators and motor control' },
     ],
     tr: {
       title: 'Eklem uzayı ve kartezyen hareket: PTP ve LIN',
@@ -231,7 +226,6 @@ export const UNITS_A: Unit[] = [
     simCfg: { pick: { size: '0.06' } },
     related: [
       { href: '/muhendislik/parca/mg996r', tr: 'Hyvex: MG996R servo', en: 'Hyvex: MG996R servo' },
-      { href: '/muhendislik/robotik/proje/robot-kol', tr: 'ESOF 323 dönem projesi: robot kol', en: 'ESOF 323 term project: robot arm' },
     ],
     tr: {
       title: 'Tutucu ve al-bırak',

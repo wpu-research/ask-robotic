@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { getLocale } from '@/i18n/server'
+import { getLocale, getT } from '@/i18n/server'
 import { LESSONS } from '@/lib/ml/lessons'
 import { PROJECTS } from '@/lib/ml/projeler'
 import { PROJE_BOLUMU, SECTIONS } from '@/lib/ml/sections'
 import { ML_TEXT } from '@/lib/ml/text'
+import { ML_NEXT } from '@/components/shell/nav-items'
 import './ml.css'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Makine Öğrenmesi (sıfırdan) kurs sayfası: Macademia bölüm düzeni; dersler bölüm bölüm, her bölümün başında kısa tanıtım. */
 export default async function MakineOgrenmesi() {
   const lang = await getLocale()
+  const t = await getT()
   const T = ML_TEXT[lang]
   return (
     <div className="page ml-page">
@@ -32,6 +34,11 @@ export default async function MakineOgrenmesi() {
           <a href={`#bolum-${PROJE_BOLUMU.id}`} className="ml-parts-proj"><b>3B</b>{PROJE_BOLUMU.title[lang]}</a>
         </nav>
       </header>
+
+      <section aria-labelledby="ml-next" data-testid="ml-next">
+        <div className="section-head"><div><p className="eyebrow">{lang === 'en' ? 'Next steps' : 'İleri adımlar'}</p><h2 id="ml-next">{lang === 'en' ? 'Where this path goes next' : 'Bu yol nereye uzanır'}</h2><p>{lang === 'en' ? 'Once you finish the lessons below, go deeper into AI engineering, language models, sensor data and deep learning.' : 'Aşağıdaki dersleri bitirince yapay zekâ mühendisliğine, dil modellerine, sensör verisine ve derin öğrenmeye geç.'}</p></div></div>
+        <div className="steps">{ML_NEXT.map((i) => <Link key={i.href} href={i.href} className="step"><h3>{t(i.key)}</h3></Link>)}</div>
+      </section>
 
       <section aria-labelledby="ml-how">
         <div className="section-head"><div><p className="eyebrow">{T.how2}</p><h2 id="ml-how">{T.howTitle}</h2></div></div>

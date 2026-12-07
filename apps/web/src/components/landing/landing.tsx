@@ -85,10 +85,6 @@ export function Landing({ catalog, parts, locale }: { catalog: CatalogModule[]; 
               <span className="mx-card-img"><ProgramArt kind="eng" /></span>
               <span className="mx-card-body"><h3>{X.programs.engTitle}</h3><span className="mx-card-meta">{X.programs.engMeta}</span><p>{X.programs.engText}</p></span>
             </Link>
-            <Link href="/muhendislik/robotik" className="mx-card">
-              <span className="mx-card-img"><ProgramArt kind="uni" /></span>
-              <span className="mx-card-body"><h3>{X.programs.courseTitle}</h3><span className="mx-card-meta">{X.programs.courseMeta}</span><p>{X.programs.courseText}</p></span>
-            </Link>
             <Link href="/konular" className="mx-card">
               <span className="mx-card-img"><ProgramArt kind="topics" /></span>
               <span className="mx-card-body"><h3>{X.programs.allTopics}</h3><span className="mx-card-meta">{lessons} {L.stats.lessons} · {catalog.length} {L.stats.courses}</span><p>{L.catalog.lead}</p></span>

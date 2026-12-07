@@ -112,8 +112,8 @@ export default async function DroneDersi() {
       <section className="panel" aria-labelledby="dr-rel">
         <h2 id="dr-rel" className="panel-title">{en ? 'Related' : 'İlgili'}</h2>
         <ul className="eng-list">
-          <li><Link href="/muhendislik/robotik/hafta/13">{en ? 'ESOF 323, week 13: aerial robots, flight control and swarms' : 'ESOF 323, 13. hafta: hava robotları, uçuş denetimi ve sürüler'}</Link></li>
-          <li><Link href="/muhendislik/robotik/proje/drone-gorevi">{en ? 'ESOF 323 term project: autonomous drone mission' : 'ESOF 323 dönem projesi: otonom drone görevi'}</Link></li>
+          <li>{en ? 'ESOF 323, week 13: aerial robots, flight control and swarms' : 'ESOF 323, 13. hafta: hava robotları, uçuş denetimi ve sürüler'}</li>
+          <li>{en ? 'ESOF 323 term project: autonomous drone mission' : 'ESOF 323 dönem projesi: otonom drone görevi'}</li>
           <li><Link href="/muhendislik/seviye/7">{en ? 'Engineering path, level 7: drone and autonomy preparation' : 'Mühendislik yolu, 7. seviye: drone ve otonomi hazırlığı'}</Link></li>
         </ul>
       </section>

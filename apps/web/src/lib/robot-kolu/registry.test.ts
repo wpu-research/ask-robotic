@@ -39,13 +39,13 @@ describe('kayıtlar', () => {
     }
     expect(urls.filter((u) => u.includes('/robot-kolu/unite/'))).toHaveLength(10)
   })
-  it('Büyükler için menüsünde, doğru işaretlenir ve çevirisi iki dilde var', () => {
-    const adults = NAV.find((g) => g.tone === 'adults')!
+  it('Lise / kolej menüsünde, doğru işaretlenir ve çevirisi iki dilde var', () => {
+    const adults = NAV.find((g) => g.tone === 'high')!
     const item = adults.items.find((i) => i.href === '/muhendislik/robot-kolu')!
     expect(item).toBeDefined()
     expect(item.key).toBe('shell.nav.robotArm')
-    expect(shellTr.nav.robotArm).toBe('Robot kolu dersi')
-    expect(shellEn.nav.robotArm).toBe('Robot arm course')
+    expect(shellTr.nav.robotArm).toBe('Robot kolu')
+    expect(shellEn.nav.robotArm).toBe('Robot arm')
     expect(shellTr.navDesc.robotArm.length).toBeGreaterThan(10)
     expect(shellEn.navDesc.robotArm.length).toBeGreaterThan(10)
     expect(isActive('/muhendislik', '/muhendislik/robot-kolu/unite/3')).toBe(false)

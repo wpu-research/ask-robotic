@@ -27,7 +27,7 @@ export const PT_CONFIG: KursConfig<PtVizId> = {
         <li>{lang === 'en' ? 'PyTorch cannot run in the browser. Each unit has an honest visualiser that does the same maths in TypeScript (real training of small networks, a real trained CNN), next to real PyTorch code.' : 'PyTorch tarayıcıda çalışamaz. Her ünitede aynı matematiği TypeScript\'te yapan dürüst bir görselleştirici (küçük ağların gerçek eğitimi, gerçekten eğitilmiş bir CNN) ve yanında gerçek PyTorch kodu var.'}</li>
         <li>{lang === 'en' ? 'Every unit has a downloadable notebook: open it in Google Colab with "File → Upload notebook" and run it on a free GPU.' : 'Her ünitenin indirilebilir bir defteri var: Google Colab\'da "Dosya → Not defteri yükle" ile açıp ücretsiz GPU\'da çalıştır.'}</li>
         <li><Link href="/makine-ogrenmesi">{lang === 'en' ? 'Machine learning course: linear regression, gradient descent, neural networks, attention' : 'Makine öğrenmesi dersi: doğrusal regresyon, gradyan inişi, sinir ağları, dikkat'}</Link></li>
-        <li><Link href="/muhendislik/robotik/hafta/11">{lang === 'en' ? 'ESOF 323, week 11: deep learning and edge AI in robots' : 'ESOF 323, 11. hafta: robotlarda derin öğrenme ve uçta yapay zekâ'}</Link></li>
+        <li>{lang === 'en' ? 'ESOF 323, week 11: deep learning and edge AI in robots' : 'ESOF 323, 11. hafta: robotlarda derin öğrenme ve uçta yapay zekâ'}</li>
       </ul>
     </section>
   ),

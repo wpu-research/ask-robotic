@@ -35,7 +35,7 @@ export const BRANDS: Record<BrandId, Brand> = {
     tr: { name: 'MacademiaX', title: 'MacademiaX', topbar: '', footDesc: '', copy: '', kidsGroup: '', adultsGroup: '' },
     en: { name: 'MacademiaX', title: 'MacademiaX', topbar: '', footDesc: '', copy: '', kidsGroup: '', adultsGroup: '' },
     aboutHref: `${MACADEMIA_URL}#hakkimizda`, contactHref: `${MACADEMIA_URL}#iletisim`,
-    macademiaPrograms: true, founderCard: true, poweredBy: false,
+    macademiaPrograms: false, founderCard: true, poweredBy: false,
   },
   dilkur: {
     id: 'dilkur', siteUrl: 'https://dilkur.macademia.com.tr',

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { IOT_SIM_META, type IotSimId } from '@/components/iot/sim-meta'
 import { SENSOR_SIM_META, type SensorSimId } from '@/components/sensor-ml/sim-meta'
-import { NAV, isActive } from '@/components/shell/nav-items'
+import { ML_NEXT, NAV, isActive } from '@/components/shell/nav-items'
 import sitemap from '@/app/sitemap'
 import { STATIC_ITEMS } from '@/lib/command-palette'
 import { IOT_CAPSTONE, IOT_META, IOT_RELATED, IOT_UNITS, iotStarter } from '@/lib/iot/course'
@@ -62,8 +62,7 @@ function checkCourse<S extends string>(name: string, meta: CourseMeta, units: re
     it('kayıtlı: menü, komut paleti, site haritası, /muhendislik kartı', () => {
       const href = `/muhendislik/${meta.slug}`
       const items = NAV.flatMap((g) => g.items)
-      expect(NAV.find((g) => g.key === 'shell.groups.adults')?.items.some((i) => i.href === href)).toBe(true)
-      expect(items.filter((i) => i.href === href)).toHaveLength(1)
+      expect([...items, ...ML_NEXT].filter((i) => i.href === href)).toHaveLength(1)
       expect(isActive(href, `${href}/unite/2`)).toBe(true)
       expect(isActive('/muhendislik', `${href}/unite/2`)).toBe(false)
       expect(STATIC_ITEMS.some((c) => c.href === href)).toBe(true)

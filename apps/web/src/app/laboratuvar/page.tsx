@@ -52,8 +52,8 @@ export default async function Laboratuvar({ searchParams }: { searchParams: Sear
       <div className="page page-tool">
         <header className="page-title">
           <nav aria-label={t('lab.page.crumbs')} className="crumbs">
-            <Link href="/muhendislik/robotik">ESOF 323</Link><Icon name="chevronRight" size={14} />
-            <Link href={`/muhendislik/robotik/hafta/${kit.week}`}>{t('lab.page.week', { n: kit.week })}</Link><Icon name="chevronRight" size={14} />
+            <span>ESOF 323</span><Icon name="chevronRight" size={14} />
+            <span>{t('lab.page.week', { n: kit.week })}</span><Icon name="chevronRight" size={14} />
             <span aria-current="page">{t('lab.page.title')}</span>
           </nav>
           <h1>{en ? kit.en.title : kit.title}</h1>

@@ -142,7 +142,6 @@ export const IOT_RELATED = [
   { href: '/laboratuvar?parca=bme280', tr: 'Devre laboratuvarı: BME280 kiti', en: 'Circuit lab: BME280 kit' },
   { href: '/muhendislik/parca/esp32-esp32-wroom-devkit', tr: 'Hyvex parça kartı: ESP32-WROOM DevKit', en: 'Hyvex part card: ESP32-WROOM DevKit' },
   { href: '/makine-ogrenmesi', tr: 'Makine öğrenmesi dersi', en: 'Machine learning course' },
-  { href: '/muhendislik/robotik', tr: 'Robotik dersi (ESOF 323): gömülü programlama haftaları', en: 'Robotics course (ESOF 323): embedded programming weeks' },
 ]
 
 /** Bitirme projesinin başlangıç kodu: kural motorunun saf mantığı (donanımsız test edilir) ve güvenli varsayılan. */

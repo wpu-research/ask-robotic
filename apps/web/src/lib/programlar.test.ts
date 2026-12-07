@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import sitemap from '@/app/sitemap'
-import { NAV, isActive } from '@/components/shell/nav-items'
+import { ML_NEXT, NAV, isActive } from '@/components/shell/nav-items'
 import { STATIC_ITEMS } from './command-palette'
 import { MODULES_EN } from './catalog-en'
 import { PARALLEL_ROUTES, PROGRAMS, programOf, totalHours } from './programlar'
@@ -58,11 +58,9 @@ describe('programlar verisi', () => {
 })
 
 describe('kayıtlar: menü, komut paleti, site haritası, mühendislik sayfası', () => {
-  it('Büyükler için menüsünde LLM dersi ve Programlar', () => {
-    const adults = NAV.find((g) => g.tone === 'adults')!
-    const hrefs = adults.items.map((i) => i.href)
-    expect(hrefs).toContain('/muhendislik/llm')
-    expect(hrefs).toContain('/programlar')
+  it('LLM dersi Yapay Zekâ sayfasından (ileri adım), Programlar (Yollar) Ortak menüsünden bağlanır', () => {
+    expect(ML_NEXT.map((i) => i.href)).toContain('/muhendislik/llm')
+    expect(NAV.find((g) => g.tone === 'learning')!.items.map((i) => i.href)).toContain('/programlar')
     expect(isActive('/muhendislik', '/muhendislik/llm/unite/3')).toBe(false)
     expect(isActive('/muhendislik/llm', '/muhendislik/llm/unite/3')).toBe(true)
   })

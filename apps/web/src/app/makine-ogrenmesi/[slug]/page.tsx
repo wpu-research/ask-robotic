@@ -65,7 +65,7 @@ export default async function MlDers({ params }: { params: Promise<{ slug: strin
         <section className="ml-why" aria-labelledby="ml-why">
           <h2 id="ml-why">{T.why}</h2>
           <p>{l.why[lang]}</p>
-          <Link href="/muhendislik/robotik/hafta/11" className="mx-link">{T.related} →</Link>
+          <span className="mx-link">{T.related}</span>
         </section>
       </div>
       <nav className="ml-pager" aria-label={T.lessons}>

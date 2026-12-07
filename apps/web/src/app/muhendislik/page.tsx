@@ -69,15 +69,6 @@ export default async function Muhendislik() {
         <Icon name="chevronRight" size={18} className="eng-level-go" />
       </Link>
 
-      <Link href="/muhendislik/robotik" className="eng-course" data-testid="eng-course">
-        <span className="eng-course-code">ESOF 323</span>
-        <span className="eng-level-body">
-          <b>{en ? 'University course: Robotics' : 'Üniversite dersi: Robotik'}</b>
-          <span className="eng-level-text">{en ? '14 weeks: embedded programming, sensors and filters, PID, kinematics, planning, computer vision, deep learning, ROS 2 and drones. 15 in-browser simulations, Webots and Gazebo projects.' : '14 hafta: gömülü programlama, sensör ve filtreler, PID, kinematik, planlama, bilgisayarlı görü, derin öğrenme, ROS 2 ve drone\'lar. Tarayıcıda 15 simülasyon, Webots ve Gazebo projeleri.'}</span>
-        </span>
-        <Icon name="chevronRight" size={18} className="eng-level-go" />
-      </Link>
-
       <Link href="/muhendislik/drone" className="eng-course" data-testid="eng-drone">
         <span className="eng-course-code">DRONE</span>
         <span className="eng-level-body">

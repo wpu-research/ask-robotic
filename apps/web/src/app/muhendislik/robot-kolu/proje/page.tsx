@@ -70,7 +70,6 @@ export default async function RobotKoluProje() {
           <section className="panel" aria-labelledby="rp-esof">
             <h2 id="rp-esof" className="panel-title">ESOF 323</h2>
             <p className="rb-small">{en ? 'The robot arm term project of the robotics course covers a similar task in Webots.' : 'Robotik dersinin robot kol dönem projesi, Webots\'ta benzer bir görevi kapsar.'}</p>
-            <Link href="/muhendislik/robotik/proje/robot-kol">{en ? 'Open the ESOF 323 robot arm project' : 'ESOF 323 robot kol projesini aç'}</Link>
           </section>
         </aside>
       </div>

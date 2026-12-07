@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { NAV } from '@/components/shell/nav-items'
+import { ML_NEXT, NAV } from '@/components/shell/nav-items'
 import { STATIC_ITEMS } from '@/lib/command-palette'
 import { shell as tr } from '@/i18n/tr/shell'
 import { shell as en } from '@/i18n/en/shell'
@@ -111,9 +111,9 @@ describe('Colab defterleri', () => {
 })
 
 describe('kayıtlar', () => {
-  it('"Büyükler için" menüsünde iki ders; i18n anahtarları iki dilde', () => {
-    const g = NAV.find((x) => x.key === 'shell.groups.adults')!
-    expect(g.items.map((i) => i.href)).toEqual(expect.arrayContaining(['/muhendislik/opencv', '/muhendislik/pytorch']))
+  it('OpenCV "İleri" menüsünde, PyTorch Yapay Zekâ yolunun ileri adımı; i18n anahtarları iki dilde', () => {
+    expect(NAV.find((x) => x.key === 'shell.groups.advanced')!.items.map((i) => i.href)).toContain('/muhendislik/opencv')
+    expect(ML_NEXT.map((i) => i.href)).toContain('/muhendislik/pytorch')
     for (const k of ['opencv', 'pytorch'] as const) { expect(tr.nav[k]).toBeTruthy(); expect(en.nav[k]).toBeTruthy(); expect(tr.navDesc[k]).toBeTruthy(); expect(en.navDesc[k]).toBeTruthy() }
   })
   it('komut paletinde ve site haritasında tüm sayfalar', () => {

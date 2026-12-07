@@ -193,7 +193,7 @@ export function UnitView({ c, n, lang }: { c: AnyCourse; n: number; lang: Lang }
               <h2 id="gm-hw">{en ? 'Real parts (Hyvex, with 3D models)' : 'Gerçek parçalar (Hyvex, 3B modelli)'}</h2>
               <HyvexChips slugs={u.hyvex} lang={lang} />
               {labs.length > 0 && <ul className="rb-links">{labs.map((p) => <li key={p.slug}><Link href={labHref(p)!}>{en ? 'Open in the lab' : 'Laboratuvarda aç'}: {partText(p, lang).name}</Link></li>)}</ul>}
-              {u.esofWeek && <p className="rb-small"><Link href={`/muhendislik/robotik/hafta/${u.esofWeek}`}>{en ? `ESOF 323, week ${u.esofWeek}` : `ESOF 323, ${u.esofWeek}. hafta`}</Link></p>}
+              {u.esofWeek && <p className="rb-small">{en ? `ESOF 323, week ${u.esofWeek}` : `ESOF 323, ${u.esofWeek}. hafta`}</p>}
             </section>
           )}
 

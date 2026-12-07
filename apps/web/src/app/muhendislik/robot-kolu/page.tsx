@@ -47,8 +47,8 @@ export default async function RobotKoluDersi() {
         <h2 id="rk-pre" className="panel-title">{en ? 'Prerequisite: the ESOF 323 content' : 'Ön koşul: ESOF 323 içeriği'}</h2>
         <p>{en ? 'The two-link arm kinematics already taught in the robotics course are not rewritten here; this course builds on them and reuses the same simulation in units 2 and 3.' : 'Robotik dersinde zaten anlatılan iki eklemli kol kinematiği burada yeniden yazılmadı; bu ders onun üstüne kurulur ve aynı simülasyonu 2. ve 3. ünitede yeniden kullanır.'}</p>
         <ul className="eng-list rk-prereq">
-          <li><Link href={PREREQ.week} data-testid="robot-prereq-week">{en ? 'ESOF 323, week 7: mobile robot and manipulator kinematics' : 'ESOF 323, 7. hafta: mobil robot ve manipülatör kinematiği'}</Link></li>
-          <li><Link href={PREREQ.project}>{en ? 'ESOF 323 term project: robot arm' : 'ESOF 323 dönem projesi: robot kol'}</Link></li>
+          <li><span data-testid="robot-prereq-week">{en ? 'ESOF 323, week 7: mobile robot and manipulator kinematics' : 'ESOF 323, 7. hafta: mobil robot ve manipülatör kinematiği'}</span></li>
+          <li><span>{en ? 'ESOF 323 term project: robot arm' : 'ESOF 323 dönem projesi: robot kol'}</span></li>
         </ul>
       </section>
 
@@ -90,7 +90,7 @@ export default async function RobotKoluDersi() {
       <section className="panel" aria-labelledby="rk-rel">
         <h2 id="rk-rel" className="panel-title">{en ? 'Related' : 'İlgili'}</h2>
         <ul className="eng-list">
-          <li><Link href="/muhendislik/robotik">{en ? 'ESOF 323: the university robotics course' : 'ESOF 323: üniversite robotik dersi'}</Link></li>
+          <li>{en ? 'ESOF 323: the university robotics course' : 'ESOF 323: üniversite robotik dersi'}</li>
           <li><Link href="/muhendislik/drone">{en ? 'Drone engineering: another course with the same layout' : 'Drone mühendisliği: aynı düzende başka bir ders'}</Link></li>
           <li><Link href="/programlar">{en ? 'Programmes: courses joined into a path' : 'Programlar: dersleri bir yola bağlayan hatlar'}</Link></li>
         </ul>

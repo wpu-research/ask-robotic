@@ -72,9 +72,11 @@ describe('Robot kolu üniteleri', () => {
   })
   it('ilgili sayfalar ve ESOF 323 bağlantıları gerçek bir rotaya gidiyor', () => {
     for (const u of UNITS) for (const r of u.related) expect(routeExists(r.href), `${u.n}: ${r.href}`).toBe(true)
+    // ESOF 323 gizli: ünitelerde görünür bağlantı olarak verilmez (rotalar çalışır)
     const all = new Set(UNITS.flatMap((u) => u.related.map((r) => r.href)))
-    expect(all.has(PREREQ.week)).toBe(true)
-    expect(all.has(PREREQ.project)).toBe(true)
+    expect(all.has(PREREQ.week)).toBe(false)
+    expect(all.has(PREREQ.project)).toBe(false)
+    expect(routeExists(PREREQ.week)).toBe(true)
   })
   it('ESOF 323 ön koşulu: 7. hafta gerçekten manipülatör kinematiği ve "arm" simülasyonu; ünite 2 ve 3 aynı simülasyonu yeniden kullanır', () => {
     const w7 = weeks.find((w) => w.n === 7)!

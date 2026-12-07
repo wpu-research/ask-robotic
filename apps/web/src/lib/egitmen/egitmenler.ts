@@ -67,7 +67,6 @@ const MURAT: Instructor = {
     { title: 'NEUIslanders 2016 Team Description Paper', venue: 'RoboCup Small Size League', year: 2016, kind: 'conference' },
   ],
   courses: [
-    { href: '/muhendislik/robotik', code: 'ESOF 323', tr: 'Robotik', en: 'Robotics' },
     { href: '/muhendislik', tr: 'Mühendislik yolu', en: 'Engineering path' },
     { href: '/makine-ogrenmesi', tr: 'Makine öğrenmesi, sıfırdan', en: 'Machine learning from scratch' },
     { href: '/robotun-gozleri', tr: 'Robotun Gözleri', en: 'Robot Eyes' },

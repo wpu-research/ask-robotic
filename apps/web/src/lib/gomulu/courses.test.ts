@@ -81,7 +81,7 @@ describe.each(COURSES)('%s kursu', (_k, c, count) => {
   })
   it('site kayıtları: menü, komut paleti, site haritası', () => {
     const href = `/muhendislik/${c.slug}`
-    expect(NAV.find((g) => g.key === 'shell.groups.adults')?.items.some((i) => i.href === href)).toBe(true)
+    expect(NAV.find((g) => g.key === 'shell.groups.advanced')?.items.some((i) => i.href === href)).toBe(true)
     expect(STATIC_ITEMS.some((p) => p.href === href)).toBe(true)
     const urls = sitemap().map((s) => s.url)
     expect(urls.some((u) => u.endsWith(`${href}/unite/${count}`))).toBe(true)

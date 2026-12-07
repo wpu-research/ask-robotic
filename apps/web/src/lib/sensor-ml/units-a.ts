@@ -447,7 +447,6 @@ export const UNITS_A: CourseUnit<SensorSimId>[] = [
   {
     n: 3, sims: ['kalman'], parts: ['dht22', 'bme280'],
     related: [
-      { href: '/muhendislik/robotik', tr: 'ESOF 323: sensör füzyonu ve süzgeçler', en: 'ESOF 323: sensor fusion and filters' },
       { href: '/muhendislik/drone', tr: 'Drone dersi: IMU ve barometre füzyonu', en: 'Drone course: IMU and barometer fusion' },
       { href: '/makine-ogrenmesi/nesne-takibi', tr: 'ML dersi: Kalman ile nesne takibi', en: 'ML course: object tracking with Kalman' },
     ],
