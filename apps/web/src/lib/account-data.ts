@@ -1,7 +1,7 @@
 // KVKK veri hakları: kişinin kendi verisini indirmesi (md. 11) ve hesabını silmesi.
 // Dışa aktarımda parola/QR özetleri ve oturum belirteçleri yer almaz.
 import {
-  classMembers, consents, enrollments, eq, events, guardianLinks, organizationMembers, payments, progress, sessions,
+  classMembers, consents, enrollments, eq, events, guardianLinks, learningEvents, learningMastery, learningReviews, organizationMembers, payments, progress, sessions,
   skillRuns, sql, subscriptionMembers, subscriptions, tutorMessages, users, xpEvents, type Db,
 } from '@ask/db'
 
@@ -15,7 +15,7 @@ export async function exportUserData(db: Db, userId: string, now = new Date()) {
   }).from(users).where(eq(users.id, userId))
   if (!user) return null
 
-  const [prog, enr, subs, subMember, pays, cons, xp, ev, tutor, skills, guardians, orgs, cls, sess] = await Promise.all([
+  const [prog, enr, subs, subMember, pays, cons, xp, ev, tutor, skills, guardians, orgs, cls, sess, lEvents, lMastery, lReviews] = await Promise.all([
     db.select().from(progress).where(eq(progress.userId, userId)),
     db.select().from(enrollments).where(eq(enrollments.userId, userId)),
     db.select({
@@ -36,6 +36,10 @@ export async function exportUserData(db: Db, userId: string, now = new Date()) {
     db.select().from(organizationMembers).where(eq(organizationMembers.userId, userId)),
     db.select().from(classMembers).where(eq(classMembers.userId, userId)),
     db.select({ createdAt: sessions.createdAt, expiresAt: sessions.expiresAt }).from(sessions).where(eq(sessions.userId, userId)),
+    // Öğrenme çekirdeği (kazanım/ustalık/tekrar): kişinin kendi cevapları ve türetilmiş durumu
+    db.select().from(learningEvents).where(eq(learningEvents.userId, userId)),
+    db.select().from(learningMastery).where(eq(learningMastery.userId, userId)),
+    db.select().from(learningReviews).where(eq(learningReviews.userId, userId)),
   ])
 
   return {
@@ -56,6 +60,9 @@ export async function exportUserData(db: Db, userId: string, now = new Date()) {
     organizationMemberships: orgs,
     classMemberships: cls,
     sessions: sess,
+    learningEvents: lEvents,
+    learningMastery: lMastery,
+    learningReviews: lReviews,
   }
 }
 

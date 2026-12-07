@@ -14,6 +14,7 @@ import { LessonKindBadge } from '../badges'
 import { ModuleCard, SoonCard } from '../module-card'
 import { Icon, type IconName } from '../shell/icons'
 import { HomeHero } from './home-hero'
+import { TodayCard } from '../bugun/today-card'
 import { Mascot } from '../lesson-v2/mascot'
 import { WorkshopCards } from '../kids/workshop-cards'
 import { useSession } from '@/lib/session'
@@ -224,6 +225,7 @@ export function Dashboard({ catalog: catalogTr, league }: { catalog: CatalogModu
       </header>
 
       <HomeHero catalog={catalog} />
+      <TodayCard />
       {league}
 
       <section aria-labelledby="atolye-b" className="kid-section">

@@ -2,6 +2,7 @@
 // İstemci oturum durumu: /api/me'den tek istekle okunur, tüm bileşenler paylaşır. Eşitleme: components/auth/session-sync.tsx
 import { useEffect, useSyncExternalStore } from 'react'
 import type { MeResponse, MeUser } from './me'
+import { clearLocalLearning } from './learning/browser'
 
 export type SessionStatus = 'loading' | 'guest' | 'user'
 export interface SessionState { status: SessionStatus; user: MeUser | null }
@@ -50,6 +51,7 @@ export function useSession(): SessionState {
 /** Çıkış: oturumu kapatır, bu tarayıcıdaki öğrenme durumunu siler (sunucuda saklı) ve ana sayfaya döner. */
 export async function signOut(to = '/') {
   await fetch('/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => null)
+  clearLocalLearning()
   try {
     for (const k of [LOCAL.game.key, LOCAL.progress.key, LOCAL.profile.key, OWNER_KEY]) localStorage.removeItem(k)
   } catch { /* yoksay */ }

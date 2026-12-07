@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { consents, eq, payments, progress, seedContent, sessions, subscriptionMembers, subscriptions, users, lessons, type Db } from '@ask/db'
+import { consents, eq, learningEvents, learningMastery, learningReviews, payments, progress, seedContent, sessions, subscriptionMembers, subscriptions, users, lessons, type Db } from '@ask/db'
 import { DELETE_CONFIRM_PHRASE, deleteUserAccount, exportUserData } from './account-data'
 import { createSession } from './auth/session'
 import { createTestDb } from './test-db'
@@ -17,6 +17,9 @@ async function doluKullanici() {
   await db.insert(consents).values({ userId: u.id, kind: 'kvkk_aydinlatma', granted: true })
   const [s] = await db.insert(subscriptions).values({ userId: u.id, planId: 'family', status: 'active', provider: 'prepaid', providerRef: `${u.id}:family`, currentPeriodEnd: new Date('2030-01-01') }).returning()
   await db.insert(payments).values({ userId: u.id, planId: 'family', period: 'yearly', provider: 'mock', providerRef: `mock_${u.id}`, amount: 299000, status: 'succeeded', subscriptionId: s.id, raw: { token: 'x' } })
+  await db.insert(learningEvents).values({ userId: u.id, clientId: `c-${u.id}`, itemId: 'drone.u01.q1', outcomeIds: ['drone.u01'], correct: false, source: 'drone-quiz', at: new Date() })
+  await db.insert(learningMastery).values({ userId: u.id, outcomeId: 'drone.u01', alpha: 1, beta: 2, attempts: 1, lastAt: new Date() })
+  await db.insert(learningReviews).values({ userId: u.id, itemId: 'drone.u01.q1', outcomeIds: ['drone.u01'], stability: 0.007, difficulty: 7, reps: 1, lapses: 1, lastAt: new Date(), dueAt: new Date() })
   await createSession(db, u.id)
   return { u, s }
 }
@@ -31,6 +34,9 @@ describe('verilerimi indir', () => {
     expect(data?.subscriptions).toHaveLength(1)
     expect(data?.payments).toEqual([expect.objectContaining({ amount: 299000, status: 'succeeded' })])
     expect(data?.sessions).toHaveLength(1)
+    expect(data?.learningEvents).toHaveLength(1)
+    expect(data?.learningMastery).toHaveLength(1)
+    expect(data?.learningReviews).toHaveLength(1)
     const json = JSON.stringify(data)
     expect(json).not.toContain('gizli-ozet')
     expect(json).not.toContain('qr-ozet')

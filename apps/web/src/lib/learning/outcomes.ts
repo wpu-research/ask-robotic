@@ -17,6 +17,8 @@ export interface Outcome {
   unit?: number
   title: LText
   bloom: Bloom
+  /** Kademe: 'lise' (temel) ya da 'ileri'. İsteğe bağlı. */
+  stage?: 'lise' | 'ileri'
   /** Bu kazanıma başlamadan önce gereken kazanımlar (kimlik). */
   prereqs: string[]
   /** Öğrenme sayfasına bağlantı (kazanımı anlatan bölüm). */

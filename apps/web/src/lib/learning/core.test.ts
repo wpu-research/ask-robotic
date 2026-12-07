@@ -30,7 +30,7 @@ describe('outcomes', () => {
     expect(r.byCourse('x').map((k) => k.id)).toEqual(['x.a', 'x.b'])
   })
   it('drone: 24 ünite, seviye aralıkları course.ts LEVELS ile aynı', () => {
-    expect(outcomeRegistry.byCourse('drone')).toHaveLength(DRONE_UNIT_TOTAL)
+    expect(outcomeRegistry.byCourse('drone').filter((o) => /^drone\.u\d\d$/.test(o.id))).toHaveLength(DRONE_UNIT_TOTAL)
     expect(DRONE_LEVEL_RANGES.map((r) => [...r])).toEqual(LEVELS.map((l) => [...l.units]))
     expect(droneLevelOf(10)).toBe(3)
     expect(outcomeRegistry.get(droneUnitOutcomeId(5))?.level).toBe(2)
@@ -40,7 +40,7 @@ describe('outcomes', () => {
     expect(() => createItemTags([{ itemId: 'i1', outcomeIds: ['x.q'] }], known)).toThrow(/Bilinmeyen/)
     expect(() => createItemTags([{ itemId: 'i1', outcomeIds: ['x.a'] }, { itemId: 'i1', outcomeIds: ['x.a'] }], known)).toThrow(/Tekrar/)
     expect(droneItemId(5, 0)).toBe('drone.u05.q1')
-    expect(droneTagOrDefault('drone.u05.q1', 5).outcomeIds).toEqual(['drone.u05'])
+    expect(droneTagOrDefault('drone.u05.q99', 5).outcomeIds).toEqual(['drone.u05'])
   })
 })
 

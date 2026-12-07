@@ -1,0 +1,46 @@
+/* "Bugün çalış": büyük, sade, dokunması kolay. Renkler tasarım sisteminden. */
+.bugun { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+.bg-head h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); margin: 0 0 6px; }
+.bg-lead { color: var(--foreground); opacity: .75; font-size: 1.05rem; margin: 0 0 16px; }
+.bg-note { background: var(--sun-soft); color: var(--sun-ink); border-radius: 12px; padding: 12px 14px; margin: 0 0 20px; }
+.bg-link { color: var(--accent); font-weight: 700; text-decoration: underline; }
+.bg-h2 { font-size: 1.3rem; margin: 24px 0 12px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.bg-count { font-size: .9rem; font-weight: 500; opacity: .7; }
+.bg-list, .bg-olist { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.bg-card { background: var(--surface-1); border: 2px solid var(--border); border-radius: 16px; overflow: hidden; }
+.bg-card.is-done { opacity: .7; border-color: var(--ok); }
+.bg-empty { padding: 20px; font-size: 1.1rem; }
+.bg-card-head { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 16px; min-height: 64px; background: none; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.bg-kind { font-size: .8rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.bg-weak .bg-kind { background: var(--warn-soft); color: var(--warn-ink); }
+.bg-next .bg-kind { background: var(--sky-soft); color: var(--sky-ink); }
+.bg-title { font-weight: 700; font-size: 1.05rem; }
+.bg-state { font-size: .9rem; opacity: .75; }
+.bg-body { padding: 0 16px 16px; display: grid; gap: 16px; }
+.bg-qtext { font-weight: 700; font-size: 1.1rem; margin: 0 0 10px; }
+.bg-opts { display: grid; gap: 8px; }
+.bg-opt { display: flex; gap: 10px; text-align: left; padding: 14px; min-height: 52px; border-radius: 12px; border: 2px solid var(--border-strong); background: var(--surface-2); font: inherit; color: inherit; cursor: pointer; }
+.bg-opt:not(:disabled):hover { border-color: var(--accent); }
+.bg-opt.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok-ink); }
+.bg-opt.bad { background: var(--coral-soft); border-color: var(--coral); color: var(--coral-ink); }
+.bg-opt.dim { opacity: .55; }
+.bg-why { margin-top: 10px; padding: 12px 14px; border-radius: 12px; line-height: 1.5; }
+.bg-why.ok { background: var(--ok-soft); color: var(--ok-ink); }
+.bg-why.bad { background: var(--coral-soft); color: var(--coral-ink); }
+.bg-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.bg-btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 700; border: 0; cursor: pointer; font: inherit; font-weight: 700; text-decoration: none; }
+.bg-btn-quiet { background: var(--surface-3); color: inherit; }
+.bg-course { background: var(--surface-1); border: 2px solid var(--border); border-radius: 16px; padding: 4px 14px; margin-bottom: 12px; }
+.bg-course > summary { cursor: pointer; font-weight: 800; padding: 12px 0; min-height: 44px; }
+.bg-olist { gap: 0; padding-bottom: 8px; }
+.bg-orow { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--border); align-items: center; }
+.bg-oname { font-weight: 600; color: inherit; }
+.bg-badge { font-size: .8rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; justify-self: end; }
+.lv-none { background: var(--surface-3); opacity: .8; }
+.lv-0 { background: var(--coral-soft); color: var(--coral-ink); }
+.lv-1 { background: var(--sun-soft); color: var(--sun-ink); }
+.lv-2 { background: var(--ok-soft); color: var(--ok-ink); }
+.bg-odue { grid-column: 1 / -1; font-size: .85rem; opacity: .7; }
+.bg-odue:empty { display: none; }
+@media (max-width: 480px) { .bg-card-head { grid-template-columns: 1fr auto; } .bg-kind { grid-column: 1 / -1; justify-self: start; } .bg-title { grid-column: 1; } }
+.bg-lvh { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; }

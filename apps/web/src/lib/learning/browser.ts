@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { createLearningStore, newEventId, LEARNING_KEY, parseStored, type LearningStore } from './store'
 import { syncLearning } from './sync'
+import type { SyncResponse } from './api-types'
 import { emptyState, type AttemptEvent, type LearnerState } from './types'
 
 const EVENT = 'learning-update'
@@ -38,6 +39,21 @@ export function recordAttempt(ev: Omit<AttemptEvent, 'id' | 'at'> & { id?: strin
     notify()
     scheduleSync()
   } catch { /* öğrenme kaydı hiçbir zaman sayfayı bozmaz */ }
+}
+
+/** Giriş yapmış öğrenci: bekleyen olayları gönderir, sonra sunucudaki durumu yerele alır (sunucu esas). Misafir/devre dışı → 'local'. Asla atmaz. */
+export async function pullLearning(): Promise<'synced' | 'local'> {
+  try {
+    const r = await syncLearning(browserStore())
+    if (r.status === 'guest' || r.status === 'disabled') { syncOff = true; return 'local' }
+    const res = await fetch('/api/learning/state', { credentials: 'same-origin' })
+    if (!res.ok) return 'local'
+    const body = (await res.json()) as SyncResponse
+    if (body.status !== 'ok') return 'local'
+    browserStore().acknowledge([], body.state)
+    notify()
+    return 'synced'
+  } catch { return 'local' }
 }
 
 /** Çıkışta çağrılmalı (paylaşılan cihazda önceki öğrencinin verisi sonrakine sızmasın). */
