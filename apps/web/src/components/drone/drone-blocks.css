@@ -1,0 +1,29 @@
+/* Drone blok laboratuvarı (db-*): Blockly alanı solda, 3B sahne sağda; dar ekranda alt alta. */
+.db-lab { display: grid; gap: 14px; }
+.db-presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.db-presets b { margin-right: 4px; }
+.db-hint { margin: 0; color: var(--muted, #5b6478); }
+.db-split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.db-ws { position: relative; height: 560px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #f3f6fc; }
+.db-host { position: absolute; inset: 0; }
+.db-fail { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: #b91c1c; font-weight: 700; }
+.db-ws .blocklyToolboxCategory { padding: 4px 6px; }
+.db-ws .blocklyToolboxCategoryLabel { font-size: 15px; font-weight: 800; }
+.db-ws .blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: #fff !important; }
+.db-ws .blocklyFlyoutButton .blocklyText, .db-ws .blocklyFlyoutButton text { font-weight: 800; font-size: 15px; }
+.blocklyDropDownDiv, .blocklyWidgetDiv { z-index: 1000; }
+.db-ws .blocklyHtmlInput { font-size: 17px; font-weight: 700; }
+.db-side { display: grid; gap: 10px; min-width: 0; }
+.db-side .dr-3d { margin: 0; }
+.db-py { border: 1px solid var(--border); border-radius: 10px; background: var(--surface, #fff); }
+.db-py > summary { cursor: pointer; padding: 10px 14px; font-weight: 800; }
+.db-py pre { margin: 0; padding: 12px 14px; background: #12161f; color: #e6edf7; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; overflow: auto; max-height: 340px; border-radius: 0 0 10px 10px; }
+.db-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.db-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.db-steps li { display: flex; gap: 8px; align-items: baseline; }
+.db-steps .ok { color: #16a34a; font-weight: 800; }
+.db-steps .no { color: #d97706; font-weight: 800; }
+@media (max-width: 900px) {
+  .db-split { grid-template-columns: minmax(0, 1fr); }
+  .db-ws { height: 440px; }
+}
