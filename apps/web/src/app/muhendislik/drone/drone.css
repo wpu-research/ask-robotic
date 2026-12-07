@@ -109,3 +109,34 @@
 
 /* Garaj / Uçuş / Kod / TEKNOFEST arası gezinme */
 .dr-tools-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0 .5rem; }
+
+/* Garaj: parça tepsisi (sürükle-bırak) */
+.gr-tray { display: grid; gap: 10px; margin-bottom: 12px; }
+.gr-slots { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.gr-slot { position: relative; display: grid; gap: 2px; min-height: 56px; padding: 8px 26px 8px 10px; border: 2px dashed var(--border-strong); border-radius: 8px; background: var(--surface); cursor: pointer; transition: border-color .15s, background .15s, opacity .15s; }
+.gr-slot small { color: var(--muted); font-weight: 700; font-size: .74rem; }
+.gr-slot b { font-size: .8rem; font-weight: 500; line-height: 1.25; }
+.gr-slot.full { border-style: solid; border-color: #16a34a; }
+.gr-slot.target { border-color: #2563eb; background: color-mix(in srgb, #2563eb 8%, var(--surface)); }
+.gr-slot.over { background: color-mix(in srgb, #2563eb 20%, var(--surface)); }
+.gr-slot.dim { opacity: .45; }
+.gr-slot button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; color: var(--muted); }
+.gr-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.gr-tabs button { min-height: 36px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font: inherit; font-size: .8rem; cursor: pointer; }
+.gr-tabs button.on { background: var(--text); color: var(--surface); }
+.gr-cards { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+.gr-card { display: grid; gap: 2px; text-align: left; min-height: 52px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); font: inherit; cursor: grab; }
+.gr-card:active { cursor: grabbing; }
+.gr-card.on { outline: 2px solid #16a34a; }
+.gr-card b { font-size: .8rem; font-weight: 600; }
+.gr-card small, .gr-hint { color: var(--muted); font-size: .74rem; }
+.gr-pick-wrap summary { cursor: pointer; font-size: .84rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+
+/* Garaj: kablo şeması */
+.gr-wiring { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); }
+.gr-wiring h2 { display: flex; align-items: center; gap: 8px; font-size: 1rem; margin: 0 0 8px; }
+.gr-wiring svg { width: 100%; max-width: 760px; height: auto; display: block; color: var(--text); }
+.gr-wire-list { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 4px; font-size: .84rem; }
+.gr-wire-list li.bad { color: #b91c1c; font-weight: 700; }
+.gr-wire-list i, .gr-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.gr-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .78rem; color: var(--muted); margin: 8px 0 0; }

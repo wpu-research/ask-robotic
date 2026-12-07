@@ -3,6 +3,8 @@
 // Hesap lib/drone/garaj (DOM'suz); burada yalnız görünüm. 3B sahne: scene3d/garaj.ts, aşama: ml/projeler/stage3d.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CATALOG, CATEGORY_LABEL, PART_CATEGORIES, createBuild, serializeBuild, buildToQuadParams, saveForFlight, type PartCategory, type Selection } from '@/lib/drone/garaj'
+import { GarajTray } from './garaj-tray'
+import { GarajWiring } from './garaj-wiring'
 
 const PRESETS: Array<{ tr: string; en: string; sel: Selection }> = [
   { tr: '5" freestyle 6S', en: '5" freestyle 6S', sel: { frame: 'frame-5in-225', motor: 'motor-2207-1750', esc: 'esc-45a-305', prop: 'prop-5143', battery: 'bat-6s-1300', fc: 'fc-f7-305', rx: 'rx-elrs-24', vtx: 'vtx-analog-800' } },
@@ -99,6 +101,9 @@ export function GarajWorkshop({ lang }: { lang: 'tr' | 'en' }) {
         </div>
 
         <div className="gr-right">
+          <GarajTray sel={sel} onPick={pick} lang={lang} />
+          <details className="gr-pick-wrap">
+            <summary>{t('Listeden seç', 'Pick from lists')}</summary>
           <div className="gr-pick">
             {PART_CATEGORIES.map((c) => (
               <label key={c} className="gr-field">
@@ -110,6 +115,7 @@ export function GarajWorkshop({ lang }: { lang: 'tr' | 'en' }) {
               </label>
             ))}
           </div>
+          </details>
 
           <section className="gr-compat" aria-labelledby="gr-compat-h" data-testid="garaj-compat" data-ok={build.ok}>
             <h2 id="gr-compat-h">{t('Uyumluluk', 'Compatibility')}
@@ -133,6 +139,7 @@ export function GarajWorkshop({ lang }: { lang: 'tr' | 'en' }) {
           </div>
         </div>
       </div>
+      <GarajWiring sel={sel} lang={lang} />
     </div>
   )
 }
