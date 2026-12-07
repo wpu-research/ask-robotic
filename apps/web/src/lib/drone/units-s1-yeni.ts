@@ -70,7 +70,7 @@ export const UNITS_S1_YENI: Unit[] = [
     n: 1, pillars: ['parca', 'yazilim'], sims: [], parts: ['frame', 'lipo'], labHref: '/muhendislik/drone/ucus',
     tr: {
       title: 'Drone türleri, kullanım alanları, güvenlik ve mevzuat',
-      summary: 'Multirotor, sabit kanat ve VTOL farkı; kalkıştan önce güvenlik alışkanlıkları; SHGM İHA0 ve kayıt konusunda genel çerçeve.',
+      summary: 'Multirotor, sabit kanat ve VTOL farkı; kalkıştan önce güvenlik alışkanlıkları; SHGM kuralları ve kayıt konusunda genel çerçeve.',
       goals: ['Multirotor, sabit kanat ve VTOL türlerini görev ihtiyacına göre ayırt etmek', 'Kalkıştan önce uygulanacak bir güvenlik kontrol listesi hazırlamak', 'Olasılık ve şiddetle basit bir risk matrisi kurmak', 'Mevzuat sorusunda güncel kuralı SHGM\'den nasıl doğrulayacağını bilmek'],
       notes: `<p>Drone, pilotsuz hava aracı demektir; ama tek bir tür yoktur. Hangi türün seçileceği görevden çıkar: ne kadar süre havada kalacak, ne taşıyacak, nereden kalkıp nereye inecek.</p>
 <h3>Türler ve kullanım alanları</h3>
@@ -79,7 +79,7 @@ export const UNITS_S1_YENI: Unit[] = [
 <h3>Güvenlik: kalkıştan önce</h3>
 <ul><li><b>Pervane</b>: masada test ederken pervaneleri çıkar; yanlış bir komut motoru tam gazla döndürür. Çatlak pervaneyi değiştir.</li><li><b>LiPo batarya</b>: şişmiş, ezilmiş ya da hasarlı bataryayı kullanma; şarj edilirken başında ol, yanmaz bir yüzeyde şarj et.</li><li><b>Failsafe</b>: kumanda sinyali kesilirse drone ne yapacak? Kalkıştan önce ayarla ve dene.</li><li><b>Alan</b>: açık, insanlardan uzak, drone her zaman görüş hattında. Binaların, ağaçların ve elektrik hatlarının yakını risklidir.</li></ul>
 <h3>Mevzuat: genel çerçeve</h3>
-<p>Türkiye'de sivil insansız hava aracı kuralları SHGM (Sivil Havacılık Genel Müdürlüğü) tarafından belirlenir. SHGM İHA talimatı drone'ları ağırlık ve kullanıma göre sınıflara ayırır; İHA0 en hafif sınıf olarak anılır. Kayıt, izin, pilot şartı ve yaş gibi konular sınıfa ve uçuş türüne göre değişebilir ve zaman içinde güncellenir. <b>Güncel kuralı SHGM'den doğrula.</b> Bu derste kesin bir ağırlık, mesafe, yükseklik ya da yaş sayısı verilmez; böyle bir sayıyı eski bir kaynaktan ezberlemek yanlış karar vermeye yol açar.</p>
+<p>Türkiye'de sivil insansız hava aracı kuralları SHGM (Sivil Havacılık Genel Müdürlüğü) tarafından belirlenir. SHGM İHA talimatı drone'ları sınıflara ayırır; sınıfların adları ve ölçütleri talimat değiştikçe değişebilir. Kayıt, izin, pilot şartı ve yaş gibi konular sınıfa ve uçuş türüne göre değişebilir ve zaman içinde güncellenir. <b>Güncel kuralı SHGM'den doğrula.</b> Bu derste kesin bir ağırlık, mesafe, yükseklik ya da yaş sayısı verilmez; böyle bir sayıyı eski bir kaynaktan ezberlemek yanlış karar vermeye yol açar.</p>
 <details class="dr-deep"><summary>Derinleş</summary><p>Risk iki şeyin çarpımıdır: ne kadar olası ve ne kadar ağır. Küçük olasılıklı ama ağır sonuçlu bir olay (pervane kırılırken yakında insan olması), sık olan ama zararsız bir olaydan (çimde yumuşak iniş) önemli olabilir.</p>
 <div class="eq">risk = olasılık × şiddet, &nbsp; her ikisi 1..5 (varsayılan ölçek)</div>
 <p>Çarpışmanın şiddeti hareket enerjisiyle büyür ve hızla karesel artar. 0,65 kg'lık bir drone için (varsayılan örnek değerler):</p>
@@ -99,7 +99,7 @@ export const UNITS_S1_YENI: Unit[] = [
     },
     en: {
       title: 'Drone types, uses, safety and regulation',
-      summary: 'Multirotor, fixed wing and VTOL compared; safety habits before take-off; the general framework of SHGM IHA0 and registration.',
+      summary: 'Multirotor, fixed wing and VTOL compared; safety habits before take-off; the general framework of SHGM rules and registration.',
       goals: ['Tell multirotor, fixed-wing and VTOL types apart by mission need', 'Prepare a safety checklist to apply before take-off', 'Build a simple risk matrix from likelihood and severity', 'Know how to verify the current rule with SHGM when a regulation question comes up'],
       notes: `<p>A drone is an unmanned aircraft, but there is no single type. The mission picks the type: how long it must stay up, what it carries, where it takes off and where it lands.</p>
 <h3>Types and uses</h3>
@@ -108,7 +108,7 @@ export const UNITS_S1_YENI: Unit[] = [
 <h3>Safety: before take-off</h3>
 <ul><li><b>Propellers</b>: remove them when testing on the bench; a wrong command spins the motor at full throttle. Replace a cracked propeller.</li><li><b>LiPo battery</b>: do not use a swollen, crushed or damaged battery; stay with it while charging and charge on a non-flammable surface.</li><li><b>Failsafe</b>: what will the drone do if the radio signal is lost? Set it and test it before flying.</li><li><b>Site</b>: open, away from people, the drone always in line of sight. The area around buildings, trees and power lines is risky.</li></ul>
 <h3>Regulation: the general framework</h3>
-<p>In Turkey the rules for civil unmanned aircraft are set by SHGM (the Directorate General of Civil Aviation). The SHGM UAV instruction divides drones into classes by weight and use; IHA0 is known as the lightest class. Registration, permits, pilot requirements and age rules can differ by class and type of flight, and they are updated over time. <b>Check the current rule with SHGM.</b> This course gives no exact weight, distance, height or age number; memorising such a number from an old source leads to a wrong decision.</p>
+<p>In Turkey the rules for civil unmanned aircraft are set by SHGM (the Directorate General of Civil Aviation). The SHGM UAV instruction divides drones into classes; the class names and criteria can change when the instruction changes. Registration, permits, pilot requirements and age rules can differ by class and type of flight, and they are updated over time. <b>Check the current rule with SHGM.</b> This course gives no exact weight, distance, height or age number; memorising such a number from an old source leads to a wrong decision.</p>
 <details class="dr-deep"><summary>Go deeper</summary><p>Risk is the product of two things: how likely and how severe. A rare but severe event (a person nearby when a propeller breaks) can matter more than a frequent but harmless one (a soft landing on grass).</p>
 <div class="eq">risk = likelihood × severity, &nbsp; both 1..5 (default scale)</div>
 <p>The severity of an impact grows with kinetic energy, and that grows with the square of speed. For a 0.65 kg drone (default example values):</p>

@@ -4,7 +4,7 @@ export interface RfRate { name: string; hz: number; sensDbm: number }
 
 /** Örnek ExpressLRS 2.4 GHz paket hızları ve yaklaşık alıcı duyarlılıkları (varsayılan, yaklaşık). */
 export const RF_RATES: RfRate[] = [
-  { name: '50 Hz', hz: 50, sensDbm: -117 },
+  { name: '50 Hz', hz: 50, sensDbm: -115 },
   { name: '150 Hz', hz: 150, sensDbm: -112 },
   { name: '250 Hz', hz: 250, sensDbm: -108 },
   { name: '500 Hz', hz: 500, sensDbm: -105 },

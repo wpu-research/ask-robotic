@@ -44,6 +44,7 @@ export default async function DroneDersi() {
           <Link className="btn btn-ghost" href="/muhendislik/drone/seyrusefer" data-testid="drone-seyrusefer">{en ? 'Navigation and links' : 'Seyrüsefer ve haberleşme'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/gorus" data-testid="drone-gorus">{en ? 'Seeing drone' : 'Gören drone'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/teknofest" data-testid="drone-teknofest">{en ? 'TEKNOFEST courses' : 'TEKNOFEST parkurları'}</Link>
+          <Link className="btn btn-ghost" href="/muhendislik/drone/sertifika" data-testid="drone-sertifika">{en ? 'Certificate' : 'Sertifika'}</Link>
         </p>
       </header>
 

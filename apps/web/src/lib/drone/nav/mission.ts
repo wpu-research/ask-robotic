@@ -17,7 +17,7 @@ export interface MissionCfg {
   drainScale: number // test için hızlandırma
   rtlPct: number // bu seviyenin altında RTL
   critPct: number // bu seviyenin altında olduğu yerde iniş
-  linkTimeout: number // s; bağlantı bu kadar kesilirse RTL
+  linkTimeout: number // s; bağlantı bu kadar kesilirse RTL (simülasyon varsayılanı; ArduCopter FS_GCS_TIMEOUT varsayılanı 5 s)
   landTime: number // s
 }
 

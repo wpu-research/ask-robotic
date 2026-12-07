@@ -37,7 +37,7 @@ export interface Unit {
   en: UnitText
 }
 
-/** Müfredattaki toplam ünite sayısı (6 seviye). Yazılmamış üniteler UNITS'te yoktur, sayfaları da yoktur. */
+/** Müfredattaki toplam ünite sayısı (6 seviye). */
 export const DRONE_UNIT_TOTAL = 24
 /** Eski 10 ünitelik numaralamadan 24 ünitelik müfredata (PLAN §2). Eski /unite/N adresleri bu eşlemeyle /ders/M'e kalıcı yönlenir (next.config.ts). */
 export const OLD_UNIT_REDIRECTS: Record<number, number> = { 1: 2, 2: 5, 3: 5, 4: 11, 5: 12, 6: 13, 7: 15, 8: 17, 9: 23, 10: 24 }
@@ -65,13 +65,13 @@ export const PILLAR_TEXT: Record<Pillar, { tr: string; en: string }> = {
 export const DRONE_COURSE = {
   tr: {
     title: 'Drone mühendisliği',
-    lede: 'Bir multirotoru parçalarından, fiziğinden ve yazılımından öğren: gövde, motor, ESC, LiPo ve uçuş kontrolcüsü; itki, PID ve sensör füzyonu; PX4, MAVLink, MAVSDK ve ROS 2. Donanım gerekmez: yedi simülasyon tarayıcıda çalışır, ileri adımlar Gazebo + PX4 SITL\'de. 24 ünite 6 seviyede ilerler; Seviye 1–3 (1–14. üniteler) hazır, 4–6 hazırlanıyor, şimdilik o seviyelerin ilk dersleri var.',
+    lede: 'Bir multirotoru parçalarından, fiziğinden ve yazılımından öğren: gövde, motor, ESC, LiPo ve uçuş kontrolcüsü; itki, PID ve sensör füzyonu; PX4, MAVLink, MAVSDK ve ROS 2. Donanım gerekmez: yedi simülasyon ve araç sayfaları tarayıcıda çalışır, ileri adımlar Gazebo + PX4 SITL\'de. 24 ünite 6 seviyede ilerler: drone\'u tanı, garajda topla, uçuş kontrolü, seyrüsefer ve haberleşme, gören drone, gerçeğe geçiş; bitirmede TEKNOFEST tarzı görevler ve sertifika var.',
     level: 'Büyükler için · lise son sınıf, üniversite ve meslekten öğrenenler',
     prereq: 'Ön koşul: temel Python ya da C++, lise fiziği (kuvvet, enerji). Mühendislik yolunun 1–7. seviyeleri yardımcıdır ama şart değildir.',
   },
   en: {
     title: 'Drone engineering',
-    lede: 'Learn a multirotor through its parts, its physics and its software: frame, motor, ESC, LiPo and flight controller; thrust, PID and sensor fusion; PX4, MAVLink, MAVSDK and ROS 2. No hardware needed: seven simulations run in your browser, advanced steps in Gazebo + PX4 SITL. The 24 units run over 6 levels; levels 1–3 (units 1–14) are ready, levels 4–6 are in preparation and for now only their first lessons are here.',
+    lede: 'Learn a multirotor through its parts, its physics and its software: frame, motor, ESC, LiPo and flight controller; thrust, PID and sensor fusion; PX4, MAVLink, MAVSDK and ROS 2. No hardware needed: seven simulations and the tool pages run in your browser, advanced steps in Gazebo + PX4 SITL. The 24 units run over 6 levels: get to know the drone, build it in the garage, flight control, navigation and communication, a drone that sees, and going real; the finish has TEKNOFEST-style tasks and a certificate.',
     level: 'For adults · final-year high school, university and working learners',
     prereq: 'Prerequisites: basic Python or C++, high-school physics (force, energy). Levels 1–7 of the engineering path help but are not required.',
   },

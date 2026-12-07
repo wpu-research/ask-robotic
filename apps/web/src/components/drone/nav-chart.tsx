@@ -29,8 +29,8 @@ export function NvLine({ series, w = 560, h = 200, xLabel, yLabel, yMin, yMax, t
         <text x={10} y={pad.t + ph / 2} className="nv-axis" textAnchor="middle" transform={`rotate(-90 10 ${pad.t + ph / 2})`}>{yLabel}</text>
         {children}
         {series.map((s) => s.dots
-          ? <g key={s.id} className={`nv-dots nv-s-${s.cls}`}>{s.xs.map((x, i) => <circle key={i} cx={X(x)} cy={Y(s.ys[i])} r={1.6} />)}</g>
-          : <polyline key={s.id} className={`nv-line nv-s-${s.cls}`} fill="none" points={s.xs.map((x, i) => `${X(x).toFixed(1)},${Y(s.ys[i]).toFixed(1)}`).join(' ')} />)}
+          ? <g key={s.id} className={`nv-dots nv-s-${s.cls}`}>{s.xs.map((x, i) => <circle suppressHydrationWarning key={i} cx={X(x)} cy={Y(s.ys[i])} r={1.6} />)}</g>
+          : <polyline suppressHydrationWarning key={s.id} className={`nv-line nv-s-${s.cls}`} fill="none" points={s.xs.map((x, i) => `${X(x).toFixed(1)},${Y(s.ys[i]).toFixed(1)}`).join(' ')} />)}
       </svg>
       <figcaption className="nv-legend">{series.map((s) => <span key={s.id}><i className={`nv-sw nv-s-${s.cls}`} />{s.label}</span>)}</figcaption>
     </figure>
@@ -54,8 +54,8 @@ export function NvXY({ series, w = 560, h = 340, title, unit, bounds }: { series
         <rect x={0} y={0} width={w} height={h} className="nv-bg" />
         <g clipPath={`url(#${clipId})`}>
           {series.map((q) => q.dots
-            ? <g key={q.id} className={`nv-dots nv-s-${q.cls}`}>{q.pts.map((p, i) => <circle key={i} cx={X(p.x)} cy={Y(p.y)} r={2} />)}</g>
-            : <polyline key={q.id} className={`nv-line nv-s-${q.cls}`} fill="none" points={q.pts.map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ')} />)}
+            ? <g key={q.id} className={`nv-dots nv-s-${q.cls}`}>{q.pts.map((p, i) => <circle suppressHydrationWarning key={i} cx={X(p.x)} cy={Y(p.y)} r={2} />)}</g>
+            : <polyline suppressHydrationWarning key={q.id} className={`nv-line nv-s-${q.cls}`} fill="none" points={q.pts.map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ')} />)}
         </g>
         <text x={8} y={h - 8} className="nv-axis">{unit}</text>
       </svg>

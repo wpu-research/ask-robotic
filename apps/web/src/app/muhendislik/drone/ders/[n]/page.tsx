@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { DroneSimBox } from '@/components/drone/drone-sim-box'
+import { UnitQuiz } from '@/components/drone/unit-quiz'
 import { CodeBlock } from '@/components/robotik/code-block'
-import { Quiz } from '@/components/robotik/quiz'
 import { SimBox } from '@/components/robotik/sim-box'
 import { Icon } from '@/components/shell/icons'
 import { getLocale } from '@/i18n/server'
@@ -98,7 +98,7 @@ export default async function Unite({ params }: { params: Promise<{ n: string }>
             <div className="rb-prose" dangerouslySetInnerHTML={{ __html: t.se }} />
           </section>
 
-          <Quiz key={`drone-${u.n}-${lang}`} items={t.quiz} lang={lang} />
+          <UnitQuiz key={`drone-${u.n}-${lang}`} n={u.n} items={t.quiz} lang={lang} />
 
           {steps.length > 0 && (
             <section className="rb-proj-step" aria-labelledby="dr-ps">

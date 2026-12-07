@@ -134,5 +134,5 @@ kontrolcü ve stickler (100 Hz); 41 kapılı parkur, üstten iz, telemetri HUD'u
 | T8 | Seviye 1-3 ünite içerikleri (`units-*.ts` genişletme) | F1-F3 | ajan | bitti (24 ünitelik numaralama, 1-14 + taşınan 15,17,23,24; /unite→/ders yönlendirme), tarayıcıda denenmedi |
 | T9 | Navigasyon/EKF, CRSF/MAVLink, YOLO, lidar, SLAM sahneleri | F4-F5 | ajan | araçlar bitti: /drone/seyrusefer (Kalman, füzyon, görev, CRSF/MAVLink) ve /drone/gorus (kamera+ArUco iniş, lidar+BendyRuler, SLAM, IoU/NMS; YOLO ONNX ileride), tarayıcıda denenmedi |
 | T11 | TEKNOFEST İHA yarışma parkurlarının şartnameden birebir sahnelenmesi | F5-F6 | ajan | bitti (178 test + build), tarayıcıda denenmedi |
-| T10 | Bitirme görevleri, sertifika, SHGM bilgilerinin doğrulanması | F6 | — | bekliyor |
+| T10 | Bitirme görevleri, sertifika, SHGM bilgilerinin doğrulanması | F6 | ajan | bitti: Ü15-24 içerik, bitirme görevleri, /drone/sertifika (localStorage quiz), SHGM sayısız; tarayıcıda denenmedi |
 | T12 | Garaj ve kod sayfalarına drone ana sayfası/sitemap bağlantısı; kapı direklerine çarpışma; garajda sürükle-bırak ve kablo şeması | F1-F2 | — | bitti |

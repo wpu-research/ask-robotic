@@ -12,17 +12,39 @@ import { CAPSTONE } from './project'
 const tags = (html: string) => (html.match(/<\/?[a-z0-9]+/gi) ?? []).join(' ')
 
 describe('drone üniteleri', () => {
-  it('1-14 ve eski içerikten taşınan 15, 17, 23, 24 mevcut; sıralı; her ünitede simülasyon ya da araç sayfası bağlantısı', () => {
-    expect(UNITS.map((u) => u.n)).toEqual([...Array(14)].map((_, i) => i + 1).concat([15, 17, 23, 24]))
+  it('24 ünitenin tamamı mevcut ve sıralı; her ünitede simülasyon ya da araç sayfası bağlantısı', () => {
+    expect(UNITS.map((u) => u.n)).toEqual([...Array(DRONE_UNIT_TOTAL)].map((_, i) => i + 1))
     expect(Math.max(...UNITS.map((u) => u.n))).toBeLessThanOrEqual(DRONE_UNIT_TOTAL)
     for (const u of UNITS) {
       expect(u.sims.length + (u.esofSims?.length ?? 0) + (u.labHref ? 1 : 0), `ünite ${u.n}`).toBeGreaterThan(0)
-      if (u.labHref) expect(u.labHref, `ünite ${u.n}`).toMatch(/^\/muhendislik\/drone\/[a-z]+$/)
+      if (u.labHref) expect(u.labHref, `ünite ${u.n}`).toMatch(/^\/muhendislik\/drone\/[a-z]+(#[a-z0-9]+)?$/)
     }
   })
   it('Seviye 1-3 (1-14) üniteleri araç sayfasına yönlendirir ya da simülasyon taşır; Derinleş kutusu en az 6 üniteye girmiş', () => {
     const lvl = UNITS.filter((u) => u.n <= 14)
     expect(lvl.filter((u) => u.tr.notes.includes('dr-deep') && u.en.notes.includes('dr-deep')).length).toBeGreaterThanOrEqual(9)
+  })
+  it('Seviye 4-6 (15-24): araç sayfası çapaları doğru, Derinleş kutusu ve kod her ünitede', () => {
+    const anchors: Record<number, string> = { 15: '/muhendislik/drone/seyrusefer#kalman', 16: '/muhendislik/drone/seyrusefer#gorev', 17: '/muhendislik/drone/seyrusefer#haberlesme', 19: '/muhendislik/drone/gorus#kamera', 20: '/muhendislik/drone/gorus#nesne', 21: '/muhendislik/drone/gorus#lidar', 22: '/muhendislik/drone/gorus#slam', 23: '/muhendislik/drone/kod', 24: '/muhendislik/drone/teknofest' }
+    for (const [n, href] of Object.entries(anchors)) expect(unitOf(Number(n))?.labHref, `ünite ${n}`).toBe(href)
+    expect(unitOf(18)?.labHref).toBeUndefined() // 18'in araç sayfası yok: ESOF 323 simülasyonu + kod okuma
+    expect(unitOf(18)?.esofSims?.length).toBeGreaterThan(0)
+    for (const u of UNITS.filter((x) => x.n >= 15)) {
+      expect(u.tr.notes.includes('dr-deep') && u.en.notes.includes('dr-deep'), `ünite ${u.n}`).toBe(true)
+      expect(u.tr.code.length, `ünite ${u.n}`).toBeGreaterThanOrEqual(1)
+      // lab ve hata listesi düz metin olarak gösterilir: HTML etiketi içermemeli
+      for (const l of ['tr', 'en'] as const) expect(u[l].lab + u[l].pitfalls.join(' '), `ünite ${u.n} ${l}`).not.toMatch(/<\/?[a-z]/i)
+    }
+  })
+  it('mevzuat (Ü1 ve Ü24) kesin sayı vermez; "SHGM\'den doğrula" notu var', () => {
+    for (const n of [1, 24]) {
+      const u = unitOf(n)!
+      expect(u.tr.notes, `ünite ${n}`).toMatch(/SHGM/)
+      expect(u.tr.notes, `ünite ${n}`).toMatch(/doğrula/)
+      expect(u.en.notes, `ünite ${n}`).toMatch(/SHGM/)
+      expect(u.en.notes, `ünite ${n}`).toMatch(/(Verify|Check|verify|check)/)
+      for (const bad of [/\bM[0-3]\b/, /\bP[0-2]\b/, /İHA[0-3]\b/, /\b(2026|2027)\b/, /\b3\.000\b/, /\b500 g\b/]) expect(u.tr.notes + u.en.notes, `ünite ${n} ${bad}`).not.toMatch(bad)
+    }
   })
   it('eski 1-10 numaraları yeni numaralara eşlenir ve hedefler mevcut', () => {
     for (const [old, now] of Object.entries(OLD_UNIT_REDIRECTS)) expect(unitOf(now), `eski ${old}`).toBeTruthy()

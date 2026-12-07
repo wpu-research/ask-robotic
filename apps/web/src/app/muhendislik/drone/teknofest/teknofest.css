@@ -31,3 +31,7 @@
 .tk-fail pre { border-left: 4px solid #f59e0b; }
 .tk-err { border-left: 4px solid #ef4444; }
 @media (max-width: 720px) { .tk-pyrow { grid-template-columns: 1fr; } .tk-result ul { columns: 1; } }
+
+/* dar ekranda yarışma seçici satırı ızgarayı genişletmesin */
+.tk-hub { grid-template-columns: minmax(0, 1fr); }
+.tk-picker { flex-wrap: wrap; }
