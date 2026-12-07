@@ -6,6 +6,56 @@ import { localizeError, sendJson } from './api'
 
 export interface PickModule { id: number; title: string; weeks: { id: number; position: number; title: string; lessons: { id: number; position: number; title: string }[] }[] }
 type Kind = 'lesson' | 'week' | 'module'
+export interface PickUnitTier { id: string; label: string; courses: { slug: string; title: string; units: { n: number; title: string }[] }[] }
+
+/** Kod içi ders ünitesi ödevi (mühendislik dersleri + makine öğrenmesi): kademe → ders → ünite. */
+export function UnitAssignForm({ classId, tiers }: { classId: string; tiers: PickUnitTier[] }) {
+  const t = useT()
+  const router = useRouter()
+  const courses = useMemo(() => tiers.flatMap((x) => x.courses), [tiers])
+  const [slug, setSlug] = useState(courses[0]?.slug ?? '')
+  const course = courses.find((c) => c.slug === slug)
+  const [unitNo, setUnitNo] = useState(0)
+  const unit = course?.units.find((u) => u.n === unitNo) ?? course?.units[0]
+  const [error, setError] = useState('')
+  const [ok, setOk] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const due = String(new FormData(e.currentTarget).get('due') ?? '')
+    if (!course || !unit) return
+    setBusy(true); setError(''); setOk('')
+    const r = await sendJson(`/api/ogretmen/sinif/${classId}/odevler`, { courseSlug: course.slug, unitNo: unit.n, dueAt: due ? new Date(due).toISOString() : null })
+    setBusy(false)
+    if (!r.ok) { setError(localizeError(t, r.error)); return }
+    setOk(t('teacher.assign.assigned'))
+    router.refresh()
+  }
+  if (!courses.length) return null
+  return (
+    <form className="og-form" onSubmit={onSubmit} style={{ maxWidth: 720 }} data-testid="unit-assign-form">
+      <p className="muted" style={{ margin: 0 }}>{t('teacher.assign.unitLead')}</p>
+      <label className="field">{t('teacher.assign.course')}
+        <select value={slug} onChange={(e) => { setSlug(e.target.value); setUnitNo(0) }}>
+          {tiers.map((g) => (
+            <optgroup key={g.id} label={g.label}>
+              {g.courses.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <label className="field">{t('teacher.assign.unitPick')}
+        <select value={unit?.n ?? 0} onChange={(e) => setUnitNo(Number(e.target.value))}>
+          {course?.units.map((u) => <option key={u.n} value={u.n}>{t('teacher.assign.unitOption', { n: u.n, title: u.title })}</option>)}
+        </select>
+      </label>
+      <label className="field">{t('teacher.assign.dueLabel')}<input type="datetime-local" name="due" /></label>
+      {error && <p role="alert" className="og-err">{error}</p>}
+      {ok && <p role="status" className="og-ok">{ok}</p>}
+      <button className="v2-btn accent" disabled={busy}>{t('teacher.assign.submit')}</button>
+    </form>
+  )
+}
 
 /** Ödev atama: modül → hafta → ders; hedef tam olarak biri. */
 export function AssignForm({ classId, catalog }: { classId: string; catalog: PickModule[] }) {

@@ -4,6 +4,9 @@ import { headers } from 'next/headers'
 import { getDb } from '@/lib/db'
 import { getCatalog } from '@/lib/catalog'
 import { classStudents, listAssignments } from '@/lib/classroom'
+import { pickCatalog } from '@/lib/course-targets'
+import { loadOutcomeHeatmap } from '@/lib/class-outcomes'
+import { cellColor, cellOpacity } from '@/lib/outcome-insights'
 import { lastActivity, loadProgressMatrix, loadSkillHeatmap, loadStuck, loadTutorMessages } from '@/lib/class-insights'
 import { skillById } from '@/lib/skills'
 import { classBoard } from '@/lib/beceri-server'
@@ -12,7 +15,7 @@ import { ROBOT_PROFILES } from '@/lib/mikro/robot'
 import { qrSvg, originFromHeaders } from '@/lib/qr-svg'
 import { requireClassPage } from '@/lib/teacher-page'
 import { BulkAddForm, RosterTable } from '@/components/teacher/cards'
-import { AssignForm, DeleteAssignmentButton, PlanForm } from '@/components/teacher/assign-form'
+import { AssignForm, DeleteAssignmentButton, PlanForm, UnitAssignForm } from '@/components/teacher/assign-form'
 import { AutoRefresh } from '@/components/teacher/auto-refresh'
 import { intlTag, type TFunction } from '@/i18n'
 import { getLocale, getT } from '@/i18n/server'
@@ -23,17 +26,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const dynamic = 'force-dynamic'
 
-const TABS = [{ id: 'ogrenciler' }, { id: 'odevler' }, { id: 'ilerleme' }, { id: 'beceriler' }, { id: 'beceri' }, { id: 'sohbetler' }] as const
+const TABS = [{ id: 'ogrenciler' }, { id: 'odevler' }, { id: 'ilerleme' }, { id: 'beceriler' }, { id: 'kazanimlar' }, { id: 'beceri' }, { id: 'sohbetler' }] as const
 type Tab = (typeof TABS)[number]['id']
 
 /** Sayfa dili: çevirici + tarih biçimi (istek başına). */
 async function i18n() {
   const t = await getT()
-  const tag = intlTag(await getLocale())
+  const locale = await getLocale()
+  const tag = intlTag(locale)
   const when = (d: Date | null) => (d ? d.toLocaleString(tag, { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) : '—')
-  return { t, when }
+  return { t, when, lang: locale === 'en' ? ('en' as const) : ('tr' as const) }
 }
-type I18n = { t: TFunction; when: (d: Date | null) => string }
+type I18n = { t: TFunction; when: (d: Date | null) => string; lang: 'tr' | 'en' }
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -60,6 +64,7 @@ export default async function Sinif({ params, searchParams }: Props) {
       {tab === 'odevler' && <Assignments classId={id} tx={tx} />}
       {tab === 'ilerleme' && <ProgressTab classId={id} tx={tx} />}
       {tab === 'beceriler' && <SkillsTab classId={id} tx={tx} />}
+      {tab === 'kazanimlar' && <OutcomesTab classId={id} tx={tx} />}
       {tab === 'beceri' && <VirtualSkillsTab classId={id} joinCode={cls.joinCode} tx={tx} />}
       {tab === 'sohbetler' && <ChatsTab classId={id} studentId={typeof sp.ogrenci === 'string' ? sp.ogrenci : undefined} tx={tx} />}
     </div>
@@ -100,7 +105,7 @@ async function Students({ classId, className, joinCode, tx: { t } }: { classId: 
   )
 }
 
-async function Assignments({ classId, tx: { t, when } }: { classId: string; tx: I18n }) {
+async function Assignments({ classId, tx: { t, when, lang } }: { classId: string; tx: I18n }) {
   const db = getDb()
   const [list, catalog] = await Promise.all([listAssignments(db, classId), getCatalog(db)])
   const pick = catalog.map((m) => ({ id: m.id, title: m.title, weeks: m.weeks.map((w) => ({ id: w.id, position: w.position, title: w.title, lessons: w.lessons.map((l) => ({ id: l.id, position: l.position, title: l.title })) })) }))
@@ -113,8 +118,8 @@ async function Assignments({ classId, tx: { t, when } }: { classId: string; tx: 
             {list.map((a) => (
               <li key={a.id}>
                 <span>
-                  <span className="chip" style={{ marginRight: 8 }}>{t(a.target === 'lesson' ? 'teacher.assign.lesson' : a.target === 'week' ? 'teacher.assign.week' : 'teacher.assign.module')}</span>
-                  <b>{a.label}</b> <span className="muted">· {t('teacher.assign.lessons', { n: a.lessonIds.length })}</span>
+                  <span className="chip" style={{ marginRight: 8 }}>{t(a.target === 'lesson' ? 'teacher.assign.lesson' : a.target === 'week' ? 'teacher.assign.week' : a.target === 'unit' ? 'teacher.assign.unit' : 'teacher.assign.module')}</span>
+                  <b>{a.label}</b> {a.target !== 'unit' && <span className="muted">· {t('teacher.assign.lessons', { n: a.lessonIds.length })}</span>}
                 </span>
                 <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <span className="muted">{a.dueAt ? t('teacher.assign.due', { date: when(a.dueAt) }) : t('teacher.assign.noDue')}</span>
@@ -129,6 +134,10 @@ async function Assignments({ classId, tx: { t, when } }: { classId: string; tx: 
       <section className="panel">
         <h2 className="panel-title">{t('teacher.assign.newTitle')}</h2>
         <AssignForm classId={classId} catalog={pick} />
+      </section>
+      <section className="panel">
+        <h2 className="panel-title">{t('teacher.assign.unit')}</h2>
+        <UnitAssignForm classId={classId} tiers={pickCatalog(lang)} />
       </section>
       <section className="panel">
         <h2 className="panel-title">{t('teacher.plan.title')}</h2>
@@ -177,6 +186,8 @@ async function ProgressTab({ classId, tx: { t, when } }: { classId: string; tx: 
                     <td>{s.name} <Link className="og-link-btn" href={`/ogretmen/sinif/${classId}/karne/${s.id}`}>{t('teacher.report.open')}</Link></td>
                     {m.assignments.map((a) => {
                       const c = m.cells[s.id][a.id]
+                      const u = m.units[s.id]?.[a.id]
+                      if (u) return <td key={a.id}><span className={`og-cell${u.passed ? ' full' : u.done ? ' part' : ''}`} title={t('teacher.assign.unitTitle', { done: u.done, total: u.total, correct: u.correct })}>{u.done}/{u.total}</span></td>
                       return <td key={a.id}><span className={`og-cell${c.total && c.done === c.total ? ' full' : c.done ? ' part' : ''}`}>{c.done}/{c.total}</span></td>
                     })}
                     <td className="muted">{when(m.lastActivity[s.id])}</td>
@@ -186,6 +197,7 @@ async function ProgressTab({ classId, tx: { t, when } }: { classId: string; tx: 
             </table>
           </div>
         )}
+        {m.assignments.some((a) => a.unit) && <p className="muted og-matrix-note">{t('teacher.assign.unitHint')}</p>}
         {!m.assignments.length && m.students.length > 0 && <p className="muted">{t('teacher.progress.afterAssign')}</p>}
       </section>
     </>
@@ -223,6 +235,52 @@ async function SkillsTab({ classId, tx: { t } }: { classId: string; tx: I18n }) 
                   const v = map.byUser[st.id]?.[s]
                   return <td key={s}>{v
                     ? <span className="og-heat" style={{ background: heat(v.score), opacity: 0.55 + 0.45 * v.confidence }} title={t('teacher.skills.cellTitle', { level: t(`teacher.skills.levels.${v.level}`), attempts: v.attempts })}>{Math.round(v.score * 100)}</span>
+                    : <span className="og-heat none">–</span>}</td>
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+async function OutcomesTab({ classId, tx: { t, lang } }: { classId: string; tx: I18n }) {
+  const { students, map } = await loadOutcomeHeatmap(getDb(), classId, lang)
+  if (!map.columns.length) return <section className="panel"><h2 className="panel-title">{t('teacher.outcomes.title')}</h2><p className="muted">{t('teacher.outcomes.noData')}</p><p className="muted og-matrix-note">{t('teacher.outcomes.note')}</p></section>
+  const level = (l: 'baslangic' | 'gelisiyor' | 'ustalasti') => t(`teacher.outcomes.levels.${l}`)
+  return (
+    <section className="panel" data-testid="outcome-heatmap">
+      <div className="og-head">
+        <h2 className="panel-title" style={{ margin: 0 }}>{t('teacher.outcomes.title')}</h2>
+        <span style={{ display: 'flex', gap: 8 }}>
+          <a className="btn btn-ghost btn-sm" href={`/api/ogretmen/sinif/${classId}/kazanim-csv`}>{t('teacher.outcomes.csvSummary')}</a>
+          <a className="btn btn-ghost btn-sm" href={`/api/ogretmen/sinif/${classId}/kazanim-csv?tur=ogrenci`}>{t('teacher.outcomes.csvDetail')}</a>
+        </span>
+      </div>
+      <p className="muted og-matrix-note">{t('teacher.outcomes.note')}</p>
+      <div className="og-legend" style={{ marginBottom: 12 }}>
+        {(['baslangic', 'gelisiyor', 'ustalasti'] as const).map((l) => <span key={l}><i style={{ background: cellColor({ level: l }) }} />{level(l)}</span>)}
+        <span><i style={{ background: 'var(--surface-2)' }} />{t('teacher.outcomes.none')}</span>
+      </div>
+      <div className="og-table-wrap">
+        <table className="og-table">
+          <thead><tr><th>{t('teacher.progress.student')}</th>{map.columns.map((c) => <th key={c.id} className="rot" title={c.id}>{c.title}</th>)}</tr></thead>
+          <tbody>
+            <tr>
+              <th>{t('teacher.outcomes.classAvg')}</th>
+              {map.columns.map((c) => <td key={c.id}><span className="og-heat" style={{ background: `hsl(${Math.round(c.meanAvg * 120)} 70% 72%)` }} title={t('teacher.outcomes.avgTitle', { students: c.students, mastered: c.mastered, developing: c.developing, starting: c.starting })}>{Math.round(c.meanAvg * 100)}</span></td>)}
+            </tr>
+            {students.map((st) => (
+              <tr key={st.id}>
+                <td>{st.name}</td>
+                {map.columns.map((c) => {
+                  const v = map.byUser[st.id]?.[c.id]
+                  return <td key={c.id}>{v
+                    ? <Link className="og-heat" href={`/ogretmen/sinif/${classId}/karne/${st.id}#kazanim-${c.id}`} aria-label={`${st.name}: ${c.title} — ${t('teacher.outcomes.detail')}`}
+                        style={{ background: cellColor(v), opacity: cellOpacity(v.uncertainty) }}
+                        title={t('teacher.outcomes.cellTitle', { level: level(v.level), mean: Math.round(v.mean * 100), unc: Math.round(v.uncertainty * 100), attempts: v.attempts })}>{Math.round(v.mean * 100)}</Link>
                     : <span className="og-heat none">–</span>}</td>
                 })}
               </tr>

@@ -7,7 +7,9 @@ import { getCatalog } from '@/lib/catalog'
 import { classStudents } from '@/lib/classroom'
 import { getCompletedLessonIds } from '@/lib/content'
 import { skillHeatmap } from '@/lib/class-insights'
+import { loadStudentLearning } from '@/lib/class-outcomes'
 import { buildReportCard, loadXpStats } from '@/lib/karne'
+import { cellColor, cellOpacity } from '@/lib/outcome-insights'
 import { skillById } from '@/lib/skills'
 import { isUuid } from '@/lib/class-access'
 import { requireClassPage } from '@/lib/teacher-page'
@@ -27,17 +29,19 @@ export default async function Karne({ params }: Props) {
   const { id, ogrenci } = await params
   const { cls } = await requireClassPage(id, `/ogretmen/sinif/${id}/karne/${ogrenci}`)
   if (!isUuid(ogrenci)) notFound()
+  const lang = (await getLocale()) === 'en' ? 'en' : 'tr'
   const db = getDb()
   const student = (await classStudents(db, id)).find((s) => s.id === ogrenci)
   if (!student) notFound()
 
   const catalog = await getCatalog(db)
   const lessonIds = catalog.flatMap((m) => m.weeks.flatMap((w) => w.lessons.map((l) => l.id)))
-  const [done, answers, xp] = await Promise.all([
+  const [done, answers, xp, learning] = await Promise.all([
     getCompletedLessonIds(db, student.id, lessonIds),
     db.select({ lessonId: events.lessonId, ts: events.ts, payload: events.payload }).from(events)
       .where(and(eq(events.userId, student.id), eq(events.type, 'quiz_answer'))),
     loadXpStats(db, student.id),
+    loadStudentLearning(db, student.id, lang),
   ])
   const mastery = Object.values(skillHeatmap(answers.map((a) => ({ ...a, userId: student.id }))).byUser[student.id] ?? {})
   const card = buildReportCard(catalog, done, mastery, xp)
@@ -114,6 +118,44 @@ export default async function Karne({ params }: Props) {
               {card.values.map((v) => <li key={v.deger}><b>{v.label}</b>: {v.outcomes.join(' ')}</li>)}
             </ul>
           ) : <p className="muted">{t('teacher.report.valuesNone')}</p>}
+        </section>
+        <section data-testid="karne-kazanim">
+          <h2 className="panel-title">{t('teacher.report.outcomesTitle')}</h2>
+          {learning.outcomes.length ? (
+            <table className="og-table">
+              <thead><tr><th>{t('teacher.report.outcomesTitle')}</th><th>{t('teacher.report.outcomeLevel')}</th><th>{t('teacher.report.outcomeMastery')}</th><th>{t('teacher.report.outcomeAttempts')}</th></tr></thead>
+              <tbody>
+                {learning.outcomes.map((o) => (
+                  <tr key={o.id} id={`kazanim-${o.id}`}>
+                    <td>{o.href ? <Link href={o.href}>{o.title}</Link> : o.title} <span className="muted">{o.id}</span></td>
+                    <td><span className="og-heat" style={{ background: cellColor(o), opacity: cellOpacity(o.uncertainty) }}>{t(`teacher.outcomes.levels.${o.level}`)}</span></td>
+                    <td>%{Math.round(o.mean * 100)} <span className="muted">(±%{Math.round(o.uncertainty * 100)})</span></td>
+                    <td>{o.attempts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="muted">{t('teacher.report.outcomesNone')}</p>}
+          <p className="muted og-matrix-note">{t('teacher.report.outcomesNote')}</p>
+        </section>
+
+        <section data-testid="karne-denemeler">
+          <h2 className="panel-title">{t('teacher.report.attemptsTitle')}</h2>
+          {learning.attempts.length ? (
+            <table className="og-table">
+              <thead><tr><th>{t('teacher.report.attemptItem')}</th><th>{t('teacher.report.attemptResult')}</th><th>{t('teacher.report.attemptConfidence')}</th><th>{t('teacher.report.attemptWhen')}</th></tr></thead>
+              <tbody>
+                {learning.attempts.map((a, i) => (
+                  <tr key={`${a.itemId}-${i}`}>
+                    <td>{a.itemId}</td>
+                    <td>{a.correct ? t('teacher.report.attemptRight') : t('teacher.report.attemptWrong')}</td>
+                    <td>{a.confidence ?? '—'}</td>
+                    <td className="muted">{a.at.toLocaleString(intlTag(lang), { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="muted">{t('teacher.report.attemptsNone')}</p>}
         </section>
         <p className="muted og-matrix-note">{t('teacher.report.method')}</p>
       </article>

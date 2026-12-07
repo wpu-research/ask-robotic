@@ -8,7 +8,7 @@ type Ctx = { params: Promise<{ id: string }> }
 
 const num = (v: unknown) => (v == null || v === '' ? null : Number(v))
 
-// Ödev: { lessonId | weekId | moduleId (tam olarak biri), dueAt? }
+// Ödev: { lessonId | weekId | moduleId | courseSlug+unitNo (tam olarak biri), dueAt? }
 export async function POST(req: Request, { params }: Ctx) {
   const { id } = await params
   const db = getDb()
@@ -19,6 +19,7 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!body) return bad('JSON bekleniyor', 415)
   const r = await createAssignment(db, id, userId!, {
     lessonId: num(body.lessonId), weekId: num(body.weekId), moduleId: num(body.moduleId),
+    courseSlug: typeof body.courseSlug === 'string' && body.courseSlug ? body.courseSlug : null, unitNo: num(body.unitNo),
     dueAt: typeof body.dueAt === 'string' && body.dueAt ? body.dueAt : null,
   })
   return r.ok ? Response.json(r) : bad(r.error)

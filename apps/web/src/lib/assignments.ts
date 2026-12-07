@@ -1,15 +1,23 @@
-// Ödev hedefi: ders, hafta ya da modülden TAM OLARAK biri. DB'de de CHECK (assignments_tek_hedef) var;
-// burada kullanıcıya anlamlı hata vermek için önceden doğrulanır.
-export type AssignmentTarget = { lessonId: number } | { weekId: number } | { moduleId: number }
+// Ödev hedefi: ders, hafta, modül ya da kod içi ders ünitesinden (courseSlug + unitNo) TAM OLARAK biri.
+// DB'de de CHECK (assignments_tek_hedef, assignments_unite_cifti) var; burada kullanıcıya anlamlı hata vermek için önceden doğrulanır.
+export type AssignmentTarget = { lessonId: number } | { weekId: number } | { moduleId: number } | { courseSlug: string; unitNo: number }
 
 export interface AssignmentTargetInput {
   lessonId?: number | null
   weekId?: number | null
   moduleId?: number | null
+  courseSlug?: string | null
+  unitNo?: number | null
 }
 
 export function assignmentTarget(input: AssignmentTargetInput): AssignmentTarget | null {
+  const hasUnit = input.courseSlug != null || input.unitNo != null
   const set = (['lessonId', 'weekId', 'moduleId'] as const).filter((k) => input[k] != null)
+  if (hasUnit) {
+    if (set.length || typeof input.courseSlug !== 'string' || !/^[a-z0-9-]{1,40}$/.test(input.courseSlug)) return null
+    if (!Number.isInteger(input.unitNo) || (input.unitNo as number) <= 0) return null
+    return { courseSlug: input.courseSlug, unitNo: input.unitNo as number }
+  }
   if (set.length !== 1) return null
   const k = set[0]
   const v = input[k]!
@@ -35,4 +43,6 @@ export const assignmentColumns = (t: AssignmentTarget) => ({
   lessonId: 'lessonId' in t ? t.lessonId : null,
   weekId: 'weekId' in t ? t.weekId : null,
   moduleId: 'moduleId' in t ? t.moduleId : null,
+  courseSlug: 'courseSlug' in t ? t.courseSlug : null,
+  unitNo: 'courseSlug' in t ? t.unitNo : null,
 })

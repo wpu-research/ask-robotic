@@ -170,7 +170,7 @@ describe('yardımcılar', () => {
     expect(assignmentTarget({})).toBeNull()
     expect(assignmentTarget({ lessonId: 5, weekId: 2 })).toBeNull()
     expect(assignmentTarget({ moduleId: 0 })).toBeNull()
-    expect(assignmentColumns({ weekId: 2 })).toEqual({ lessonId: null, weekId: 2, moduleId: null })
+    expect(assignmentColumns({ weekId: 2 })).toEqual({ lessonId: null, weekId: 2, moduleId: null, courseSlug: null, unitNo: null })
   })
 })
 

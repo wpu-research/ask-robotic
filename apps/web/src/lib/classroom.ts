@@ -221,7 +221,9 @@ export async function joinClassByCode(db: Db, userId: string, rawCode: string): 
 
 export interface AssignmentView {
   id: string; dueAt: Date | null; createdAt: Date
-  target: 'lesson' | 'week' | 'module'; targetId: number; label: string; lessonIds: number[]
+  target: 'lesson' | 'week' | 'module' | 'unit'; targetId: number; label: string; lessonIds: number[]
+  /** Yalnız 'unit' ödevlerinde: kod içi ders ünitesi (lib/course-targets.ts). targetId = unitNo. */
+  unit?: { courseSlug: string; unitNo: number }
 }
 
 export type CreateAssignmentResult = { ok: true; id: string } | { ok: false; error: string }
@@ -230,8 +232,10 @@ export async function createAssignment(
   db: Db, classId: string, createdBy: string, input: AssignmentTargetInput & { dueAt?: string | Date | null },
 ): Promise<CreateAssignmentResult> {
   const target = assignmentTarget(input)
-  if (!target) return { ok: false, error: 'Bir ders, hafta ya da modülden tam olarak birini seç' }
-  const exists = 'lessonId' in target
+  if (!target) return { ok: false, error: 'Bir ders, hafta, modül ya da ders ünitesinden tam olarak birini seç' }
+  const exists = 'courseSlug' in target
+    ? ((await import('./course-targets')).unitTarget(target.courseSlug, target.unitNo) ? [{ id: target.unitNo }] : [])
+    : 'lessonId' in target
     ? await db.select({ id: lessons.id }).from(lessons).where(eq(lessons.id, target.lessonId)).limit(1)
     : 'weekId' in target
       ? await db.select({ id: weeks.id }).from(weeks).where(eq(weeks.id, target.weekId)).limit(1)
@@ -289,7 +293,14 @@ export async function listAssignments(db: Db, classId: string): Promise<Assignme
   if (moduleIds.length) {
     for (const m of await db.select({ id: modules.id, title: modules.title }).from(modules).where(inArray(modules.id, moduleIds))) modTitle.set(m.id, m.title)
   }
+  const ct = rows.some((r) => r.courseSlug) ? await import('./course-targets') : null
   return rows.map((r) => {
+    if (r.courseSlug && r.unitNo && ct) {
+      const c = ct.courseTarget(r.courseSlug)
+      const u = ct.unitTarget(r.courseSlug, r.unitNo)
+      const v = view(r, 'unit', r.unitNo, c && u ? `${c.title.tr} › ${r.unitNo}. ünite: ${u.title.tr}` : `${r.courseSlug} › ${r.unitNo}. ünite`, [])
+      return { ...v, unit: { courseSlug: r.courseSlug, unitNo: r.unitNo } }
+    }
     if (r.lessonId) {
       const l = lessonRows.find((x) => x.id === r.lessonId)
       return view(r, 'lesson', r.lessonId, l ? `${l.moduleTitle} › ${l.weekPos}. hafta › ${l.title}` : 'Ders', [r.lessonId])

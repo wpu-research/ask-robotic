@@ -186,20 +186,24 @@ export const classMembers = pgTable('class_members', {
   joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex('class_members_pk').on(t.classId, t.userId), index('class_members_user').on(t.userId)])
 
-// Ödev: hedef tam olarak biri (ders, hafta ya da modül). DB'de CHECK, uygulamada lib/assignments.ts doğrular.
+// Ödev: hedef tam olarak biri (ders, hafta, modül ya da kod içi ders ünitesi). DB'de CHECK, uygulamada lib/assignments.ts doğrular.
 export const assignments = pgTable('assignments', {
   id: uuid('id').primaryKey().defaultRandom(),
   classId: uuid('class_id').notNull().references(() => classes.id, { onDelete: 'cascade' }),
   lessonId: integer('lesson_id').references(() => lessons.id, { onDelete: 'cascade' }),
   moduleId: integer('module_id').references(() => modules.id, { onDelete: 'cascade' }),
   weekId: integer('week_id').references(() => weeks.id, { onDelete: 'cascade' }),
+  // Kod içi ders ünitesi hedefi (mühendislik dersleri, ML): lib/course-targets.ts; ikisi birlikte dolu ya da boş
+  courseSlug: text('course_slug'),
+  unitNo: integer('unit_no'),
   dueAt: timestamp('due_at', { withTimezone: true }),
   // Öğretmen hesabı silinse de ödev sınıfta kalır
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   index('assignments_class_due').on(t.classId, t.dueAt),
-  check('assignments_tek_hedef', sql`num_nonnulls(${t.lessonId}, ${t.moduleId}, ${t.weekId}) = 1`),
+  check('assignments_tek_hedef', sql`num_nonnulls(${t.lessonId}, ${t.moduleId}, ${t.weekId}, ${t.courseSlug}) = 1`),
+  check('assignments_unite_cifti', sql`(${t.courseSlug} IS NULL) = (${t.unitNo} IS NULL)`),
 ])
 
 // ---------------------------------------------------------------------------

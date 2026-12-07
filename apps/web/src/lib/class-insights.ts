@@ -1,11 +1,13 @@
 // Öğretmen paneli görünümleri: ilerleme matrisi, "Kim takıldı?", beceri ısı haritası, AI sohbet kayıtları.
 // Saf hesaplar (stuckStudents, skillHeatmap) ayrı; yükleyiciler DB'den toplar. Yetki: class-access.ts.
-import { and, events, eq, inArray, lessons, progress, sql, tutorMessages, users, xpEvents, type Db } from '@ask/db'
+import { and, events, eq, inArray, learningEvents, lessons, progress, sql, tutorMessages, users, xpEvents, type Db } from '@ask/db'
 import { classStudents, listAssignments, type AssignmentView, type ClassStudent } from './classroom'
 import { answerRecords } from './quiz'
 import { computeMastery, type SkillMastery } from './skills'
 import type { AppEvent } from './events-core'
 import { tsz } from './sql-time'
+import { unitCells, type UnitCell, type UnitAnswerRow } from './outcome-insights'
+import { unitItemPrefix, unitTarget } from './course-targets'
 
 // ---- İlerleme matrisi ----
 
@@ -15,6 +17,17 @@ export interface ProgressMatrix {
   /** cells[studentId][assignmentId] = tamamlanan / toplam ders */
   cells: Record<string, Record<string, { done: number; total: number }>>
   lastActivity: Record<string, Date | null>
+  /** Kod içi ders ünitesi ödevleri (assignment.unit): units[studentId][assignmentId]; ilerleme öğrenme çekirdeği olaylarından (learning_events) */
+  units: Record<string, Record<string, UnitCell>>
+}
+
+/** Ünite ödevlerinin madde kimliği öneklerine uyan cevaplar (öğrenme çekirdeği olay günlüğü). */
+export async function loadUnitAnswers(db: Db, studentIds: string[], asg: AssignmentView[]): Promise<UnitAnswerRow[]> {
+  const prefixes = asg.flatMap((a) => (a.unit ? [unitItemPrefix(a.unit.courseSlug, a.unit.unitNo)] : []))
+  if (!studentIds.length || !prefixes.length) return []
+  const rows = await db.select({ userId: learningEvents.userId, itemId: learningEvents.itemId, correct: learningEvents.correct, at: learningEvents.at }).from(learningEvents)
+    .where(and(inArray(learningEvents.userId, studentIds), sql`(${sql.join(prefixes.map((p) => sql`${learningEvents.itemId} like ${p + '%'}`), sql` or `)})`))
+  return rows
 }
 
 export async function loadProgressMatrix(db: Db, classId: string): Promise<ProgressMatrix> {
@@ -31,7 +44,13 @@ export async function loadProgressMatrix(db: Db, classId: string): Promise<Progr
     cells[s.id] = {}
     for (const a of asg) cells[s.id][a.id] = { done: a.lessonIds.filter((l) => doneSet.has(`${s.id}:${l}`)).length, total: a.lessonIds.length }
   }
-  return { students, assignments: asg, cells, lastActivity: await lastActivity(db, sids) }
+  const refs = asg.flatMap((a) => (a.unit ? [{ id: a.id, courseSlug: a.unit.courseSlug, unitNo: a.unit.unitNo, quizItems: unitTarget(a.unit.courseSlug, a.unit.unitNo)?.quizItems ?? 0 }] : []))
+  const units = unitCells(sids, refs, await loadUnitAnswers(db, sids, asg).catch((e) => { console.warn('[class-insights] ünite cevapları okunamadı:', (e as Error).message); return [] }))
+  for (const s of students) for (const a of asg) if (a.unit) {
+    const c = units[s.id][a.id]
+    cells[s.id][a.id] = { done: c.passed ? c.total : Math.min(c.done, Math.max(c.total - 1, 0)), total: c.total }
+  }
+  return { students, assignments: asg, cells, lastActivity: await lastActivity(db, sids), units }
 }
 
 /** Kullanıcı başına son etkinlik: ilerleme, olay ya da XP kaydının en yenisi. */

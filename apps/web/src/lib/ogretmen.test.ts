@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import {
-  assignments, classMembers, eq, events, lessons, licenses, organizationMembers, organizations, progress, seedContent,
+  assignments, classMembers, eq, events, learningEvents, learningMastery, lessons, licenses, organizationMembers, organizations, progress, seedContent,
   tutorMessages, users, weeks, xpEvents, type Db, type ModuleContent,
 } from '@ask/db'
 import { createTestDb } from './test-db'
@@ -194,6 +194,46 @@ describe('ödevler', () => {
     const wk = list.find((a) => a.target === 'week')!
     expect(m.cells[s.id][wk.id]).toEqual({ done: 1, total: 2 })
     expect(m.lastActivity[s.id]?.getTime()).toBe(now.getTime())
+  })
+})
+
+describe('ders ünitesi ödevi (kod içi ders)', () => {
+  it('doğrulanır, listelenir, DB kısıtı; ilerleme learning_events\'ten; kazanım ısı haritası', async () => {
+    const { t, cls } = await school('Üniteli')
+    expect(await createAssignment(db, cls.id, t.id, { courseSlug: 'drone', unitNo: 99 })).toMatchObject({ ok: false })
+    expect(await createAssignment(db, cls.id, t.id, { courseSlug: 'yok', unitNo: 1 })).toMatchObject({ ok: false })
+    expect(await createAssignment(db, cls.id, t.id, { courseSlug: 'drone', unitNo: 1, lessonId: lessonIds[0] })).toMatchObject({ ok: false })
+    const r = await createAssignment(db, cls.id, t.id, { courseSlug: 'drone', unitNo: 5 })
+    expect(r.ok).toBe(true)
+    // DB kısıtı: ünite çifti ve tek hedef
+    await expect(db.insert(assignments).values({ classId: cls.id, courseSlug: 'drone' })).rejects.toThrow()
+    await expect(db.insert(assignments).values({ classId: cls.id, lessonId: lessonIds[0], courseSlug: 'drone', unitNo: 1 })).rejects.toThrow()
+    const [a] = await listAssignments(db, cls.id)
+    expect(a).toMatchObject({ target: 'unit', targetId: 5, unit: { courseSlug: 'drone', unitNo: 5 }, lessonIds: [] })
+    expect(a.label).toContain('5. ünite')
+
+    const [s1, s2] = await addStudents(db, cls, parseRoster('Ali Can\nVeli Can'), now)
+    const quizItems = (await import('./course-targets')).unitTarget('drone', 5)!.quizItems
+    expect(quizItems).toBeGreaterThan(0)
+    await db.insert(learningEvents).values(Array.from({ length: quizItems }, (_, i) => ({
+      userId: s1.id, clientId: `c-${i}-aaaaaaaa`, itemId: `drone.u05.q${i + 1}`, outcomeIds: ['drone.u05'], correct: true, source: 'drone-quiz', at: now,
+    })))
+    await db.insert(learningEvents).values({ userId: s2.id, clientId: 'c-0-bbbbbbbb', itemId: 'drone.u05.q1', outcomeIds: ['drone.u05'], correct: false, source: 'drone-quiz', at: now })
+    const m = await loadProgressMatrix(db, cls.id)
+    expect(m.units[s1.id][a.id]).toMatchObject({ done: quizItems, total: quizItems, passed: true })
+    expect(m.units[s2.id][a.id]).toMatchObject({ done: 1, passed: false })
+    expect(m.cells[s1.id][a.id]).toEqual({ done: quizItems, total: quizItems })
+    expect(m.cells[s2.id][a.id].done).toBeLessThan(m.cells[s2.id][a.id].total)
+
+    await db.insert(learningMastery).values({ userId: s1.id, outcomeId: 'drone.u05', alpha: 9, beta: 1, attempts: 8, lastAt: now })
+    const { loadOutcomeHeatmap, loadStudentLearning } = await import('./class-outcomes')
+    const hm = await loadOutcomeHeatmap(db, cls.id)
+    expect(hm.map.columns.map((c) => c.id)).toEqual(['drone.u05'])
+    expect(hm.map.byUser[s1.id]['drone.u05'].level).toBe('ustalasti')
+    expect(hm.map.byUser[s2.id]).toBeUndefined()
+    const sl = await loadStudentLearning(db, s1.id)
+    expect(sl.outcomes).toHaveLength(1)
+    expect(sl.attempts).toHaveLength(Math.min(10, quizItems))
   })
 })
 
