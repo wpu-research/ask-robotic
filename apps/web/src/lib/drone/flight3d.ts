@@ -39,13 +39,38 @@ export interface QuadState {
   /** Son karıştırıcı çıkışları 0..1 (bağıl itki). */ cmd: number[]
   onGround: boolean
   /** Son yere temasta dikey hız, m/s (aşağı +). */ touchdownSpeed: number | null
+  /**
+   * İsteğe bağlı yönelim kuaterniyonu [w, x, y, z] (gövde → dünya). Varsa yönelim Euler yerine bununla ilerletilir
+   * (±90° yunuslamada tekillik yok: acro takla), att her adımda ondan türetilir. Yoksa eski Euler yolu çalışır.
+   */
+  q?: [number, number, number, number]
 }
 
-export function quadInit(p: QuadParams, o: { pos?: V3; att?: V3; hoverThrust?: boolean } = {}): QuadState {
+/** Euler [φ, θ, ψ] (ZYX) → kuaterniyon [w, x, y, z]. */
+export function quatFromEuler([φ, θ, ψ]: V3): [number, number, number, number] {
+  const c1 = Math.cos(ψ / 2), s1 = Math.sin(ψ / 2), c2 = Math.cos(θ / 2), s2 = Math.sin(θ / 2), c3 = Math.cos(φ / 2), s3 = Math.sin(φ / 2)
+  return [c1 * c2 * c3 + s1 * s2 * s3, c1 * c2 * s3 - s1 * s2 * c3, c1 * s2 * c3 + s1 * c2 * s3, s1 * c2 * c3 - c1 * s2 * s3]
+}
+/** Kuaterniyon → Euler [φ, θ, ψ] (ZYX); θ ∈ [−90°, 90°]. */
+export function eulerFromQuat([w, x, y, z]: readonly number[]): V3 {
+  return [Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)), Math.asin(clamp(2 * (w * y - z * x), -1, 1)), Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))]
+}
+/** q ← q ⊗ exp(½·ω·dt), ω gövde çerçevesinde; sonuç birim uzunluğa çekilir. */
+export function quatIntegrate(q: readonly number[], [wx, wy, wz]: readonly number[], dt: number): [number, number, number, number] {
+  const [w, x, y, z] = q, hx = wx * dt / 2, hy = wy * dt / 2, hz = wz * dt / 2
+  const nw = w - x * hx - y * hy - z * hz, nx = x + w * hx + y * hz - z * hy, ny = y + w * hy + z * hx - x * hz, nz = z + w * hz + x * hy - y * hx
+  const n = Math.hypot(nw, nx, ny, nz) || 1
+  return [nw / n, nx / n, ny / n, nz / n]
+}
+
+export function quadInit(p: QuadParams, o: { pos?: V3; att?: V3; hoverThrust?: boolean; quat?: boolean } = {}): QuadState {
   // hoverThrust: motorlar zaten askıda kalma itkisinde başlar (1B simdeki T = m·g başlangıcıyla aynı)
   const T0 = o.hoverThrust ? p.massKg * G / 4 : 0
   const pos: V3 = o.pos ? [...o.pos] : [0, 0, 0]
-  return { t: 0, pos, vel: [0, 0, 0], att: o.att ? [...o.att] : [0, 0, 0], rate: [0, 0, 0], thrust: [T0, T0, T0, T0], cmd: [T0 / p.maxThrustN, T0 / p.maxThrustN, T0 / p.maxThrustN, T0 / p.maxThrustN], onGround: pos[2] >= 0, touchdownSpeed: null }
+  const att: V3 = o.att ? [...o.att] : [0, 0, 0]
+  const s: QuadState = { t: 0, pos, vel: [0, 0, 0], att, rate: [0, 0, 0], thrust: [T0, T0, T0, T0], cmd: [T0 / p.maxThrustN, T0 / p.maxThrustN, T0 / p.maxThrustN, T0 / p.maxThrustN], onGround: pos[2] >= 0, touchdownSpeed: null }
+  if (o.quat) s.q = quatFromEuler(att)
+  return s
 }
 
 /** İrtifa, m (yukarı +). */
@@ -129,10 +154,15 @@ export function quadStep(s: QuadState, p: QuadParams, rel: readonly number[], dt
   const az = (tau[2] + et[2] - (Iy - Ix) * pp * q - p.rotDrag * r - k[2] * s.att[2] - c[2] * r) / Iz
   s.rate = [pp + ax * dt, q + ay * dt, r + az * dt]
   if (rig) for (let i = 0; i < 3; i++) if (!rig.free[i]) s.rate[i] = 0
-  const [φ, θ] = s.att
-  const [p2, q2, r2] = s.rate
-  const tθ = Math.tan(θ), cθ = Math.cos(θ), sφ = Math.sin(φ), cφ = Math.cos(φ)
-  s.att = [φ + (p2 + (q2 * sφ + r2 * cφ) * tθ) * dt, θ + (q2 * cφ - r2 * sφ) * dt, s.att[2] + (q2 * sφ + r2 * cφ) / cθ * dt]
+  if (s.q) {
+    s.q = quatIntegrate(s.q, s.rate, dt)
+    s.att = eulerFromQuat(s.q)
+  } else {
+    const [φ, θ] = s.att
+    const [p2, q2, r2] = s.rate
+    const tθ = Math.tan(θ), cθ = Math.cos(θ), sφ = Math.sin(φ), cφ = Math.cos(φ)
+    s.att = [φ + (p2 + (q2 * sφ + r2 * cφ) * tθ) * dt, θ + (q2 * cφ - r2 * sφ) * dt, s.att[2] + (q2 * sφ + r2 * cφ) / cθ * dt]
+  }
 
   if (rig) { s.t += dt; return s }
 
@@ -151,6 +181,7 @@ export function quadStep(s: QuadState, p: QuadParams, rel: readonly number[], dt
     s.onGround = true
     s.vel[0] = 0; s.vel[1] = 0
     s.att[0] = 0; s.att[1] = 0; s.rate = [0, 0, 0]
+    if (s.q) s.q = quatFromEuler(s.att)
   } else if (s.pos[2] < -0.01) s.onGround = false
   s.t += dt
   return s

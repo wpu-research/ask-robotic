@@ -1,0 +1,54 @@
+// Uçuş kontrolcüsü: Angle (eğim sınırlı, bırakınca düzelir) ve Acro (çubuk = dönüş hızı) modları.
+// İç döngü AttitudeCtrl'ün hız PID'leridir (flight3d.ts); Angle'da dış açı P döngüsü onun üstüne biner. Çıkış torkları
+// torqueToMix + mixQuadX (airmode) ile dört motora gider.
+import { AttitudeCtrl, torqueToMix, type QuadParams, type QuadState, type V3 } from '../flight3d'
+import { DEG, clamp, mixQuadX } from '../physics'
+import { FPV_5IN, FPV_GAINS, FPV_RATES, expoCurve, throttleToRel, type FlightMode, type RateProfile } from './params'
+
+export interface Sticks {
+  /** 0..1 (0,5 ≈ askıda). */ throttle: number
+  /** −1 sol … +1 sağ. */ roll: number
+  /** −1 geri … +1 ileri (burun aşağı). */ pitch: number
+  /** −1 sol … +1 sağ (saat yönü). */ yaw: number
+}
+export const NEUTRAL_STICKS: Sticks = { throttle: 0, roll: 0, pitch: 0, yaw: 0 }
+
+export class FlightController {
+  att = new AttitudeCtrl(FPV_GAINS)
+  mode: FlightMode = 'angle'
+  /** Son hız hedefi, rad/s (gösterge/test). */
+  rateSp: V3 = [0, 0, 0]
+  constructor(public p: QuadParams = FPV_5IN, public rates: RateProfile = FPV_RATES) {}
+
+  setMode(m: FlightMode) { if (m !== this.mode) { this.mode = m; this.reset() } }
+  reset() { this.att.rate.forEach((r) => r.reset()) }
+
+  /** Çubuklar + durum → motor başına bağıl itki [M1..M4] (0..1). */
+  update(sticks: Sticks, s: QuadState, dt: number): number[] {
+    const rt = this.rates
+    // gaz kapalı ya da yerde: motorlar durur, integraller sıfırlanır (airmode yerde dönmesin)
+    if (sticks.throttle < 0.02 || (s.onGround && sticks.throttle < 0.1)) {
+      this.reset(); this.rateSp = [0, 0, 0]
+      return [0, 0, 0, 0]
+    }
+    let wSp: V3
+    let rel = throttleToRel(sticks.throttle, this.p)
+    if (this.mode === 'acro') {
+      wSp = [expoCurve(sticks.roll, rt.expo) * rt.maxDps[0] * DEG, -expoCurve(sticks.pitch, rt.expo) * rt.maxDps[1] * DEG, expoCurve(sticks.yaw, rt.expo) * rt.maxDps[2] * DEG]
+    } else {
+      const lim = rt.maxAngleDeg * DEG, rmax = this.att.g.rateMaxDps * DEG
+      const φsp = sticks.roll * lim, θsp = -sticks.pitch * lim
+      wSp = [
+        clamp(this.att.g.angleP[0] * (φsp - s.att[0]), -rmax, rmax),
+        clamp(this.att.g.angleP[1] * (θsp - s.att[1]), -rmax, rmax),
+        sticks.yaw * rt.angleYawDps * DEG,
+      ]
+      // eğikken dikey itki cosφ·cosθ ile düşer; Angle'da gazı buna göre büyüt (en çok ×1,6)
+      rel *= 1 / Math.max(0.62, Math.cos(s.att[0]) * Math.cos(s.att[1]))
+    }
+    this.rateSp = wSp
+    const tau = [0, 1, 2].map((i) => this.att.rate[i].update(wSp[i], s.rate[i], dt)) as V3
+    const Tn = 4 * this.p.maxThrustN * clamp(rel, 0, 1)
+    return mixQuadX(torqueToMix(this.p, Tn, tau), true).motors
+  }
+}

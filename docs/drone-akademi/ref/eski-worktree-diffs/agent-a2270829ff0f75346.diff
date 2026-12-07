@@ -1,0 +1,208 @@
+diff --git a/apps/web/src/app/muhendislik/page.tsx b/apps/web/src/app/muhendislik/page.tsx
+index 59be1ae..afab1ec 100644
+--- a/apps/web/src/app/muhendislik/page.tsx
++++ b/apps/web/src/app/muhendislik/page.tsx
+@@ -114,6 +114,15 @@ export default async function Muhendislik() {
+         <Icon name="chevronRight" size={18} className="eng-level-go" />
+       </Link>
+ 
++      <Link href="/muhendislik/raspberry-pi-pico" className="eng-course" data-testid="eng-pico">
++        <span className="eng-course-code">PICO</span>
++        <span className="eng-level-body">
++          <b>{en ? 'Course: Embedded Programming with the Raspberry Pi Pico (RP2040)' : 'Ders: Raspberry Pi Pico (RP2040) ile Gömülü Programlama'}</b>
++          <span className="eng-level-text">{en ? '10 units for ages 16+: the dual Cortex-M0+ architecture, MicroPython and the C/C++ SDK, GPIO, PWM and ADC, interrupts, PIO (programmable I/O) with a UART and a WS2812 strip, I2C/SPI/UART, dual core, clock and power, and Wi-Fi with the Pico W. 13 in-browser simulations including a PIO instruction interpreter and a 3D board, and a dual-core light indicator project.' : '16 yaş üstü için 10 ünite: çift Cortex-M0+ mimarisi, MicroPython ve C/C++ SDK, GPIO, PWM ve ADC, kesmeler, UART ve WS2812 şeritli PIO (programlanabilir G/Ç), I2C/SPI/UART, çift çekirdek, saat ve güç, Pico W ile Wi-Fi. Tarayıcıda PIO komut yorumlayıcısı ve 3B kart dahil 13 simülasyon ve çift çekirdekli ışık göstergesi projesi.'}</span>
++        </span>
++        <Icon name="chevronRight" size={18} className="eng-level-go" />
++      </Link>
++
+       <Link href="/muhendislik/sensor-ml" className="eng-course" data-testid="eng-sensor-ml">
+         <span className="eng-course-code">SENSÖR-ML</span>
+         <span className="eng-level-body">
+diff --git a/apps/web/src/app/sitemap.ts b/apps/web/src/app/sitemap.ts
+index 30bf4e7..a540b4a 100644
+--- a/apps/web/src/app/sitemap.ts
++++ b/apps/web/src/app/sitemap.ts
+@@ -3,6 +3,7 @@ import { DEMOS } from '@/lib/cv-demolar'
+ import { UNITS } from '@/lib/drone/course'
+ import { UNITS as LLM_UNITS } from '@/lib/llm/course'
+ import { RPI_COURSE } from '@/lib/rpi/course'
++import { PICO_COURSE } from '@/lib/pico/course'
+ import { STM32_COURSE } from '@/lib/stm32/course'
+ import { IOT_UNITS } from '@/lib/iot/course'
+ import { SML_UNITS } from '@/lib/sensor-ml/course'
+@@ -21,7 +22,7 @@ const PAGES = [
+   '/makine-ogrenmesi', '/laboratuvar', '/parcalar', '/muhendislik', '/muhendislik/robotik',
+   '/muhendislik/drone', '/muhendislik/drone/parcalar', '/muhendislik/drone/simulasyon', '/muhendislik/drone/proje',
+   ...UNITS.map((u) => `/muhendislik/drone/unite/${u.n}`),
+-  ...[RPI_COURSE, STM32_COURSE].flatMap((c) => [`/muhendislik/${c.slug}`, `/muhendislik/${c.slug}/simulasyon`, `/muhendislik/${c.slug}/proje`, ...c.units.map((u) => `/muhendislik/${c.slug}/unite/${u.n}`)]), ...LESSONS.map((l) => `/makine-ogrenmesi/${l.slug}`),
++  ...[RPI_COURSE, STM32_COURSE, PICO_COURSE].flatMap((c) => [`/muhendislik/${c.slug}`, `/muhendislik/${c.slug}/simulasyon`, `/muhendislik/${c.slug}/proje`, ...c.units.map((u) => `/muhendislik/${c.slug}/unite/${u.n}`)]), ...LESSONS.map((l) => `/makine-ogrenmesi/${l.slug}`),
+   ...UNITS.map((u) => `/muhendislik/drone/unite/${u.n}`), ...LESSONS.map((l) => `/makine-ogrenmesi/${l.slug}`),
+   '/muhendislik/iot', '/muhendislik/iot/simulasyon', '/muhendislik/iot/proje', ...IOT_UNITS.map((u) => `/muhendislik/iot/unite/${u.n}`),
+   '/muhendislik/sensor-ml', '/muhendislik/sensor-ml/simulasyon', '/muhendislik/sensor-ml/proje', ...SML_UNITS.map((u) => `/muhendislik/sensor-ml/unite/${u.n}`),
+diff --git a/apps/web/src/components/gomulu/gomulu-sim.tsx b/apps/web/src/components/gomulu/gomulu-sim.tsx
+index 38da42f..b29367f 100644
+--- a/apps/web/src/components/gomulu/gomulu-sim.tsx
++++ b/apps/web/src/components/gomulu/gomulu-sim.tsx
+@@ -1,15 +1,17 @@
+ 'use client'
+-// Gömülü kurs simülasyon kutusu: başlık + açıklama + kitine göre (rpi / stm32) simülasyon. Görünüm ESOF 323 .rb-sim.
++// Gömülü kurs simülasyon kutusu: başlık + açıklama + kitine göre (rpi / stm32 / pico) simülasyon. Görünüm ESOF 323 .rb-sim.
++import type { PicoSimId } from '@/lib/pico/sims'
+ import type { RpiSimId } from '@/lib/rpi/sims'
+ import type { StmSimId } from '@/lib/stm32/sims'
++import { PicoSim } from './pico-sims'
+ import { RpiSim } from './rpi-sims'
+ import { StmSim } from './stm32-sims'
+ 
+-export function GomuluSim({ kit, id, lang, cfg, title, desc }: { kit: 'rpi' | 'stm32'; id: string; lang: 'tr' | 'en'; cfg?: Record<string, string>; title: string; desc: string }) {
++export function GomuluSim({ kit, id, lang, cfg, title, desc }: { kit: 'rpi' | 'stm32' | 'pico'; id: string; lang: 'tr' | 'en'; cfg?: Record<string, string>; title: string; desc: string }) {
+   return (
+     <section className="rb-sim gm-sim" id={`sim-${id}`} data-testid={`${kit}-sim-${id}`}>
+       <div className="rb-sim-head"><h3>{title}</h3><p>{desc}</p></div>
+-      {kit === 'rpi' ? <RpiSim key={lang} id={id as RpiSimId} lang={lang} cfg={cfg ?? {}} /> : <StmSim key={lang} id={id as StmSimId} lang={lang} cfg={cfg ?? {}} />}
++      {kit === 'rpi' ? <RpiSim key={lang} id={id as RpiSimId} lang={lang} cfg={cfg ?? {}} /> : kit === 'pico' ? <PicoSim key={lang} id={id as PicoSimId} lang={lang} cfg={cfg ?? {}} /> : <StmSim key={lang} id={id as StmSimId} lang={lang} cfg={cfg ?? {}} />}
+     </section>
+   )
+ }
+diff --git a/apps/web/src/components/gomulu/pages.tsx b/apps/web/src/components/gomulu/pages.tsx
+index 586568b..3bab3ff 100644
+--- a/apps/web/src/components/gomulu/pages.tsx
++++ b/apps/web/src/components/gomulu/pages.tsx
+@@ -1,4 +1,4 @@
+-// Gömülü kursların (Raspberry Pi, ARM STM32) ortak sayfa gövdeleri: genel bakış, ünite, bitirme projesi, simülasyonlar.
++// Gömülü kursların (Raspberry Pi, ARM STM32, Raspberry Pi Pico) ortak sayfa gövdeleri: genel bakış, ünite, bitirme projesi, simülasyonlar.
+ // Sunucu bileşenleri; görünüm Drone dersi ve ESOF 323 ile aynı sınıflar (robotik.css, drone.css) + gomulu.css.
+ import Link from 'next/link'
+ import { PyRunner } from '@/components/ml/py-runner'
+@@ -139,7 +139,7 @@ export function UnitView({ c, n, lang }: { c: AnyCourse; n: number; lang: Lang }
+           <ul className="eng-list">{t.goals.map((g) => <li key={g}>{g}</li>)}</ul>
+ 
+           <h2>{en ? 'Notes' : 'Ders notları'}</h2>
+-          {/* İçerik ders notlarıdır (lib/rpi, lib/stm32; depoda); kullanıcı girdisi değildir. */}
++          {/* İçerik ders notlarıdır (lib/rpi, lib/stm32, lib/pico; depoda); kullanıcı girdisi değildir. */}
+           <div className="rb-prose" dangerouslySetInnerHTML={{ __html: t.notes }} />
+ 
+           <h2>{en ? (u.sims.length > 1 ? 'Simulations' : 'Simulation') : (u.sims.length > 1 ? 'Simülasyonlar' : 'Simülasyon')}</h2>
+diff --git a/apps/web/src/components/shell/nav-items.ts b/apps/web/src/components/shell/nav-items.ts
+index a1554f3..9c37d53 100644
+--- a/apps/web/src/components/shell/nav-items.ts
++++ b/apps/web/src/components/shell/nav-items.ts
+@@ -72,6 +72,7 @@ export const NAV: NavGroup[] = [
+       { href: '/programlar', label: 'Programlar', key: 'shell.nav.programs', icon: 'book' },
+       { href: '/muhendislik/raspberry-pi', label: 'Raspberry Pi dersi', key: 'shell.nav.rpi', icon: 'code' },
+       { href: '/muhendislik/arm-stm32', label: 'STM32 dersi', key: 'shell.nav.stm32', icon: 'mikro' },
++      { href: '/muhendislik/raspberry-pi-pico', label: 'Pico dersi (RP2040)', key: 'shell.nav.pico', icon: 'mikro' },
+       { href: '/muhendislik/iot', label: 'IoT dersi (ESP32)', key: 'shell.nav.iot', icon: 'mikro' },
+       { href: '/muhendislik/sensor-ml', label: 'Sensör verisinden ML', key: 'shell.nav.sensorMl', icon: 'ai' },
+       { href: '/muhendislik/opencv', label: 'OpenCV ile görüntü işleme', key: 'shell.nav.opencv', icon: 'eye' },
+diff --git a/apps/web/src/i18n/en/shell.ts b/apps/web/src/i18n/en/shell.ts
+index d3eaeeb..f550dc7 100644
+--- a/apps/web/src/i18n/en/shell.ts
++++ b/apps/web/src/i18n/en/shell.ts
+@@ -97,6 +97,7 @@ export const shell: typeof Tr = {
+     programs: 'Programmes',
+     rpi: 'Raspberry Pi course',
+     stm32: 'STM32 course',
++    pico: 'Pico course (RP2040)',
+     iot: 'IoT course (ESP32)',
+     sensorMl: 'ML from sensor data',
+     opencv: 'Image processing with OpenCV',
+@@ -127,6 +128,7 @@ export const shell: typeof Tr = {
+     programs: '6 programmes that chain courses into a path',
+     rpi: 'Linux, GPIO, OpenCV, ROS 2: 10 units',
+     stm32: 'Registers, PWM, interrupts, FreeRTOS: 11 units',
++    pico: 'PIO, dual core, Pico W: 10 units',
+     iot: 'Wi-Fi, MQTT, dashboards, deep sleep: 10 units',
+     sensorMl: 'Clean, train, deploy to a device: 8 units',
+     opencv: 'In-browser playgrounds + Python cv2: 12 units',
+diff --git a/apps/web/src/i18n/tr/shell.ts b/apps/web/src/i18n/tr/shell.ts
+index 65ee6a4..13b3e67 100644
+--- a/apps/web/src/i18n/tr/shell.ts
++++ b/apps/web/src/i18n/tr/shell.ts
+@@ -96,6 +96,7 @@ export const shell = {
+     programs: 'Programlar',
+     rpi: 'Raspberry Pi dersi',
+     stm32: 'STM32 dersi',
++    pico: 'Pico dersi (RP2040)',
+     iot: 'IoT dersi (ESP32)',
+     sensorMl: 'Sensör verisinden ML',
+     opencv: 'OpenCV ile görüntü işleme',
+@@ -127,6 +128,7 @@ export const shell = {
+     programs: 'Dersleri bir yola bağlayan 6 program',
+     rpi: 'Linux, GPIO, OpenCV, ROS 2: 10 ünite',
+     stm32: 'Yazmaçlar, PWM, kesmeler, FreeRTOS: 11 ünite',
++    pico: 'PIO, çift çekirdek, Pico W: 10 ünite',
+     iot: 'Wi-Fi, MQTT, pano, derin uyku: 10 ünite',
+     sensorMl: 'Temizle, eğit, cihaza taşı: 8 ünite',
+     opencv: 'Tarayıcıda oyun alanı + Python cv2: 12 ünite',
+diff --git a/apps/web/src/lib/command-palette.ts b/apps/web/src/lib/command-palette.ts
+index a029b63..5eada83 100644
+--- a/apps/web/src/lib/command-palette.ts
++++ b/apps/web/src/lib/command-palette.ts
+@@ -62,6 +62,9 @@ export const STATIC_ITEMS: PaletteItem[] = [
+   { id: 'p:drone-sim', group: 'Sayfa', title: 'Drone simülasyonları', subtitle: 'İtki/ağırlık, uçuş süresi, PID, karıştırıcı, füzyon, görev', href: '/muhendislik/drone/simulasyon', keywords: 'drone simülasyon itki ağırlık askıda gaz uçuş süresi irtifa pid roll yönelim motor karıştırıcı mixer tamamlayıcı süzgeç ara nokta görev gps' },
+   { id: 'p:raspberry-pi', group: 'Sayfa', title: 'Raspberry Pi ile Robotik Programlama', subtitle: 'Büyükler için: Linux, GPIO, OpenCV, Flask, ROS 2; 10 ünite', href: '/muhendislik/raspberry-pi', keywords: 'raspberry pi rpi tek kartlı bilgisayar linux terminal bash ssh apt systemd gpio gpiozero led buton servo pwm i2c spi 1-wire ds18b20 picamera2 kamera opencv l298n enkoder motor diferansiyel sürüş odometri flask web panel ros 2 keşif robotu' },
+   { id: 'p:arm-stm32', group: 'Sayfa', title: 'ARM (STM32) ile Gömülü Programlama', subtitle: 'Büyükler için: yazmaçlar, HAL, PWM, kesmeler, FreeRTOS; 11 ünite', href: '/muhendislik/arm-stm32', keywords: 'stm32 arm cortex-m gömülü embedded c hal register yazmaç moder odr idr bsrr rcc pll saat timer zamanlayıcı pwm psc arr nvic exti kesme uart usart adc dma i2c spi düşük güç stop standby freertos rtos cubeide platformio wokwi nucleo' },
++  { id: 'p:raspberry-pi-pico', group: 'Sayfa', title: 'Raspberry Pi Pico (RP2040) ile Gömülü Programlama', subtitle: 'Büyükler için: PIO, MicroPython ve C SDK, çift çekirdek, Pico W; 10 ünite', href: '/muhendislik/raspberry-pi-pico', keywords: 'raspberry pi pico rp2040 pico w mikrodenetleyici micropython thonny pico-sdk uf2 bootsel gpio pwm adc kesme pio programlanabilir giriş çıkış durum makinesi ws2812 neopixel uart i2c spi çift çekirdek multicore fifo spinlock mutex pll saat uyku dormant watchdog wi-fi cyw43439 wokwi' },
++  { id: 'p:raspberry-pi-pico-sim', group: 'Sayfa', title: 'Pico simülasyonları', subtitle: 'PIO yorumlayıcı, PWM, ADC, UART, çift çekirdek, Wi-Fi, 3B kart', href: '/muhendislik/raspberry-pi-pico/simulasyon', keywords: 'pico rp2040 simülasyon pio pwm adc kesme uart çift çekirdek yarış pll güç wi-fi 3b ws2812' },
++  { id: 'p:raspberry-pi-pico-proje', group: 'Sayfa', title: 'Pico bitirme: çift çekirdekli ışık göstergesi', subtitle: 'ADC, PIO WS2812 çubuk, düğme kesmesi, Pico W durum sayfası', href: '/muhendislik/raspberry-pi-pico/proje', keywords: 'pico bitirme proje ws2812 ışık göstergesi ldr çift çekirdek wi-fi durum sayfası json' },
+   { id: 'p:opencv', group: 'Sayfa', title: 'OpenCV ile görüntü işleme', subtitle: 'Büyükler için: 12 ünite, tarayıcıda oyun alanı + Python cv2', href: '/muhendislik/opencv', keywords: 'opencv cv2 görüntü işleme bilgisayarlı görü piksel kanal hsv histogram eşikleme otsu uyarlamalı evrişim filtre bulanıklaştırma medyan sobel canny kenar morfoloji aşındırma genişletme kontur şekil renk takibi perspektif homografi belge tarayıcı harris orb öznitelik eşleştirme ransac haar yüz algılama arka plan çıkarma mog2 video' },
+   { id: 'p:opencv-proje', group: 'Sayfa', title: 'OpenCV bitirme: belge tarayıcı', subtitle: 'Kenar, kontur, perspektif, uyarlamalı eşik', href: '/muhendislik/opencv/proje', keywords: 'belge tarayıcı document scanner perspektif düzeltme opencv proje' },
+   { id: 'p:pytorch', group: 'Sayfa', title: 'PyTorch ile derin öğrenme', subtitle: 'Büyükler için: 10 ünite, görselleştirici + Colab defteri', href: '/muhendislik/pytorch', keywords: 'pytorch torch derin öğrenme deep learning tensör yayınlama autograd geri yayılım nn.module kayıp optimize edici sgd adam momentum eğitim döngüsü doğrulama dataloader cnn evrişim öznitelik haritası dropout düzenlileştirme rnn lstm dikkat transformer aktarım öğrenmesi resnet onnx nicemleme colab defter' },
+diff --git a/apps/web/src/lib/gomulu/courses.test.ts b/apps/web/src/lib/gomulu/courses.test.ts
+index 4a30feb..700c0d6 100644
+--- a/apps/web/src/lib/gomulu/courses.test.ts
++++ b/apps/web/src/lib/gomulu/courses.test.ts
+@@ -1,10 +1,11 @@
+-// Gömülü kurslar (Raspberry Pi, ARM STM32): ünite yapısı, TR/EN eşitliği, simülasyon/Hyvex/veri seti bağlantıları,
++// Gömülü kurslar (Raspberry Pi, ARM STM32, Raspberry Pi Pico): ünite yapısı, TR/EN eşitliği, simülasyon/Hyvex/veri seti bağlantıları,
+ // bitirme teslimleri, komut arayüzü ve site kayıtları (menü, komut paleti, site haritası).
+ import { describe, expect, it } from 'vitest'
+ import { NAV } from '@/components/shell/nav-items'
+ import { STATIC_ITEMS } from '@/lib/command-palette'
+ import { datasetById } from '@/lib/ml/veri'
+ import { partBySlug } from '@/lib/muhendislik/catalog'
++import { PICO_COURSE } from '@/lib/pico/course'
+ import { RPI_COURSE } from '@/lib/rpi/course'
+ import { command, newMotor } from '@/lib/stm32/cmd'
+ import { STM32_COURSE } from '@/lib/stm32/course'
+@@ -13,7 +14,7 @@ import type { CourseDef } from './types'
+ 
+ const tags = (html: string) => (html.match(/<\/?[a-z0-9]+/gi) ?? []).join(' ')
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
+-const COURSES: Array<[string, CourseDef<any>, number]> = [['rpi', RPI_COURSE, 10], ['stm32', STM32_COURSE, 11]]
++const COURSES: Array<[string, CourseDef<any>, number]> = [['rpi', RPI_COURSE, 10], ['stm32', STM32_COURSE, 11], ['pico', PICO_COURSE, 10]]
+ 
+ describe.each(COURSES)('%s kursu', (_k, c, count) => {
+   it('üniteler sıralı; her ünitede simülasyon, kod, 4 soruluk quiz, en az 4 hata', () => {
+diff --git a/apps/web/src/lib/gomulu/types.ts b/apps/web/src/lib/gomulu/types.ts
+index e886a52..3c85b45 100644
+--- a/apps/web/src/lib/gomulu/types.ts
++++ b/apps/web/src/lib/gomulu/types.ts
+@@ -1,4 +1,4 @@
+-// Gömülü kurslar (Raspberry Pi ile robotik, ARM STM32 ile gömülü programlama) için ortak veri tipleri.
++// Gömülü kurslar (Raspberry Pi ile robotik, ARM STM32 ve Raspberry Pi Pico ile gömülü programlama) için ortak veri tipleri.
+ // Yapı Drone dersiyle aynı düzende: ünite = notlar + simülasyon + kod + "Kendin dene" + 4 soruluk quiz; kod bloğu ve
+ // quiz bileşenleri ESOF 323'ten (components/robotik). Kod örnekleri tek kaynaktan iki dile: yalnız yorumlar çevrilir.
+ import type { CodeLine } from '@/lib/ml/core'
+@@ -81,7 +81,7 @@ export interface CourseDef<S extends string> {
+   /** Rota: /muhendislik/<slug>. */
+   slug: string
+   /** Simülasyon bileşen kümesi (components/gomulu/sims). */
+-  kit: 'rpi' | 'stm32'
++  kit: 'rpi' | 'stm32' | 'pico'
+   /** Kurs kartındaki kısa kod. */
+   code: string
+   text: Record<Lang, CourseText>
+diff --git a/apps/web/src/lib/programlar.ts b/apps/web/src/lib/programlar.ts
+index 6193d9a..18d9f4b 100644
+--- a/apps/web/src/lib/programlar.ts
++++ b/apps/web/src/lib/programlar.ts
+@@ -62,6 +62,7 @@ export const PROGRAMS: readonly Program[] = [
+       capstone: 'A two-layer system that reads sensors on an ARM board, drives a motor with PID and passes its data to a Raspberry Pi; with an architecture document and a test report.',
+     },
+     courses: [ARDUINO, C('/muhendislik/arm-stm32', 47, ['ARM ve STM32 ile gömülü programlama', 'Cortex-M mimarisi, HAL, kesmeler, DMA ve haberleşme; kartsız STM32 çalışması.'], ['Embedded programming with ARM and STM32', 'Cortex-M architecture, HAL, interrupts, DMA and communication; STM32 work without a board.']),
++      C('/muhendislik/raspberry-pi-pico', 41, ['Raspberry Pi Pico (RP2040) ile gömülü programlama', 'MicroPython ve C SDK, kesmeler, PIO, çift çekirdek ve Pico W; kartsız çalışma.'], ['Embedded programming with the Raspberry Pi Pico (RP2040)', 'MicroPython and the C SDK, interrupts, PIO, dual core and the Pico W; work without a board.']),
+       C('/muhendislik/raspberry-pi', 45, ['Raspberry Pi ile robotik', 'Linux, Python, GPIO ve kamera; kart olmadan pratik.'], ['Robotics with Raspberry Pi', 'Linux, Python, GPIO and the camera; practice without a board.']), ESOF],
+   },
+   {

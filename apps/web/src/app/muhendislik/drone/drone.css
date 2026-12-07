@@ -70,3 +70,39 @@
   .dr-3d-hint { display: none; }
   .dr-seg button { padding: 0 9px; }
 }
+
+/* Garaj: sanal montaj atölyesi */
+.gr-wrap { display: grid; gap: 16px; margin-top: 16px; }
+.gr-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.gr-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 900px) { .gr-grid { grid-template-columns: minmax(0, 1fr); } }
+.gr-left, .gr-right { display: grid; gap: 12px; min-width: 0; }
+.gr-pick { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.gr-field { display: grid; gap: 4px; font-size: .84rem; color: var(--muted); font-weight: 700; }
+.gr-field select { min-height: 44px; font: inherit; font-weight: 500; color: var(--text); padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); max-width: 100%; }
+.gr-twr { padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); display: grid; gap: 6px; }
+.gr-twr-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.1rem; }
+.gr-twr-head span { font-family: var(--mono); font-weight: 800; }
+.gr-bar { position: relative; height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.gr-bar i { position: absolute; inset: 0 auto 0 0; background: #16a34a; border-radius: 999px; transition: width .2s; }
+.gr-bar u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); text-decoration: none; }
+.gr-twr.warn .gr-bar i { background: #d97706; }
+.gr-twr.bad .gr-bar i { background: #dc2626; }
+.gr-twr small { color: var(--muted); }
+.gr-stats { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 0; }
+.gr-stats div { padding: 8px 10px; border-radius: 8px; background: var(--surface-2); }
+.gr-stats dt { font-size: .74rem; color: var(--muted); }
+.gr-stats dd { margin: 0; font-family: var(--mono); font-weight: 800; }
+.gr-compat { padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); }
+.gr-compat h2 { margin: 0 0 8px; font-size: 1.05rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.gr-compat ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.gr-badge { font-size: .74rem; padding: 2px 8px; border-radius: 999px; color: #fff; background: #d97706; }
+.gr-badge.ok { background: #15803d; }
+.gr-badge.bad { background: #b91c1c; }
+.gr-issue { padding: 8px 10px; border-left: 3px solid var(--border-strong); border-radius: 0 8px 8px 0; background: var(--surface-2); font-size: .9rem; line-height: 1.5; }
+.gr-issue.error { border-left-color: #dc2626; }
+.gr-issue.warning { border-left-color: #d97706; }
+.gr-issue.info { border-left-color: #2563eb; }
+.gr-none { margin: 0; color: var(--muted); }
+.gr-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.gr-actions small { color: var(--muted); font-family: var(--mono); }
