@@ -134,14 +134,17 @@ export function squareReport(t: Sample[], cornerTol = 0.25): SquareReport {
     else break
   }
   while (corners.length < 4) corners.push(false)
+  // irtifa hatası yalnız seyirde: hedefe ilk varıştan (±10 cm) son ulaşılan köşeye kadar; kalkış ve iniş sayılmaz
+  const reach = t.findIndex((s) => Math.abs(s.z - SQ_ALT) <= 0.1)
+  const cruise = reach >= 0 && from > reach ? t.slice(reach, from + 1) : []
   // yol sapması: yüksekte (> 0,5 m) örneklerin karenin kenarlarına uzaklığı
   const air = t.filter((s) => s.z > 0.5)
   let maxDev = 0, altErr = 0
   for (const s of air) {
     maxDev = Math.max(maxDev, Math.min(...[0, 1, 2, 3].map((k) => segDist(s.x, s.y, SQUARE[k], SQUARE[k + 1]))))
-    altErr = Math.max(altErr, Math.abs(s.z - SQ_ALT))
   }
-  return { corners, maxDev: air.length ? maxDev : Infinity, altErr: air.length ? altErr : Infinity, airborneSamples: air.length }
+  for (const s of cruise) altErr = Math.max(altErr, Math.abs(s.z - SQ_ALT))
+  return { corners, maxDev: air.length ? maxDev : Infinity, altErr: cruise.length ? altErr : Infinity, airborneSamples: air.length }
 }
 
 const square: TaskDef = {
