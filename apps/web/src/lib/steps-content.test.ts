@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { allModules } from '@ask/db'
 import { mirrorSteps, validateSteps } from '../../../../tools/content/ek.mjs'
+import { localizeSteps } from '../../../../tools/content/code-localize.mjs'
 import { SKILLS } from './skills'
 import { activityKey } from './jr/activity'
 import { catalogHasActivity } from './steps-content-helpers'
@@ -31,7 +32,15 @@ describe('v2 adımların İngilizcesi', () => {
   for (const { m, wi, li, l } of withEn) {
     const where = `${m.slug}:${wi + 1}:${li + 1} (en)`
     it(`${where} biçim`, () => { expect(() => validateSteps(l.stepsEn, where, skillIds)).not.toThrow() })
-    it(`${where} Türkçeyle ayna`, () => { expect(() => mirrorSteps(l.steps, l.stepsEn, where)).not.toThrow() })
+    // Derleme (ek.mjs) stepsEn'in kodunu mirrorSteps'ten SONRA yerelleştirir (tanımlayıcı + yorum; bağlam güvenli değilse dokunmaz).
+    // Bu yüzden üretilmiş EN kodu ya Türkçe kodla birebir aynıdır ya da onun yerelleştirilmişidir; başka bir şey olamaz.
+    it(`${where} Türkçeyle ayna`, () => {
+      const trCode = (l.steps as { code?: string }[]).map((s) => s.code)
+      const enCode = (l.stepsEn as { code?: string }[]).map((s) => s.code)
+      const locCode = localizeSteps(l.steps!).map((s: { code?: string }) => s.code)
+      const trLoc = l.steps!.map((s, i) => (typeof trCode[i] === 'string' && (enCode[i] === trCode[i] || enCode[i] === locCode[i]) ? { ...s, code: enCode[i] } : s))
+      expect(() => mirrorSteps(trLoc, l.stepsEn, where)).not.toThrow()
+    })
   }
 })
 

@@ -1,3 +1,5 @@
+// Kaynaklar: MQTT 3.1.1 (keepalive 1,5 kat §3.1.2.10, yeniden gönderim §4.4, boş yüklü retain §3.3.1.3) https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html ; ESP32 ADC2/Wi-Fi ve strapping https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/adc_oneshot.html
+// Kaynaklar: MQTT 3.1.1 §4.4 yeniden gönderim, §3.1.2.10 keepalive 1,5x, §3.3.1.3 boş retain https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html ; MQTT 5 §4.4 https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html
 // IoT dersi quiz maddesi etiketleri. Madde kimliği 'iot.uNN.qK'; şık numaraları units-*.ts sırasını izler (0 tabanlı).
 import type { ItemTag } from '../../items'
 import { courseTagger, d } from '../course-tags'
@@ -96,7 +98,7 @@ export const IOT_ITEM_TAGS: ItemTag[] = [
   // Ü5 MQTT güvenilirliği
   tag(5, 1, ['u05.qos-teslim'], {
     0: d('qos1-kayip-sanisi', 'QoS 1\'de onay kaybolunca mesajın kaybolduğunu sanıyor.', 'Thinks QoS 1 loses the message when the ack is lost.', 'QoS 1 en az bir kez teslim eder; onay gelmeyince gönderen yeniden yollar.', 'QoS 1 is at-least-once; with no ack the sender resends.'),
-    1: d('puback-baglanti-kapama', 'Onay kaybını broker\'ın bağlantıyı kapatma sebebi sanıyor.', 'Thinks a lost ack makes the broker close the link.', 'Bağlantı açık kalır; gönderen zaman aşımı sonrası aynı mesajı DUP ile tekrarlar.', 'The link stays open; the sender retries the message with DUP after a timeout.'),
+    1: d('puback-baglanti-kapama', 'Onay kaybını broker\'ın bağlantıyı kapatma sebebi sanıyor.', 'Thinks a lost ack makes the broker close the link.', 'Onay kaybı bağlantıyı kapatma nedeni değildir; gönderen mesajı onay gelene kadar saklar ve DUP bayrağıyla yeniden yollar (zamanı kütüphaneye bağlıdır: zaman aşımında ya da yeniden bağlanınca).', 'A lost ack is not a reason to close the link; the sender keeps the message until acked and resends it with the DUP flag (timing is library-dependent: on timeout or on reconnect).'),
     2: d('qos1-sessiz-silme', 'Gönderenin onaysız mesajı silip devam ettiğini sanıyor.', 'Thinks the sender drops the message after no ack.', 'Silmek QoS 0 davranışıdır; QoS 1 onay gelene kadar mesajı saklar.', 'Dropping is QoS 0 behavior; QoS 1 keeps the message until acked.'),
   }),
   tag(5, 2, ['u05.qos-teslim'], {
@@ -112,7 +114,7 @@ export const IOT_ITEM_TAGS: ItemTag[] = [
   tag(5, 4, ['u05.kalici-mesaj'], {
     0: d('retain-qos-ile-silme', 'QoS 2 ile tekrar yayımlamayı silme sanıyor.', 'Thinks republishing with QoS 2 clears it.', 'Aynı yük yeni kalıcı mesajı değiştirir ama silmez; silmek için yük boş olmalı.', 'The same payload merely replaces the retained message; clearing needs an empty payload.'),
     1: d('retain-abonelik-silme', 'Abone olup çıkmanın kalıcı mesajı sildiğini sanıyor.', 'Thinks subscribing and unsubscribing clears it.', 'Abonelik yalnız okur; broker\'daki saklı mesaj değişmez.', 'Subscribing only reads; the stored message is unchanged.'),
-    3: d('retain-broker-restart', 'Broker yeniden başlatmanın kalıcı mesajı sileceğini sanıyor.', 'Thinks restarting the broker clears it.', 'Kalıcı mesajlar çoğu broker\'da diske yazılır ve yeniden başlatmadan sonra da durur; doğru yol boş retain yayınıdır.', 'Retained messages are typically persisted and survive restarts; the right way is an empty retained publish.'),
+    3: d('retain-broker-restart', 'Broker yeniden başlatmanın kalıcı mesajı sileceğini sanıyor.', 'Thinks restarting the broker clears it.', 'Yeniden başlatma sonrası kalıcı mesajın durması broker ayarına bağlıdır (kalıcı depolama açıksa diskten yüklenir) ve silme yöntemi değildir; standart yol boş yüklü retain yayınıdır.', 'Whether a retained message survives a restart depends on broker settings (reloaded from disk if persistence is on) and it is not a deletion method; the standard way is an empty-payload retained publish.'),
   }),
 
   // Ü6 Sensörden buluta

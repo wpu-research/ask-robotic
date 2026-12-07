@@ -1,3 +1,4 @@
+// Kaynaklar: toplu işleme %50 / <1 saat https://platform.claude.com/docs/en/build-with-claude/batch-processing ; araç hatası (is_error) https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
 // LLM dersi quiz maddesi etiketleri. Şık numaraları units-*.ts sırasını izler (0 tabanlı).
 import type { ItemTag } from '../../items'
 import { courseTagger, d } from '../course-tags'
@@ -17,6 +18,7 @@ export const LLM_ITEM_TAGS: ItemTag[] = [
     3: d('turkce-noktalama-yok', 'Türkçede noktalama olmadığını sanıyor.', 'Thinks Turkish has no punctuation.', 'Türkçede noktalama vardır; token farkı ekler ve iki baytlık harflerden gelir.', 'Turkish has punctuation; the gap comes from suffixes and two-byte letters.'),
   }),
   tag(1, 3, ['u01.token-maliyeti'], {
+    0: d('maliyet-tek-fiyat', 'Giriş ve çıkış tokenlarını tek bir fiyatla hesaplıyor.', 'Prices input and output tokens with one single rate.', 'Giriş (2 $) ve çıkış (10 $) ayrı fiyatlanır. 0,0064 $ hiçbir doğru yoldan çıkmaz: 6400 tokenın tamamı en ucuz fiyatla bile 6400 × 2 / 1 000 000 = 0,0128 $ eder.', 'Input ($2) and output ($10) are priced separately. $0.0064 cannot come from a correct route: even all 6400 tokens at the cheaper rate cost 6400 × 2 / 1,000,000 = $0.0128.'),
     1: d('maliyet-yalniz-giris', 'Yalnız giriş tokenlarının ücretlendiğini sanıyor.', 'Thinks only input tokens are billed.', '6000 × 2 / 1 000 000 = 0,012 $ yalnız girişi verir; çıkış 400 × 10 / 1 000 000 = 0,004 $ eklenir.', '6000 × 2 / 1,000,000 = $0.012 is input only; output adds 400 × 10 / 1,000,000 = $0.004.'),
     3: d('maliyet-milyon-olcegi', 'Milyon token ölçeğini yanlış uyguluyor.', 'Misapplies the per-million token scale.', 'Fiyat milyon token başınadır: toplam 0,012 + 0,004 = 0,016 $; 0,04 $ ölçek hatasıdır.', 'Prices are per million tokens: total 0.012 + 0.004 = $0.016; $0.04 is a scale error.'),
   }),
@@ -37,7 +39,7 @@ export const LLM_ITEM_TAGS: ItemTag[] = [
     3: d('kosinus-ilk-boyut', 'Yalnız ilk boyuta bakıldığını sanıyor.', 'Thinks only the first dimension is used.', 'Nokta çarpımı tüm boyutları toplar; hiçbiri atlanmaz.', 'The dot product sums over all dimensions; none is skipped.'),
   }),
   tag(2, 3, ['u02.ogretim-gommesi-siniri'], {
-    0: d('gomme-ortak-kelime-yanilgi', 'Ortak kelimeli cümlelerde de yanıldığını sanıyor.', 'Thinks it also fails on sentences with shared words.', 'Kelime ve harf üçlüsü karmasına dayandığı için ortak yüzeyde vektörler yakındır; zayıf nokta ortak yüzeyin olmamasıdır.', 'Built on word and letter-trigram hashing, shared surface makes vectors close; the weakness is no shared surface.'),
+    0: d('gomme-ortak-kelime-yanilgi', 'Ortak kelimeli cümlelerde de yanıldığını sanıyor.', 'Thinks it also fails on sentences with shared words.', 'Kelime gövdelerini ve harf üçlülerini karmayla 64 boyuta atadığı için ortak kelime/ek paylaşan cümleler yakın düşer; bu yüzey örtüşmesini yakalamaktır, sorulan zayıflık değil. Sorulan sınır, ortak yüzeyi olmayan eş anlamlılardır (kelime sırası ve olumsuzluğa duyarsızlık ayrı bir sınırdır).', 'It hashes word stems and letter trigrams into 64 dimensions, so sentences sharing words or suffixes land close; that is capturing surface overlap, not the weakness asked about. The asked limit is synonyms with no shared surface (insensitivity to word order and negation is a separate limit).'),
     2: d('gomme-ayni-cumle', 'Aynı cümlenin iki kopyasında yanılabileceğini sanıyor.', 'Thinks it can fail on two copies of the same sentence.', 'Aynı metin aynı vektörü verir; kosinüs 1 olur.', 'Identical text gives the identical vector; cosine is 1.'),
   }),
   tag(2, 4, ['u02.gomme-model-gecisi'], {
@@ -115,7 +117,7 @@ export const LLM_ITEM_TAGS: ItemTag[] = [
     3: d('arac-sonuc-tahmin', 'Araç sonucunun tahmin edildiğini sanıyor.', 'Thinks the tool result is guessed.', 'Sonuç gerçek bir çalıştırmadan gelir ve tool_result olarak modele geri verilir.', 'The result comes from a real execution and is returned as a tool_result.'),
   }),
   tag(6, 2, ['u06.arac-hata-yonetimi'], {
-    0: d('hata-sessiz-devam', 'Hatayı gizleyip döngüyü sessizce sürdürmenin uygun olduğunu sanıyor.', 'Thinks hiding the error and continuing silently is fine.', 'Yutulan hata modelin boşluğu uydurmayla doldurmasına yol açar; is_error ile bildirilmeli.', 'A swallowed error lets the model fill the gap with invention; report it with is_error.'),
+    0: d('hata-sessiz-devam', 'Hatayı gizleyip döngüyü sessizce sürdürmenin uygun olduğunu sanıyor.', 'Thinks hiding the error and continuing silently is fine.', 'Yutulan hata, modelin eksik sonucu tahminle doldurma riskini doğurur; hata is_error: true işaretli tool_result ile bildirilir, model de yeniden deneyebilir ya da durumu kullanıcıya söyler.', 'A swallowed error risks the model filling the missing result with guesses; report it as a tool_result with is_error: true so the model can retry or tell the user.'),
     1: d('hata-rastgele-sonuc', 'Hata yerine rastgele bir sonuç göndermenin işe yarayacağını sanıyor.', 'Thinks sending a random result instead of the error works.', 'Sahte sonuç modeli yanlış bilgiyle devam ettirir.', 'A fake result makes the model proceed on false information.'),
     3: d('hata-sistem-promptu', 'Hatada sistem promptunu yeniden göndermenin çözüm olduğunu sanıyor.', 'Thinks resending the system prompt solves an error.', 'Sistem promptu hata bilgisi taşımaz; model hatayı tool_result ile öğrenir.', 'The system prompt carries no error information; the model learns of it via tool_result.'),
   }),
@@ -179,7 +181,7 @@ export const LLM_ITEM_TAGS: ItemTag[] = [
   }),
   tag(9, 2, ['u09.toplu-isleme'], {
     1: d('toplu-akisli', 'Her isteği akışlı göndermenin uygun olduğunu sanıyor.', 'Thinks sending each request streamed is best.', 'Akış algılanan gecikmeyi azaltır ama fiyatı düşürmez; gece işinde gerekmez.', 'Streaming cuts perceived latency but not price; it is not needed for a night job.'),
-    2: d('toplu-en-buyuk-model', 'En büyük modeli en yüksek çabayla çalıştırmanın uygun olduğunu sanıyor.', 'Thinks running the biggest model at maximum effort is best.', 'Sınıflandırma için gereksiz maliyettir; toplu işleme yarı fiyata gider.', 'Needless cost for classification; batch processing is half price.'),
+    2: d('toplu-en-buyuk-model', 'En büyük modeli en yüksek çabayla çalıştırmanın uygun olduğunu sanıyor.', 'Thinks running the biggest model at maximum effort is best.', 'Sınıflandırma için gereksiz maliyettir; gerçek zamanlı olmayan işte Message Batches API %50 indirim sağlar (çoğu toplu iş 1 saatten kısa sürede biter).', 'Needless cost for classification; for non-real-time work the Message Batches API gives a 50% discount (most batches finish in under an hour).'),
     3: d('toplu-onbellek-kapat', 'Önbelleği kapatmanın maliyeti düşüreceğini sanıyor.', 'Thinks turning off caching lowers cost.', 'Önbellek ortak ön eki ucuza okutur; kapatmak maliyeti artırır.', 'Caching reads a shared prefix cheaply; disabling it raises cost.'),
   }),
   tag(9, 3, ['u09.akisli-cevap'], {
