@@ -588,7 +588,7 @@ describe('TkSim (elle uçuş)', () => {
     const s = new TkSim({ mode: 'sampiyona' })
     let evs: string[] = []
     for (let i = 0; i < 25; i++) evs.push(...s.advance(0.05, up)) // yüksel
-    for (let i = 0; i < 200 && !evs.includes('reset'); i++) evs.push(...s.advance(0.05, { ...NEUTRAL_STICKS, throttle: 0.02 }))
+    for (let i = 0; i < 200 && !evs.includes('reset'); i++) evs.push(...s.advance(0.05, { ...NEUTRAL_STICKS, throttle: 0 }))
     expect(evs).toContain('crash-ground'); expect(s.crashes).toBe(1); expect(s.altitude()).toBeLessThan(0.1)
   })
   it('Lise: Direk 2 alınmadan yük bırakılamaz', () => {

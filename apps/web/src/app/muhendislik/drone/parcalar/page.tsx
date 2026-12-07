@@ -4,7 +4,7 @@ import { DRONE_SIM_META } from '@/components/drone/sim-meta'
 import { PartThumb } from '@/components/parts3d/part-thumb'
 import { Icon } from '@/components/shell/icons'
 import { getLocale } from '@/i18n/server'
-import { DRONE_COURSE, UNITS } from '@/lib/drone/course'
+import { DRONE_COURSE, UNITS, unitHref } from '@/lib/drone/course'
 import { DRONE_GROUPS, DRONE_PARTS, type DroneGroup } from '@/lib/drone/parts'
 import { labHref, partBySlug, partText, type EngPart } from '@/lib/muhendislik/catalog'
 
@@ -57,7 +57,7 @@ export default async function DroneParcalar() {
                     </div>
                   )}
                   <div className="dr-links">
-                    {units.map((u) => <Link key={u.n} className="eng-chip" href={`/muhendislik/drone/unite/${u.n}`}>{en ? `Unit ${u.n}` : `${u.n}. ünite`}</Link>)}
+                    {units.map((u) => <Link key={u.n} className="eng-chip" href={unitHref(u.n)}>{en ? `Unit ${u.n}` : `${u.n}. ünite`}</Link>)}
                     {p.sim && <Link className="eng-chip" href={`/muhendislik/drone/simulasyon#sim-${p.sim}`}>{en ? 'Simulation' : 'Simülasyon'}: {DRONE_SIM_META[p.sim][lang].title}</Link>}
                     {hy.filter((h) => h.lab).map((h) => <Link key={h.slug} className="eng-chip" href={labHref(h)!}>{en ? 'Lab' : 'Laboratuvar'}: {partText(h, lang).name}</Link>)}
                   </div>

@@ -1,19 +1,41 @@
-// Drone dersi verisi: 10 ünite, iki dil eşit yapıda, simülasyon/parça/Hyvex bağlantıları geçerli, bitirme teslimleri sıralı.
+// Drone dersi verisi: 24 ünitelik müfredat (yazılan üniteler), iki dil eşit yapıda, simülasyon/parça/Hyvex bağlantıları geçerli, bitirme teslimleri sıralı.
 import { describe, expect, it } from 'vitest'
 import { DRONE_SIM_META } from '@/components/drone/sim-meta'
 import { SIM_META } from '@/components/robotik/sim-meta'
 import { partBySlug } from '@/lib/muhendislik/catalog'
 import { PROJECTS } from '@/lib/robotik/projects'
-import { UNITS } from './course'
+import nextConfig from '../../../next.config'
+import { DRONE_UNIT_TOTAL, OLD_UNIT_REDIRECTS, UNITS, unitHref, unitOf } from './course'
 import { DRONE_PARTS, dronePartOf } from './parts'
 import { CAPSTONE } from './project'
 
 const tags = (html: string) => (html.match(/<\/?[a-z0-9]+/gi) ?? []).join(' ')
 
 describe('drone üniteleri', () => {
-  it('10 ünite, sıralı; her ünitede en az bir simülasyon', () => {
-    expect(UNITS.map((u) => u.n)).toEqual([...Array(10)].map((_, i) => i + 1))
-    for (const u of UNITS) expect(u.sims.length + (u.esofSims?.length ?? 0), `ünite ${u.n}`).toBeGreaterThan(0)
+  it('1-14 ve eski içerikten taşınan 15, 17, 23, 24 mevcut; sıralı; her ünitede simülasyon ya da araç sayfası bağlantısı', () => {
+    expect(UNITS.map((u) => u.n)).toEqual([...Array(14)].map((_, i) => i + 1).concat([15, 17, 23, 24]))
+    expect(Math.max(...UNITS.map((u) => u.n))).toBeLessThanOrEqual(DRONE_UNIT_TOTAL)
+    for (const u of UNITS) {
+      expect(u.sims.length + (u.esofSims?.length ?? 0) + (u.labHref ? 1 : 0), `ünite ${u.n}`).toBeGreaterThan(0)
+      if (u.labHref) expect(u.labHref, `ünite ${u.n}`).toMatch(/^\/muhendislik\/drone\/[a-z]+$/)
+    }
+  })
+  it('Seviye 1-3 (1-14) üniteleri araç sayfasına yönlendirir ya da simülasyon taşır; Derinleş kutusu en az 6 üniteye girmiş', () => {
+    const lvl = UNITS.filter((u) => u.n <= 14)
+    expect(lvl.filter((u) => u.tr.notes.includes('dr-deep') && u.en.notes.includes('dr-deep')).length).toBeGreaterThanOrEqual(9)
+  })
+  it('eski 1-10 numaraları yeni numaralara eşlenir ve hedefler mevcut', () => {
+    for (const [old, now] of Object.entries(OLD_UNIT_REDIRECTS)) expect(unitOf(now), `eski ${old}`).toBeTruthy()
+    expect(Object.keys(OLD_UNIT_REDIRECTS)).toHaveLength(10)
+  })
+  it('next.config.ts yönlendirmeleri OLD_UNIT_REDIRECTS ile aynı ve kalıcı', async () => {
+    const rules = (await nextConfig.redirects!()).filter((r) => r.source.startsWith('/muhendislik/drone/unite/'))
+    expect(rules).toHaveLength(10)
+    for (const r of rules) {
+      expect(r.permanent).toBe(true)
+      const from = Number(r.source.split('/').pop())
+      expect(r.destination).toBe(unitHref(OLD_UNIT_REDIRECTS[from]))
+    }
   })
   it('TR ve EN aynı yapıda: hedef/kod/hata sayısı, HTML etiket dizisi, quiz cevapları', () => {
     for (const u of UNITS) {
@@ -81,7 +103,7 @@ describe('drone parçaları', () => {
 describe('bitirme projesi', () => {
   it('gereksinim/mimari/test TR-EN eşit; teslimler ünitelere sıralı bağlı; ESOF drone koluyla eşleşir', () => {
     for (const k of ['requirements', 'architecture', 'tests'] as const) expect(CAPSTONE.tr[k].length, k).toBe(CAPSTONE.en[k].length)
-    expect(CAPSTONE.deliverables.map((d) => d.afterUnit)).toEqual([3, 6, 8, 9, 10])
+    expect(CAPSTONE.deliverables.map((d) => d.afterUnit)).toEqual([5, 13, 17, 23, 24])
     for (const s of CAPSTONE.hyvex) expect(partBySlug(s), s).toBeTruthy()
     for (const p of CAPSTONE.parts) expect(dronePartOf(p), p).toBeTruthy()
     expect(PROJECTS.some((p) => p.slug === CAPSTONE.esofProject)).toBe(true)

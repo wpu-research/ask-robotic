@@ -4,7 +4,7 @@ import { CodeBlock } from '@/components/robotik/code-block'
 import { Icon } from '@/components/shell/icons'
 import { getLocale } from '@/i18n/server'
 import { missionFsmPy } from '@/lib/drone/code'
-import { DRONE_COURSE, unitOf } from '@/lib/drone/course'
+import { DRONE_COURSE, unitHref, unitOf } from '@/lib/drone/course'
 import { dronePartOf, type DronePart } from '@/lib/drone/parts'
 import { CAPSTONE } from '@/lib/drone/project'
 import { partBySlug, partText, type EngPart } from '@/lib/muhendislik/catalog'
@@ -41,7 +41,7 @@ export default async function DroneProje() {
             <ol className="rb-milestones">
               {CAPSTONE.deliverables.map((d) => (
                 <li key={d.afterUnit}>
-                  <Link href={`/muhendislik/drone/unite/${d.afterUnit}`} className="rb-ms-week">{en ? `After unit ${d.afterUnit}` : `${d.afterUnit}. üniteden sonra`}</Link>
+                  <Link href={unitHref(d.afterUnit)} className="rb-ms-week">{en ? `After unit ${d.afterUnit}` : `${d.afterUnit}. üniteden sonra`}</Link>
                   <div><b>{d[lang].title}</b><p>{d[lang].deliver}</p><small className="muted">{unitOf(d.afterUnit)?.[lang].title}</small></div>
                 </li>
               ))}

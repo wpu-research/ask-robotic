@@ -131,7 +131,7 @@ kontrolcü ve stickler (100 Hz); 41 kapılı parkur, üstten iz, telemetri HUD'u
 | T5 | `lib/drone/pyodide/`: Pyodide worker + `macx_drone` Python API + görev değerlendirici | F3 | Ajan C | bitti (testler + build geçti), Pyodide tarayıcıda denenmedi |
 | T6 | Montajdan fiziğe bağlantı (drone JSON → sim parametreleri) | F2 | T1+T3 sonrası | bitti |
 | T7 | Whoop kapı sahnesinin modüle taşınması (FPV, köşe dedektörü, kestirici, Python'dan kontrol) | F5 | — | bitti (testler geçti), tarayıcıda denenmedi |
-| T8 | Seviye 1-3 ünite içerikleri (`units-*.ts` genişletme) | F1-F3 | — | bekliyor |
+| T8 | Seviye 1-3 ünite içerikleri (`units-*.ts` genişletme) | F1-F3 | ajan | bitti (24 ünitelik numaralama, 1-14 + taşınan 15,17,23,24; /unite→/ders yönlendirme), tarayıcıda denenmedi |
 | T9 | Navigasyon/EKF, CRSF/MAVLink, YOLO, lidar, SLAM sahneleri | F4-F5 | — | bekliyor |
 | T11 | TEKNOFEST İHA yarışma parkurlarının şartnameden birebir sahnelenmesi | F5-F6 | ajan | bitti (178 test + build), tarayıcıda denenmedi |
 | T10 | Bitirme görevleri, sertifika, SHGM bilgilerinin doğrulanması | F6 | — | bekliyor |

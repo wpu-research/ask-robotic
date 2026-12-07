@@ -4,7 +4,7 @@ import { DroneSimBox } from '@/components/drone/drone-sim-box'
 import { DRONE_SIM_META, type DroneSimId } from '@/components/drone/sim-meta'
 import { Icon } from '@/components/shell/icons'
 import { getLocale } from '@/i18n/server'
-import { DRONE_COURSE, UNITS } from '@/lib/drone/course'
+import { DRONE_COURSE, UNITS, unitHref } from '@/lib/drone/course'
 
 export const metadata: Metadata = { title: 'Drone simülasyonları' }
 
@@ -29,7 +29,7 @@ export default async function DroneSimulasyonlar() {
           return (
             <div key={id}>
               <DroneSimBox id={id} lang={lang} />
-              {u && <p className="muted rb-small"><Link href={`/muhendislik/drone/unite/${u.n}`}>{en ? `Unit ${u.n}` : `${u.n}. ünite`}: {u[lang].title}</Link></p>}
+              {u && <p className="muted rb-small"><Link href={unitHref(u.n)}>{en ? `Unit ${u.n}` : `${u.n}. ünite`}: {u[lang].title}</Link></p>}
             </div>
           )
         })}

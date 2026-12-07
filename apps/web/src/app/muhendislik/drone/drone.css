@@ -181,3 +181,9 @@
 .wh-err, .wh-out { margin: 0; padding: 8px 10px; border-radius: 8px; overflow-x: auto; font: .78rem/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
 .wh-err { border: 1px solid #d73027; color: #b4231b; background: color-mix(in srgb, #d73027 8%, var(--surface)); }
 .wh-out { border: 1px solid var(--border); background: var(--surface-2); max-height: 160px; }
+
+/* "Derinleş" kutusu: matematiği ayrı bir blokta verir (ders notları içinde). */
+.rb-prose .dr-deep { border: 1px solid var(--border); border-left: 3px solid var(--eng); border-radius: 8px; background: var(--surface); padding: 4px 16px; margin: 14px 0 18px; }
+.rb-prose .dr-deep > summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.rb-prose .dr-deep[open] > summary { margin-bottom: 4px; }
+.dr-units .dr-level th { background: var(--surface); color: var(--eng); text-align: left; font-size: .9rem; }

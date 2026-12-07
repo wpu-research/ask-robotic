@@ -28,7 +28,7 @@ describe('garaj → uçuş aktarımı', () => {
     const s = mem(); saveForFlight(createBuild(sel), s)
     const sim = new FpvSim(loadForFlight(s)!.params)
     const zero = { roll: 0, pitch: 0, yaw: 0 }
-    for (let i = 0; i < 40; i++) sim.advance(1 / 60, { ...zero, throttle: 0.6 })
+    for (let i = 0; i < 40; i++) sim.advance(1 / 60, { ...zero, throttle: 0.8 })
     expect(altitude(sim.q)).toBeGreaterThan(0.3)
     for (let i = 0; i < 60; i++) sim.advance(1 / 60, { ...zero, throttle: 0.5 })
     expect(sim.crashes).toBe(0)

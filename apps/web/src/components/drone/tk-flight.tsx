@@ -377,7 +377,7 @@ export function TkFlight({ lang, mode, course = 'kare', category = 'lise', seed 
         </div>
       )}
       <ul className="dr-fpv-help">
-        <li><kbd>W</kbd>/<kbd>S</kbd> {t('gaz (tutulur, ortası askıda)', 'throttle (held, mid = hover)')} · <kbd>A</kbd>/<kbd>D</kbd> {t('sapma', 'yaw')} · <kbd>↑</kbd><kbd>↓</kbd> {t('yunuslama', 'pitch')} · <kbd>←</kbd><kbd>→</kbd> {t('yuvarlanma', 'roll')}</li>
+        <li><kbd>W</kbd>/<kbd>S</kbd> {t('gaz (tutulur; Angle: ortası irtifa sabit, yukarı tırman, aşağı in)', 'throttle (held; Angle: mid holds altitude, up climbs, down descends)')} · <kbd>A</kbd>/<kbd>D</kbd> {t('sapma', 'yaw')} · <kbd>↑</kbd><kbd>↓</kbd> {t('yunuslama', 'pitch')} · <kbd>←</kbd><kbd>→</kbd> {t('yuvarlanma', 'roll')}</li>
         <li><kbd>M</kbd> Angle/Acro · <kbd>C</kbd> {t('kamera', 'camera')} · <kbd>R</kbd>/<kbd>Space</kbd> {t('sıfırla', 'reset')} · <kbd>X</kbd> {t('gazı kes', 'cut throttle')}{mode === 'lise2' && <> · <kbd>B</kbd> {t('yük bırak', 'drop payload')}</>}</li>
       </ul>
     </div>

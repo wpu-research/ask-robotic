@@ -7,7 +7,7 @@ import { Quiz } from '@/components/robotik/quiz'
 import { SimBox } from '@/components/robotik/sim-box'
 import { Icon } from '@/components/shell/icons'
 import { getLocale } from '@/i18n/server'
-import { DRONE_COURSE, PILLAR_TEXT, UNITS, unitOf } from '@/lib/drone/course'
+import { DRONE_COURSE, DRONE_UNIT_TOTAL, levelOf, PILLAR_TEXT, UNITS, unitHref, unitOf } from '@/lib/drone/course'
 import { dronePartOf, type DronePart } from '@/lib/drone/parts'
 import { CAPSTONE } from '@/lib/drone/project'
 import { labHref, partBySlug, partText, type EngPart } from '@/lib/muhendislik/catalog'
@@ -27,7 +27,9 @@ export default async function Unite({ params }: { params: Promise<{ n: string }>
   const lang = await getLocale()
   const en = lang === 'en'
   const t = u[lang]
-  const prev = unitOf(u.n - 1), next = unitOf(u.n + 1)
+  const idx = UNITS.findIndex((x) => x.n === u.n)
+  const prev = UNITS[idx - 1], next = UNITS[idx + 1]
+  const lvl = levelOf(u.n)
   const parts = u.parts.map(dronePartOf).filter((p): p is DronePart => !!p)
   const hyvex = [...new Set(parts.flatMap((p) => p.hyvex))].map(partBySlug).filter((p): p is EngPart => !!p)
   const labs = hyvex.filter((p) => p.lab)
@@ -45,7 +47,7 @@ export default async function Unite({ params }: { params: Promise<{ n: string }>
           <ol>
             {UNITS.map((x) => (
               <li key={x.n}>
-                <Link href={`/muhendislik/drone/unite/${x.n}`} className={x.n === u.n ? 'on' : undefined} aria-current={x.n === u.n ? 'page' : undefined}>
+                <Link href={unitHref(x.n)} className={x.n === u.n ? 'on' : undefined} aria-current={x.n === u.n ? 'page' : undefined}>
                   <span className="k">{x.n}</span><span>{x[lang].title}</span>
                 </Link>
               </li>
@@ -54,7 +56,7 @@ export default async function Unite({ params }: { params: Promise<{ n: string }>
           </ol>
         </nav>
         <article className="rb-art">
-          <p className="rb-of">{en ? `Unit ${u.n} of ${UNITS.length}` : `${u.n}. ünite / ${UNITS.length}`}</p>
+          <p className="rb-of">{en ? `Unit ${u.n} of ${DRONE_UNIT_TOTAL}` : `${u.n}. ünite / ${DRONE_UNIT_TOTAL}`}{lvl ? ` · ${en ? 'Level' : 'Seviye'} ${lvl.n}: ${lvl[lang]}` : ''}</p>
           <h1>{t.title}</h1>
           <p className="dr-tags">{u.pillars.map((p) => <span key={p} className="eng-tag eng-tag-lab">{PILLAR_TEXT[p][lang]}</span>)}</p>
 
@@ -77,6 +79,7 @@ export default async function Unite({ params }: { params: Promise<{ n: string }>
           <section className="rb-box">
             <h3>{en ? 'Simulation task' : 'Simülasyon görevi'}</h3>
             <p>{t.lab}</p>
+            {u.labHref && <p><Link className="btn btn-primary" href={u.labHref}>{en ? 'Open the lab page' : 'Laboratuvar sayfasını aç'} <Icon name="arrowRight" size={16} /></Link></p>}
           </section>
 
           {t.code.length > 0 && (
@@ -127,9 +130,9 @@ export default async function Unite({ params }: { params: Promise<{ n: string }>
           )}
 
           <nav className="rb-pager" aria-label={en ? 'Units' : 'Üniteler'}>
-            {prev ? <Link href={`/muhendislik/drone/unite/${prev.n}`}><small>{en ? 'Previous unit' : 'Önceki ünite'}</small>{prev[lang].title}</Link> : <span />}
+            {prev ? <Link href={unitHref(prev.n)}><small>{en ? 'Previous unit' : 'Önceki ünite'}</small>{prev[lang].title}</Link> : <span />}
             {next
-              ? <Link href={`/muhendislik/drone/unite/${next.n}`} className="r"><small>{en ? 'Next unit' : 'Sonraki ünite'}</small>{next[lang].title}</Link>
+              ? <Link href={unitHref(next.n)} className="r"><small>{en ? 'Next unit' : 'Sonraki ünite'}</small>{next[lang].title}</Link>
               : <Link href="/muhendislik/drone/proje" className="r"><small>{en ? 'Next' : 'Sıradaki'}</small>{CAPSTONE[lang].title}</Link>}
           </nav>
         </article>

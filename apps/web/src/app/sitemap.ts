@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { DEMOS } from '@/lib/cv-demolar'
-import { UNITS } from '@/lib/drone/course'
+import { UNITS, unitHref } from '@/lib/drone/course'
 import { UNITS as LLM_UNITS } from '@/lib/llm/course'
 import { UNITS as ROBOT_UNITS } from '@/lib/robot-kolu/course'
 import { RPI_COURSE } from '@/lib/rpi/course'
@@ -22,7 +22,7 @@ const PAGES = [
   '/makine-ogrenmesi', '/laboratuvar', '/parcalar', '/muhendislik', '/muhendislik/robotik',
   '/muhendislik/drone', '/muhendislik/drone/parcalar', '/muhendislik/drone/simulasyon', '/muhendislik/drone/proje',
   '/muhendislik/drone/ucus', '/muhendislik/drone/garaj', '/muhendislik/drone/kod', '/muhendislik/drone/whoop', '/muhendislik/drone/teknofest',
-  ...UNITS.map((u) => `/muhendislik/drone/unite/${u.n}`),
+  ...UNITS.map((u) => unitHref(u.n)),
   ...[RPI_COURSE, STM32_COURSE].flatMap((c) => [`/muhendislik/${c.slug}`, `/muhendislik/${c.slug}/simulasyon`, `/muhendislik/${c.slug}/proje`, ...c.units.map((u) => `/muhendislik/${c.slug}/unite/${u.n}`)]), ...LESSONS.map((l) => `/makine-ogrenmesi/${l.slug}`),
   '/muhendislik/iot', '/muhendislik/iot/simulasyon', '/muhendislik/iot/proje', ...IOT_UNITS.map((u) => `/muhendislik/iot/unite/${u.n}`),
   '/muhendislik/sensor-ml', '/muhendislik/sensor-ml/simulasyon', '/muhendislik/sensor-ml/proje', ...SML_UNITS.map((u) => `/muhendislik/sensor-ml/unite/${u.n}`),

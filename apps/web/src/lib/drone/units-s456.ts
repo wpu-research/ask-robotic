@@ -1,57 +1,11 @@
-// Drone dersi üniteleri 6–10: kaskad yönelim, navigasyon, PX4/MAVLink/MAVSDK, ROS 2 + SITL + hassas iniş, güvenlik ve bitirme.
+// Seviye 4-6 taşınan içerik (bu işte yalnız eski içerik): eski 7 → 15, eski 8 → 17, eski 9 → 23, eski 10 → 24.
+// 16, 18, 19-22 numaralı üniteler henüz yazılmadı; listede olmadıkları için sayfaları yok.
 import type { Unit } from './course'
-import { arucoPy, cascadeCpp, failsafeTxt, mavsdkPy, missionFsmPy, navPy, offboardPy, pymavlinkPy, sitlBash } from './code'
+import { arucoPy, failsafeTxt, mavsdkPy, missionFsmPy, navPy, offboardPy, pymavlinkPy, sitlBash } from './code'
 
-export const UNITS_B: Unit[] = [
+export const UNITS_S456: Unit[] = [
   {
-    n: 6, pillars: ['sim', 'yazilim'], sims: ['roll'], parts: ['fc', 'imu', 'esc'],
-    tr: {
-      title: 'PID II: kaskad yönelim denetimi, gürültü ve süzgeçler',
-      summary: 'Açı P → hız PID; iç döngü hızı, D teriminin gürültüyü büyütmesi, alçak geçiren ve çentik süzgeçleri.',
-      goals: ['Kaskad yapıyı (açı → açısal hız → tork) kurmak ve neden kullanıldığını açıklamak', 'İç ve dış döngü bant genişliği ayrımını simülasyonda göstermek', 'Jiroskop gürültüsünün D terimiyle motorlara nasıl taşındığını ölçmek', 'Alçak geçiren, çentik ve devir tabanlı süzgeçlerin yerini söylemek'],
-      notes: `<p>Bir multirotorun yönelimi iki iç içe döngüyle denetlenir. Dış döngü açı hatasını bir <b>açısal hız hedefine</b> çevirir; iç döngü jiroskobu kullanarak bu hızı tutar ve bir tork (motor farkı) üretir.</p>
-<div class="eq">ω<sub>hedef</sub> = K<sub>açı</sub> (θ<sub>hedef</sub> − θ) &nbsp;→&nbsp; τ = PID(ω<sub>hedef</sub> − ω<sub>jiro</sub>) &nbsp;→&nbsp; karıştırıcı</div>
-<p>Neden kaskad? Jiroskop doğrudan ve hızlı ölçer; iç döngü motor gecikmesini, bozucu torku ve eylemsizlik belirsizliğini dış döngüye ulaşmadan bastırır. Kural: iç döngü dıştakinden belirgin biçimde hızlı olmalı (tipik 4–10 kat). PX4\'te açı döngüsü <code>MC_ROLL_P</code>, hız döngüsü <code>MC_ROLLRATE_P/I/D</code>; hız döngüsü 1 kHz ve üstünde çalışır.</p>
-<h3>Gürültü ve D terimi</h3>
-<p>D terimi sinyalin türevini alır; türev yüksek frekansı büyütür. Jiroskoptaki küçük gürültü D üzerinden motor komutuna büyük titreşim olarak gider: motorlar ısınır, kestirim bozulur. Çare süzmektir, ama her süzgeç gecikme ekler ve gecikme kararlılık payını yer.</p>
-<ul><li><b>Alçak geçiren</b> (jiroskop ve D terimi için, tipik 30–100 Hz).</li><li><b>Çentik süzgeci</b>: gövde rezonansı ya da pervane frekansı gibi dar bir bandı keser. Çift yönlü DShot\'tan gelen motor devriyle frekansı uçuşta izleyen <b>devir tabanlı çentik</b> (RPM filter) bugün en etkili yöntemdir.</li><li>PX4\'te FFT tabanlı dinamik çentik de vardır; önce kayıttan (ULog) spektruma bak, sonra süzgeç seç.</li></ul>`,
-      code: [cascadeCpp('tr')],
-      lab: 'Yönelim simülasyonunda: (1) varsayılan ayarda aşım ve oturma süresini not et. (2) Açı P\'yi 15\'e çıkar: aşım ne oldu? Hız P\'yi 0,3\'e çıkararak düzelt. (3) Hız D\'yi 0,01, jiroskop gürültüsünü 3 °/s yap: tork gürültüsü kaç kat arttı? D süzgecini 10 Hz\'e indir ve 200 Hz\'e çıkar, farkı açıkla. (4) 0,05 N·m bozucu tork ver; Hız I = 0 ile kalan açı hatasını ölç, sonra I\'yı 0,6\'ya çıkar.',
-      pitfalls: ['Dış döngüyü iç döngüden hızlı ayarlamak: iç döngü hedefe yetişemez, sistem salınır.', 'Gürültüyü D kazancını sıfırlayarak "çözmek": sönüm gider, aşım büyür. Önce süz.', 'Süzgeç kesimini gereğinden düşük seçmek: gecikme artar, kararlılık payı azalır.', 'Spektruma bakmadan çentik koymak: yanlış frekanstaki çentik yalnız gecikme ekler.'],
-      se: `<p>Kontrol yazılımı <b>gerçek zamanlıdır</b>: doğru sonuç geç gelirse yanlıştır.</p>
-<ul><li>Döngü süresini ölç ve kaydet (PX4: <code>perf</code> sayaçları); en kötü durum yürütme süresi (WCET) bütçesini aşmamalı.</li><li>Hız döngüsünü bir RTOS görevine ya da zamanlayıcı kesmesine koy; dinamik bellek ayırma, kilit ve bloklayan G/Ç kullanma.</li></ul>`,
-      quiz: [
-        { q: 'Kaskad denetimde iç döngü (açısal hız) dış döngüye göre nasıl olmalıdır?', options: ['Belirgin biçimde daha hızlı (tipik 4–10 kat)', 'Aynı hızda', 'Daha yavaş', 'Fark etmez, ikisi bağımsızdır'], answer: 0, why: 'Dış döngü, iç döngünün hedefi anında izlediğini varsayar; bu ancak iç döngü çok daha hızlıysa geçerlidir.' },
-        { q: 'Jiroskop gürültüsü en çok hangi terim üzerinden motorlara taşınır?', options: ['P', 'I', 'İleri besleme', 'D'], answer: 3, why: 'Türev yüksek frekanslı gürültüyü büyütür; I ise gürültüyü ortalayarak bastırır.' },
-        { q: 'PX4\'te MC_ROLL_P parametresi neyi neye çevirir?', options: ['Tork komutunu motor PWM\'ine', 'Açı hatasını açısal hız hedefine', 'Jiroskop verisini açıya', 'Gaz çubuğunu itkiye'], answer: 1, why: 'Dış (açı) döngüsünün P kazancıdır; çıktısı hız döngüsünün hedefidir.' },
-        { q: 'Devir tabanlı çentik süzgeci (RPM filter) motor frekansını nereden öğrenir?', options: ['Barometreden', 'GPS\'ten', 'Çift yönlü DShot telemetrisinden', 'Kumandadan'], answer: 2, why: 'ESC her motorun devrini DShot hattından geri yollar; süzgeç çentik frekansını buna göre kaydırır.' },
-      ],
-    },
-    en: {
-      title: 'PID II: cascaded attitude control, noise and filters',
-      summary: 'Angle P → rate PID; inner-loop speed, how the D term amplifies noise, low-pass and notch filters.',
-      goals: ['Build the cascade (angle → angular rate → torque) and explain why it is used', 'Show the separation of inner and outer loop bandwidth in simulation', 'Measure how gyro noise reaches the motors through the D term', 'Say where low-pass, notch and RPM-based filters belong'],
-      notes: `<p>A multirotor\'s attitude is controlled by two nested loops. The outer loop turns angle error into an <b>angular rate setpoint</b>; the inner loop holds that rate using the gyro and produces a torque (a motor difference).</p>
-<div class="eq">ω<sub>sp</sub> = K<sub>angle</sub> (θ<sub>sp</sub> − θ) &nbsp;→&nbsp; τ = PID(ω<sub>sp</sub> − ω<sub>gyro</sub>) &nbsp;→&nbsp; mixer</div>
-<p>Why a cascade? The gyro measures directly and fast; the inner loop suppresses motor lag, disturbance torque and inertia uncertainty before they reach the outer loop. Rule: the inner loop must be clearly faster than the outer one (typically 4–10 times). In PX4 the angle loop is <code>MC_ROLL_P</code> and the rate loop <code>MC_ROLLRATE_P/I/D</code>; the rate loop runs at 1 kHz or more.</p>
-<h3>Noise and the D term</h3>
-<p>The D term takes the derivative of the signal, and differentiation amplifies high frequencies. Small gyro noise reaches the motor command through D as large vibration: the motors heat up and the estimate degrades. The cure is filtering, but every filter adds delay and delay eats stability margin.</p>
-<ul><li><b>Low-pass</b> (for the gyro and the D term, typically 30–100 Hz).</li><li><b>Notch filter</b>: cuts a narrow band such as a frame resonance or the propeller frequency. The <b>RPM-based notch</b> (RPM filter), which tracks the frequency in flight using motor RPM from bidirectional DShot, is the most effective method today.</li><li>PX4 also has an FFT-based dynamic notch; look at the spectrum in a log (ULog) first, then choose a filter.</li></ul>`,
-      code: [cascadeCpp('en')],
-      lab: 'In the attitude simulation: (1) note overshoot and settling time with the defaults. (2) Raise Angle P to 15: what happened to overshoot? Fix it by raising Rate P to 0.3. (3) Set Rate D to 0.01 and gyro noise to 3 °/s: by what factor did torque noise grow? Lower the D filter to 10 Hz and raise it to 200 Hz, and explain the difference. (4) Add a 0.05 N·m disturbance torque; measure the remaining angle error with Rate I = 0, then raise I to 0.6.',
-      pitfalls: ['Tuning the outer loop faster than the inner one: the inner loop cannot keep up and the system oscillates.', '"Fixing" noise by zeroing the D gain: damping is lost and overshoot grows. Filter first.', 'Choosing a filter cutoff lower than necessary: delay grows and stability margin shrinks.', 'Adding a notch without looking at the spectrum: a notch at the wrong frequency only adds delay.'],
-      se: `<p>Control software is <b>real-time</b>: a correct result that arrives late is wrong.</p>
-<ul><li>Measure and log the loop time (PX4: <code>perf</code> counters); the worst-case execution time (WCET) must stay inside its budget.</li><li>Put the rate loop in an RTOS task or a timer interrupt; no dynamic memory allocation, locks or blocking I/O.</li></ul>`,
-      quiz: [
-        { q: 'In cascaded control, how should the inner (rate) loop compare with the outer loop?', options: ['Clearly faster (typically 4–10 times)', 'The same speed', 'Slower', 'It does not matter, they are independent'], answer: 0, why: 'The outer loop assumes the inner loop tracks its setpoint instantly; that only holds if the inner loop is much faster.' },
-        { q: 'Through which term does gyro noise reach the motors most?', options: ['P', 'I', 'Feedforward', 'D'], answer: 3, why: 'The derivative amplifies high-frequency noise; I averages noise out.' },
-        { q: 'In PX4, what does MC_ROLL_P convert into what?', options: ['Torque command into motor PWM', 'Angle error into an angular rate setpoint', 'Gyro data into an angle', 'The throttle stick into thrust'], answer: 1, why: 'It is the P gain of the outer (angle) loop; its output is the rate loop\'s setpoint.' },
-        { q: 'Where does an RPM-based notch filter get the motor frequency from?', options: ['The barometer', 'The GPS', 'Bidirectional DShot telemetry', 'The transmitter'], answer: 2, why: 'The ESC sends each motor\'s RPM back on the DShot line; the filter moves its notch frequency accordingly.' },
-      ],
-    },
-  },
-  {
-    n: 7, pillars: ['parca', 'sim', 'yazilim'], sims: ['mission'], simCfg: { mission: { landing: 'gps' } }, parts: ['gps', 'mag', 'telemetry'],
+    n: 15, pillars: ['parca', 'sim', 'yazilim'], sims: ['mission'], simCfg: { mission: { landing: 'gps' } }, parts: ['gps', 'mag', 'telemetry'],
     tr: {
       title: 'Navigasyon: GPS, EKF ve ara nokta görevi',
       summary: 'GNSS hatası, EKF2, konum P → hız PI → eğim kaskadı; varış yarıçapı ve rüzgâr.',
@@ -98,7 +52,7 @@ export const UNITS_B: Unit[] = [
     },
   },
   {
-    n: 8, pillars: ['yazilim', 'sim'], sims: [], esofSims: ['drone'], parts: ['fc', 'telemetry', 'rc'],
+    n: 17, pillars: ['yazilim', 'sim'], sims: [], esofSims: ['drone'], parts: ['fc', 'telemetry', 'rc'],
     tr: {
       title: 'PX4 mimarisi, uçuş kipleri, MAVLink ve MAVSDK',
       summary: 'uORB modülleri, Position/Mission/Offboard kipleri, MAVLink mesajları ve MAVSDK-Python ile görev.',
@@ -145,7 +99,7 @@ export const UNITS_B: Unit[] = [
     },
   },
   {
-    n: 9, pillars: ['yazilim', 'sim', 'parca'], sims: ['mission'], simCfg: { mission: { landing: 'vision' } }, esofSims: ['ros'], parts: ['camera', 'range', 'fc'],
+    n: 23, pillars: ['yazilim', 'sim', 'parca'], sims: ['mission'], simCfg: { mission: { landing: 'vision' } }, esofSims: ['ros'], parts: ['camera', 'range', 'fc'],
     tr: {
       title: 'ROS 2 + PX4, SITL ve görüyle hassas iniş',
       summary: 'uXRCE-DDS köprüsü, offboard denetim, PX4 SITL + Gazebo kurulumu ve ArUco ile hassas iniş.',
@@ -158,7 +112,7 @@ export const UNITS_B: Unit[] = [
 <h3>Görüyle hassas iniş</h3>
 <p>Aşağı bakan kamera ArUco işaretçisini bulur, <code>solvePnP</code> ile işaretçinin kameraya göre konumunu hesaplar. İki yol vardır: (1) görev bilgisayarı yatay hız komutu üretir ve hizalanınca alçalır (görsel servo), (2) konum <code>LANDING_TARGET</code> olarak PX4\'e verilir ve yerleşik Precision Land kipi gerisini yapar. GPS\'le metrelerce olan iniş hatası böylece santimetrelere iner.</p>`,
       code: [sitlBash('tr'), offboardPy('tr'), arucoPy('tr')],
-      lab: 'Görev simülasyonunda iniş kaynağı "ArUco kamerası" iken görevi birkaç kez çalıştır ve iniş hatasını GPS\'li 7. ünitedekiyle karşılaştır. Kamera hangi anda devreye giriyor (mavi kestirim)? ESOF 323 ROS 2 grafiği simülasyonunda bir düğümü durdurup hangi konuların sustuğuna bak: offboard düğümün çökerse PX4 ne yapmalı? Linux ya da WSL2 kullanıyorsan kabuk adımlarıyla SITL\'i kur ve offboard düğümünü çalıştır.',
+      lab: 'Görev simülasyonunda iniş kaynağı "ArUco kamerası" iken görevi birkaç kez çalıştır ve iniş hatasını GPS\'li 15. ünitedekiyle karşılaştır. Kamera hangi anda devreye giriyor (mavi kestirim)? ESOF 323 ROS 2 grafiği simülasyonunda bir düğümü durdurup hangi konuların sustuğuna bak: offboard düğümün çökerse PX4 ne yapmalı? Linux ya da WSL2 kullanıyorsan kabuk adımlarıyla SITL\'i kur ve offboard düğümünü çalıştır.',
       pitfalls: ['px4_msgs dalını PX4 sürümüyle eşleştirmemek: mesajlar uyuşmaz, konular boş görünür.', 'Offboard\'a akış başlamadan geçmeye çalışmak: PX4 reddeder.', 'NED ile ENU\'yu karıştırmak: drone yükselmek yerine yere iner.', 'Kamera kalibrasyonu yapmadan solvePnP kullanmak: mesafe ve konum hatalı çıkar.'],
       se: `<p>SITL, <b>sürekli entegrasyonun</b> parçası olabilir: her değişiklikte başsız (headless) Gazebo\'da görev çalıştırılır.</p>
 <ul><li><code>HEADLESS=1 make px4_sitl gz_x500</code> ile görüntüsüz başlat, betikle görevi uçur, ULog\'dan kabul ölçütlerini ölç.</li><li>Senaryoları kod olarak tut (rüzgâr, GPS kaybı, bağlantı kesilmesi); her biri bir test olsun.</li></ul>`,
@@ -181,7 +135,7 @@ export const UNITS_B: Unit[] = [
 <h3>Vision-based precision landing</h3>
 <p>A down-facing camera finds the ArUco marker and computes its position relative to the camera with <code>solvePnP</code>. There are two routes: (1) the companion computer produces horizontal velocity commands and descends once aligned (visual servoing), (2) the position is given to PX4 as <code>LANDING_TARGET</code> and the built-in Precision Land mode does the rest. A landing error of metres with GPS drops to centimetres this way.</p>`,
       code: [sitlBash('en'), offboardPy('en'), arucoPy('en')],
-      lab: 'In the mission simulation run the mission several times with "ArUco camera" as the landing source and compare the landing error with the GPS landing of unit 7. At what moment does the camera take over (blue estimate)? In the ESOF 323 ROS 2 graph simulation stop a node and see which topics go quiet: if your offboard node crashes, what should PX4 do? If you use Linux or WSL2, set up SITL with the shell steps and run the offboard node.',
+      lab: 'In the mission simulation run the mission several times with "ArUco camera" as the landing source and compare the landing error with the GPS landing of unit 15. At what moment does the camera take over (blue estimate)? In the ESOF 323 ROS 2 graph simulation stop a node and see which topics go quiet: if your offboard node crashes, what should PX4 do? If you use Linux or WSL2, set up SITL with the shell steps and run the offboard node.',
       pitfalls: ['Not matching the px4_msgs branch to the PX4 version: messages do not match and topics look empty.', 'Trying to enter offboard before the stream starts: PX4 rejects it.', 'Mixing up NED and ENU: the drone lands instead of climbing.', 'Using solvePnP without camera calibration: distance and position come out wrong.'],
       se: `<p>SITL can be part of <b>continuous integration</b>: run a mission in headless Gazebo on every change.</p>
 <ul><li>Start without graphics using <code>HEADLESS=1 make px4_sitl gz_x500</code>, fly the mission from a script and measure the acceptance criteria from the ULog.</li><li>Keep scenarios as code (wind, GPS loss, link loss); each one is a test.</li></ul>`,
@@ -194,7 +148,7 @@ export const UNITS_B: Unit[] = [
     },
   },
   {
-    n: 10, pillars: ['yazilim', 'sim', 'parca'], sims: ['flight', 'mission'], simCfg: { mission: { landing: 'vision' } }, parts: ['rc', 'telemetry', 'lipo'],
+    n: 24, pillars: ['yazilim', 'sim', 'parca'], sims: ['flight', 'mission'], simCfg: { mission: { landing: 'vision' } }, parts: ['rc', 'telemetry', 'lipo'],
     tr: {
       title: 'Güvenlik, failsafe, mevzuat ve bitirme projesi',
       summary: 'Tehlike analizi, PX4 failsafe ve sanal çit, Türkiye\'de SHGM kuralları; bitirme projesinin planı.',

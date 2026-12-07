@@ -4,13 +4,13 @@ import { DRONE_SIM_META, type DroneSimId } from '@/components/drone/sim-meta'
 import { SIM_META } from '@/components/robotik/sim-meta'
 import { Icon } from '@/components/shell/icons'
 import { getLocale } from '@/i18n/server'
-import { DRONE_COURSE, PILLAR_TEXT, UNITS } from '@/lib/drone/course'
+import { DRONE_COURSE, DRONE_UNIT_TOTAL, PILLAR_TEXT, UNITS, levelOf, unitHref } from '@/lib/drone/course'
 import { DRONE_PARTS } from '@/lib/drone/parts'
 import { CAPSTONE } from '@/lib/drone/project'
 
 export const metadata: Metadata = {
   title: 'Drone mühendisliği',
-  description: 'Büyükler için drone dersi: parça, simülasyon ve yazılım birlikte. 10 ünite, tarayıcıda 7 simülasyon, PX4, MAVLink, MAVSDK ve ROS 2.',
+  description: 'Büyükler için drone dersi: parça, simülasyon ve yazılım birlikte. 24 ünite (6 seviye), tarayıcıda 7 simülasyon, PX4, MAVLink, MAVSDK ve ROS 2.',
 }
 
 export default async function DroneDersi() {
@@ -30,12 +30,12 @@ export default async function DroneDersi() {
         <p className="lead">{c.lede}</p>
         <p className="dr-meta">{c.level}. {c.prereq}</p>
         <dl className="eng-stats">
-          <div><dt>{en ? 'Units' : 'Ünite'}</dt><dd>{UNITS.length}</dd></div>
+          <div><dt>{en ? 'Units' : 'Ünite'}</dt><dd>{DRONE_UNIT_TOTAL}</dd></div>
           <div><dt>{en ? 'Simulations' : 'Simülasyon'}</dt><dd>{sims.length}</dd></div>
           <div><dt>{en ? 'Parts' : 'Parça'}</dt><dd>{DRONE_PARTS.length}</dd></div>
         </dl>
         <p className="rb-actions">
-          <Link className="btn btn-primary" href="/muhendislik/drone/unite/1" data-testid="drone-start">{en ? 'Start with unit 1' : '1. üniteyle başla'}</Link>
+          <Link className="btn btn-primary" href={unitHref(1)} data-testid="drone-start">{en ? 'Start with unit 1' : '1. üniteyle başla'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/simulasyon">{en ? 'All simulations' : 'Tüm simülasyonlar'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/ucus" data-testid="drone-fly">{en ? 'Fly a drone' : 'Drone uçur'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/garaj" data-testid="drone-garaj">{en ? 'Build a drone' : 'Drone kur (Garaj)'}</Link>
@@ -58,7 +58,7 @@ export default async function DroneDersi() {
             <b>{en ? 'Physics you can turn the knobs of' : 'Düğmeleri çevrilebilen fizik'}</b>
             <span>{en ? 'Thrust-to-weight, flight time, altitude and attitude PID, motor mixer, sensor fusion and a waypoint mission with precision landing. Real units, deterministic results.' : 'İtki/ağırlık, uçuş süresi, irtifa ve yönelim PID\'i, motor karıştırıcı, sensör füzyonu ve hassas inişli ara nokta görevi. Gerçek birimler, deterministik sonuçlar.'}</span>
           </Link>
-          <Link href="/muhendislik/drone/unite/8" className="dr-pillar" data-testid="drone-pillar-software">
+          <Link href={unitHref(17)} className="dr-pillar" data-testid="drone-pillar-software">
             <small>{PILLAR_TEXT.yazilim[lang]}</small>
             <b>{en ? 'Code that flies' : 'Uçan kod'}</b>
             <span>{en ? 'PID and filters in C++ and Python, PX4 architecture and flight modes, MAVLink, MAVSDK-Python, ROS 2 over uXRCE-DDS, PX4 SITL + Gazebo, ArUco precision landing, failsafes.' : 'C++ ve Python\'da PID ve süzgeçler, PX4 mimarisi ve uçuş kipleri, MAVLink, MAVSDK-Python, uXRCE-DDS ile ROS 2, PX4 SITL + Gazebo, ArUco ile hassas iniş, failsafe\'ler.'}</span>
@@ -72,14 +72,19 @@ export default async function DroneDersi() {
           <table className="rb-table dr-units">
             <thead><tr><th>{en ? 'Unit' : 'Ünite'}</th><th>{en ? 'Topic' : 'Konu'}</th><th>{en ? 'Pillars' : 'Ayaklar'}</th><th>{en ? 'Simulations' : 'Simülasyonlar'}</th></tr></thead>
             <tbody>
-              {UNITS.map((u) => (
-                <tr key={u.n}>
+              {UNITS.flatMap((u, i) => {
+                const lv = levelOf(u.n)
+                const head = lv && levelOf(UNITS[i - 1]?.n ?? 0) !== lv
+                return [
+                  head && <tr key={`l${lv.n}`} className="dr-level"><th colSpan={4}>{en ? `Level ${lv.n}: ` : `Seviye ${lv.n}: `}{lv[lang]}</th></tr>,
+                  <tr key={u.n}>
                   <td className="n">{u.n}</td>
-                  <td><Link href={`/muhendislik/drone/unite/${u.n}`} data-testid={`drone-unit-${u.n}`}>{u[lang].title}</Link><br /><span className="rb-tcell">{u[lang].summary}</span></td>
+                  <td><Link href={unitHref(u.n)} data-testid={`drone-unit-${u.n}`}>{u[lang].title}</Link><br /><span className="rb-tcell">{u[lang].summary}</span></td>
                   <td><span className="dr-tags">{u.pillars.map((p) => <span key={p} className="eng-tag">{PILLAR_TEXT[p][lang]}</span>)}</span></td>
                   <td className="rb-tcell">{[...u.sims.map((s) => DRONE_SIM_META[s][lang].title), ...(u.esofSims ?? []).map((s) => `${SIM_META[s][lang].title} (ESOF 323)`)].join(', ')}</td>
-                </tr>
-              ))}
+                </tr>,
+                ]
+              })}
             </tbody>
           </table>
         </div>

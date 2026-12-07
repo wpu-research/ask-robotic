@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { eulerFromQuat, quadInit, quadStep, quatFromEuler, type V3 } from '../flight3d'
 import { DEG, G } from '../physics'
-import { FlightController, NEUTRAL_STICKS, type Sticks } from './controller'
+import { FlightController, climbFromStick, NEUTRAL_STICKS, type Sticks } from './controller'
 import { buildCourse, courseInit, courseStep, gateCross, type Gate } from './course'
 import { FpvSim } from './fpv-sim'
 import { KeyboardSticks, KEYS, deadzone, padToSticks } from './input'
@@ -104,6 +104,13 @@ describe('kaskad kontrolcü', () => {
     expect(Math.abs(s.att[0])).toBeLessThan(0.02); expect(Math.abs(s.att[1])).toBeLessThan(0.02)
     expect(Math.hypot(...s.vel)).toBeLessThan(0.1)
   })
+  it('Angle irtifa tutma: gaz ortada ve ileri eğikken irtifa korunur; gaz tamda ~3 m/s tırmanır', () => {
+    const h = fly('angle', () => S({ throttle: 0.5, pitch: 0.6 }), 4, { pos: [0, 0, -20], hoverThrust: true })
+    expect(Math.abs(h.s.pos[2] + 20)).toBeLessThan(0.5)
+    const c = fly('angle', () => S({ throttle: 1 }), 4, { pos: [0, 0, -20], hoverThrust: true })
+    expect(-c.s.vel[2]).toBeGreaterThan(2.6); expect(-c.s.vel[2]).toBeLessThan(3.4)
+    expect(climbFromStick(0.53)).toBe(0); expect(climbFromStick(0)).toBe(-2)
+  })
   it('Angle: sağ yuvarlanma çubuğu ≈ 40° sağa yatar (φ>0), ileri çubuk burun aşağı (θ<0)', () => {
     const r = fly('angle', () => S({ throttle: 0.5, roll: 1 }), 1.2, { pos: [0, 0, -30], hoverThrust: true })
     expect(r.s.att[0] / DEG).toBeGreaterThan(36); expect(r.s.att[0] / DEG).toBeLessThan(44)
@@ -141,16 +148,23 @@ describe('FpvSim: oturum', () => {
   const run = (sim: FpvSim, sec: number, st: (t: number) => Sticks) => { for (let i = 0; i < sec * 100; i++) sim.advance(0.01, st(i * 0.01)) }
   it('Angle\'da gazı yükseltince kalkar ve süre işler', () => {
     const sim = new FpvSim()
-    run(sim, 1.5, () => S({ throttle: 0.62 }))
+    run(sim, 1.5, () => S({ throttle: 0.8 }))
     expect(sim.altitude()).toBeGreaterThan(1); expect(sim.running).toBe(true); expect(sim.time).toBeGreaterThan(0.5)
   })
   it('sert düşüş: çarpma sayılır, drone başlangıca ve süre sıfıra döner', () => {
     const sim = new FpvSim()
+    sim.setMode('acro')                            // Angle'daki irtifa tutma inişi yumuşatır; çakılma Acro'da
     run(sim, 0.5, () => S({ throttle: 1 }))      // yüksel
     run(sim, 10, () => S({ throttle: 0.05 }))     // motor neredeyse kapalı: yere çakılır
     expect(sim.crashes).toBeGreaterThanOrEqual(1)
     expect(sim.lastCrash).toBe('crash-ground')
     expect(sim.altitude()).toBeCloseTo(0, 1); expect(sim.q.pos[0]).toBeCloseTo(0, 1); expect(sim.time).toBeLessThan(2)
+  })
+  it('Angle: gaz kısılınca en çok 2 m/s ile iner, çarpma sayılmaz', () => {
+    const sim = new FpvSim()
+    run(sim, 2, () => S({ throttle: 1 }))
+    run(sim, 6, () => S({ throttle: 0.1 }))
+    expect(sim.crashes).toBe(0)
   })
   it('kapı çerçevesine çarpınca sıfırlanır', () => {
     const sim = new FpvSim()

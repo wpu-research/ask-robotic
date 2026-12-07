@@ -267,7 +267,7 @@ export function FpvFlight({ lang }: { lang: Lang }) {
         </p>
       )}
       <ul className="dr-fpv-help">
-        <li><kbd>W</kbd>/<kbd>S</kbd> {t('gaz (tutulur, ortası askıda)', 'throttle (held, mid = hover)')}</li>
+        <li><kbd>W</kbd>/<kbd>S</kbd> {t('gaz (tutulur; Angle: ortası irtifa sabit, yukarı tırman, aşağı in)', 'throttle (held; Angle: mid holds altitude, up climbs, down descends)')}</li>
         <li><kbd>A</kbd>/<kbd>D</kbd> {t('sapma', 'yaw')}</li>
         <li><kbd>↑</kbd><kbd>↓</kbd> {t('yunuslama', 'pitch')} · <kbd>←</kbd><kbd>→</kbd> {t('yuvarlanma', 'roll')}</li>
         <li><kbd>M</kbd> {t('Angle/Acro', 'Angle/Acro')} · <kbd>C</kbd> {t('kamera', 'camera')} · <kbd>R</kbd>/<kbd>Space</kbd> {t('sıfırla', 'reset')} · <kbd>X</kbd> {t('gazı kes', 'cut throttle')}</li>
