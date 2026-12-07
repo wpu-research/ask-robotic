@@ -67,7 +67,7 @@ print(score(10, 1, 52), score(6, 0, 40))`)
 
 export const UNITS_S1_YENI: Unit[] = [
   {
-    n: 1, pillars: ['parca', 'yazilim'], sims: [], parts: ['frame', 'lipo'], labHref: '/muhendislik/drone/ucus',
+    n: 1, pillars: ['parca', 'yazilim'], sims: [], parts: ['frame', 'lipo'], labHref: '/muhendislik/drone/lab?asama=mekanik',
     tr: {
       title: 'Drone türleri, kullanım alanları, güvenlik ve mevzuat',
       summary: 'Multirotor, sabit kanat ve VTOL farkı; kalkıştan önce güvenlik alışkanlıkları; SHGM kuralları ve kayıt konusunda genel çerçeve.',
@@ -128,7 +128,7 @@ export const UNITS_S1_YENI: Unit[] = [
     },
   },
   {
-    n: 3, pillars: ['sim', 'yazilim'], sims: [], parts: ['rc', 'fc'], labHref: '/muhendislik/drone/ucus',
+    n: 3, pillars: ['sim', 'yazilim'], sims: [], parts: ['rc', 'fc'], labHref: '/muhendislik/drone/lab?asama=ucus',
     tr: {
       title: 'Kumanda ve modlar: Angle, Horizon, Acro; ilk hover ve çember',
       summary: 'Mode 2 kumanda düzeni, çubuktan eksene eşleme ve Angle ile Acro farkı; simülatörde ilk askıda kalış ve çember.',
@@ -185,7 +185,7 @@ export const UNITS_S1_YENI: Unit[] = [
     },
   },
   {
-    n: 4, pillars: ['sim', 'yazilim'], sims: [], parts: ['fc'], labHref: '/muhendislik/drone/ucus',
+    n: 4, pillars: ['sim', 'yazilim'], sims: [], parts: ['fc'], labHref: '/muhendislik/drone/lab?asama=ucus',
     tr: {
       title: 'Uçuş eğitimi parkuru: kapılardan geçme ve iniş pisti',
       summary: 'On kapılı parkurun gerçek kuralları: geçiş, çarpma, süre; yumuşak iniş ölçütü ve kendi puanlama formülünü yazmak.',

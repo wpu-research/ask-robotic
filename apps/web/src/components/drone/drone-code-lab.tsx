@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { DroneRunner, type RunStage } from '@/lib/drone/pyodide/client'
 import type { RunOutcome } from '@/lib/drone/pyodide/protocol'
 import { DRONE_TASKS, taskById, type Evaluation } from '@/lib/drone/pyodide/tasks'
+import type { QuadParams } from '@/lib/drone/flight3d'
+import type { Selection } from '@/lib/drone/garaj'
 import { CodeDrone3D } from './code-3d'
 
 type Lang = 'tr' | 'en'
@@ -22,9 +24,10 @@ const API_DOC: Array<{ level: number; sig: string; tr: string; en: string }> = [
   { level: 3, sig: 'step(), now(), DT, HOVER', tr: '0.01 s ilerle · benzetim zamanı · adım · askıda gaz', en: 'advance 0.01 s · sim time · step size · hover throttle' },
 ]
 
-export function DroneCodeLab({ lang }: { lang: Lang }) {
+/** Drone Lab: initialTaskId, parts (3B model), quad (fizik), onResult (görev değerlendirmesi). */
+export function DroneCodeLab({ lang, initialTaskId, parts, quad, onResult }: { lang: Lang; initialTaskId?: string; parts?: Selection; quad?: Partial<QuadParams>; onResult?: (r: { taskId: string; passed: boolean }) => void }) {
   const t = (tr: string, en: string) => (lang === 'en' ? en : tr)
-  const [taskId, setTaskId] = useState(DRONE_TASKS[0].id)
+  const [taskId, setTaskId] = useState(taskById(initialTaskId ?? '') ? initialTaskId! : DRONE_TASKS[0].id)
   const task = taskById(taskId)!
   const [src, setSrc] = useState(task.starter[lang])
   const [out, setOut] = useState<Line[]>([])
@@ -41,10 +44,12 @@ export function DroneCodeLab({ lang }: { lang: Lang }) {
   const run = async () => {
     const r = runner.current ?? (runner.current = new DroneRunner())
     setOut([]); setOutcome(null); setEvalr(null)
-    const o = await r.run(src, task, { onLine: (text, stream) => setOut((l) => [...l, { text, stream }]), onStage: setStage })
+    const o = await r.run(src, quad ? { ...task, scenario: { ...task.scenario, quad } } : task, { onLine: (text, stream) => setOut((l) => [...l, { text, stream }]), onStage: setStage })
     if (o.ended === 'stopped') { setStage('stopped'); return }
     setOutcome(o)
-    setEvalr(task.evaluate({ trajectory: o.trajectory, calls: o.calls, crashed: o.crashed, error: o.error }))
+    const ev = task.evaluate({ trajectory: o.trajectory, calls: o.calls, crashed: o.crashed, error: o.error })
+    setEvalr(ev)
+    onResult?.({ taskId: task.id, passed: ev.passed })
     if (o.error) setOut((l) => [...l, { text: o.error!, stream: 'stderr' }])
   }
   const stop = () => runner.current?.cancel()
@@ -65,7 +70,7 @@ export function DroneCodeLab({ lang }: { lang: Lang }) {
       </div>
       <p style={{ margin: 0 }}><b>{t('Görev', 'Task')}:</b> {task.brief[lang]} <small className="muted">({t('seviye', 'level')} {task.level})</small></p>
 
-      <CodeDrone3D traj={traj} markers={task.markers} lang={lang} />
+      <CodeDrone3D traj={traj} markers={task.markers} lang={lang} parts={parts} />
 
       <div className="dr-code-box">
         <div className="dr-code-head"><span className="dr-dots" aria-hidden="true"><i /><i /><i /></span><b>ucus.py</b><small>python</small></div>

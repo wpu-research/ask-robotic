@@ -122,7 +122,7 @@ const join = (a: UnitText, b: UnitText, title: string, summary: string, h: strin
 /** 5. ünite: eski 2 (itki zinciri) + eski 3 (güç ve uçuş süresi). */
 export const UNIT5: Unit = {
   n: 5, pillars: ['parca', 'sim', 'yazilim'], sims: ['twr', 'flight'], parts: ['frame', 'motor', 'esc', 'prop', 'lipo', 'pdb', 'fc', 'rc'],
-  labHref: '/muhendislik/drone/garaj',
+  labHref: '/muhendislik/drone/lab?asama=mekanik',
   tr: join(OLD2.tr, OLD3.tr, 'Parçalar: çerçeve, motor, ESC, pervane, LiPo ve güç zinciri', 'KV, stator, DShot, pervane çap/hatvesi, LiPo (S ve C) ve güç dağıtımı; itki/ağırlık oranı ve uçuş süresi.', 'Güç: LiPo, güç dağıtımı ve uçuş süresi'),
   en: join(OLD2.en, OLD3.en, 'Parts: frame, motor, ESC, propeller, LiPo and the power chain', 'KV, stator, DShot, propeller diameter/pitch, LiPo (S and C) and power distribution; thrust-to-weight ratio and flight time.', 'Power: LiPo, power distribution and flight time'),
 }

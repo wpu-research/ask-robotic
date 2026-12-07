@@ -84,7 +84,7 @@ Kalıcı durum: öğrencinin drone'u (`DroneBuild` JSON) localStorage'da tutulur
 | Faz | İş | Süre |
 |---|---|---|
 | U0 | Acil düzeltme: ödünç CSS'leri drone'a taşı (editör tam genişlik, düğme stilleri), kod çalışınca sahne otomatik oynasın, garaj 5" hazır yapıyla açılsın, uçuş takip kamerasıyla açılsın + ilk ipucu | 1 gün |
-| U1 | Tek simülasyon ekranı `/muhendislik/drone/lab`: ortak 3B sahne (atölye masası + pist aynı dünyada), aşama şeridi, değişen yan panel; ortak `LabShell` bileşeni (görev adımları, otomatik işaretleme, ipucu kademesi, sahne/kod/çıktı yerleşimi, mobil sekmeler) + CodeMirror editör | 2-3 gün |
+| U1 | Tek simülasyon ekranı `/muhendislik/drone/lab`: ortak 3B sahne (atölye masası + pist aynı dünyada), aşama şeridi, değişen yan panel; ortak `LabShell` bileşeni (görev adımları, otomatik işaretleme, ipucu kademesi, sahne/kod/çıktı yerleşimi, mobil sekmeler) + CodeMirror editör | bitti: /drone/lab, aşama 1-3 tek sahne, 4-6 aynı kabukta ayrı sahne (kalan: tek sahneye birleştirme, CodeMirror) |
 | U2 | Garaj yolculuğu: mekanik montaj adımları → elektronik/kablolama → ayar ve test (adım adım, 3B'de "oturan" parçalar), drone'u kalıcı kaydet | 3-4 gün |
 | U3 | Bloklarla uçuş: Blockly + drone blokları, hazır programlar, kendi drone'u sahnede; blok → Python çevirisi yan yana; sonra Python editörü | 3-4 gün |
 | U4 | Seyrüsefer, Görüş, Whoop, TEKNOFEST'i kabuğa taşı; ünite sayfasına "Lab" sekmesi | 3 gün |

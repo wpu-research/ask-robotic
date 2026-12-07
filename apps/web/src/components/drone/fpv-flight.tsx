@@ -13,7 +13,8 @@ interface Hud { time: number; passed: number; total: number; speed: number; alt:
 
 const nf = (lang: Lang, v: number, d = 1) => v.toLocaleString(lang === 'en' ? 'en-GB' : 'tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d })
 
-export function FpvFlight({ lang }: { lang: Lang }) {
+/** useGaraj: ?garaj=1 olmadan da kayıtlı drone'u (Drone Lab) kullan. onProgress: kalkış/kapı/bitiş (başarımlar için). */
+export function FpvFlight({ lang, useGaraj, onProgress }: { lang: Lang; useGaraj?: boolean; onProgress?: (p: { alt: number; passed: number; total: number; finished: boolean }) => void }) {
   const t = (tr: string, en: string) => (lang === 'en' ? en : tr)
   const host = useRef<HTMLDivElement>(null)
   const [gl, setGl] = useState<'wait' | 'ok' | 'none'>('wait')
@@ -57,7 +58,7 @@ export function FpvFlight({ lang }: { lang: Lang }) {
       // kapılar
       let quad: import('@/lib/drone/flight3d').QuadParams | undefined
       let parts: import('@/lib/drone/garaj').Selection = DEFAULT_FLIGHT_BUILD
-      if (new URLSearchParams(window.location.search).get('garaj') === '1') {
+      if (useGaraj || new URLSearchParams(window.location.search).get('garaj') === '1') {
         const { loadForFlight } = await import('@/lib/drone/garaj/handoff')
         const got = loadForFlight(window.localStorage)
         if (got) {
@@ -224,6 +225,10 @@ export function FpvFlight({ lang }: { lang: Lang }) {
     return () => { disposed = true; cleanup?.() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang])
+
+  const progressRef = useRef(onProgress)
+  progressRef.current = onProgress
+  useEffect(() => { progressRef.current?.({ alt: hud.alt, passed: hud.passed, total: hud.total, finished: hud.passed >= hud.total && hud.total > 0 }) }, [hud.alt, hud.passed, hud.total])
 
   const pick = (m: FlightMode) => api.current?.setMode(m)
   const kmh = hud.speed * 3.6

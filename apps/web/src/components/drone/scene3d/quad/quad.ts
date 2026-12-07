@@ -23,7 +23,7 @@ export interface QuadModel {
 
 const FRAME_ACCENT: Record<string, number> = { 'frame-3in-142': 0xec4899, 'frame-5in-225': 0xff6a00, 'frame-5in-210': 0x06b6d4, 'frame-7in-315': 0x84cc16, 'frame-x500': 0xf97316 }
 const MOTOR_HEX: Record<string, number> = { 'motor-1404-3850': 0x8b5cf6, 'motor-2207-1750': 0xdc2626, 'motor-2306-2450': 0x2563eb, 'motor-2806-1300': 0xe0a014, 'motor-2216-920': 0x0ea5a0 }
-const PROP_HEX: Record<string, number> = { 'prop-3030': 0xf472b6, 'prop-5143': 0x7dd3fc, 'prop-5045-2': 0xfb923c, 'prop-7040': 0xa3e635, 'prop-1045': 0x94a3b8 }
+export const PROP_HEX: Record<string, number> = { 'prop-3030': 0xf472b6, 'prop-5143': 0x7dd3fc, 'prop-5045-2': 0xfb923c, 'prop-7040': 0xa3e635, 'prop-1045': 0x94a3b8 }
 const GROMMET = [0xff6a00, 0x22c55e, 0x38bdf8, 0xec4899, 0x1f2937]
 const WIRE_COLORS = [0x15161a, 0x1c1e23, 0x15161a]
 const CCW = [true, false, false, true]

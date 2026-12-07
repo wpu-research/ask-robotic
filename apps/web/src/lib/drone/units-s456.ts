@@ -7,7 +7,7 @@ import { acceptancePy, portPy } from './code-s456'
 
 export const UNITS_S456: Unit[] = [
   {
-    n: 23, pillars: ['yazilim', 'sim'], sims: [], esofSims: ['ros'], parts: ['fc', 'telemetry'], labHref: '/muhendislik/drone/kod',
+    n: 23, pillars: ['yazilim', 'sim'], sims: [], esofSims: ['ros'], parts: ['fc', 'telemetry'], labHref: '/muhendislik/drone/lab?asama=python',
     tr: {
       title: `ROS 2 + PX4, SITL ve sanal koddan gerçek koda taşıma`,
       summary: `uXRCE-DDS köprüsü, offboard denetim, PX4 SITL + Gazebo kurulumu ve sanal drone kodunu gerçek araç arayüzüne taşıma (ENU ↔ NED).`,

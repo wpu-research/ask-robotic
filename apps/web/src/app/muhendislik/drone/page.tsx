@@ -35,7 +35,8 @@ export default async function DroneDersi() {
           <div><dt>{en ? 'Parts' : 'Parça'}</dt><dd>{DRONE_PARTS.length}</dd></div>
         </dl>
         <p className="rb-actions">
-          <Link className="btn btn-primary" href={unitHref(1)} data-testid="drone-start">{en ? 'Start with unit 1' : '1. üniteyle başla'}</Link>
+          <Link className="btn btn-primary dr-lab-link" href="/muhendislik/drone/lab" data-testid="drone-lab-link">{en ? 'Drone Lab: build, set up, fly' : 'Drone Lab: kur, ayarla, uçur'}</Link>
+          <Link className="btn btn-ghost" href={unitHref(1)} data-testid="drone-start">{en ? 'Start with unit 1' : '1. üniteyle başla'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/simulasyon">{en ? 'All simulations' : 'Tüm simülasyonlar'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/ucus" data-testid="drone-fly">{en ? 'Fly a drone' : 'Drone uçur'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/garaj" data-testid="drone-garaj">{en ? 'Build a drone' : 'Drone kur (Garaj)'}</Link>

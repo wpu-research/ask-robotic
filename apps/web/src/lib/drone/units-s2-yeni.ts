@@ -76,7 +76,7 @@ for (const b of BATTERIES.filter((x) => x.cells === 6)) {
 export const UNITS_S2_YENI: Unit[] = [
   {
     n: 6, pillars: ['parca', 'sim', 'yazilim'], sims: [], parts: ['frame', 'motor', 'esc', 'prop', 'lipo', 'fc', 'rc', 'camera'],
-    labHref: '/muhendislik/drone/garaj',
+    labHref: '/muhendislik/drone/lab?asama=elektronik',
     tr: {
       title: 'Sanal montaj atölyesi: sürükle-bırak, uyumluluk ve kablolama',
       summary: 'Garaj sayfasında sekiz yuvaya parça tak; motor stack deliği, gerilim, akım ve UART kurallarını ve kablo şemasını canlı oku.',
@@ -140,7 +140,7 @@ export const UNITS_S2_YENI: Unit[] = [
   },
   {
     n: 7, pillars: ['parca', 'sim', 'yazilim'], sims: ['twr', 'flight'], parts: ['frame', 'motor', 'prop', 'lipo'],
-    labHref: '/muhendislik/drone/garaj',
+    labHref: '/muhendislik/drone/lab?asama=ayar',
     tr: {
       title: 'TWR ve uçuş süresi hesabı: parçayı değiştirirsen ne olur',
       summary: 'Verilen parçalarla itki/ağırlık oranını, askıda gazı ve uçuş süresini tahmin et; bir parçayı değiştirince hangi sayının nasıl oynadığını karar olarak gör.',

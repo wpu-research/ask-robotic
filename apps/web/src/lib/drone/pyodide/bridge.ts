@@ -21,6 +21,7 @@ export interface SimOptions {
   /** İzin verilen en yüksek API seviyesi (varsayılan 3). */ maxLevel?: Level
   /** Rüzgâr, m/s (x doğu, y kuzey). */ wind?: [number, number]
   /** Kontrolcünün bilmediği ek yük, kg. */ payloadKg?: number
+  /** Öğrencinin kendi drone'u (Drone Lab): fizik parametrelerini geçersiz kılar; verilmezse QUAD_DEFAULTS. */ quad?: Partial<QuadParams>
   /** Sensör gürültüsü tohumu. */ seed?: number
   /** Toplam benzetim süresi sınırı, s (sonsuz döngü koruması). */ maxSimTime?: number
   /** Gerçek zaman sınırı: true dönerse çalıştırma durdurulur. */ expired?: () => boolean
@@ -79,7 +80,7 @@ export class DroneSim {
   constructor(o: SimOptions = {}) {
     this.maxLevel = o.maxLevel ?? 3
     this.maxSimTime = o.maxSimTime ?? 90
-    this.p = { ...QUAD_DEFAULTS, payloadKg: o.payloadKg ?? 0, rotDrag: 0.002 }
+    this.p = { ...QUAD_DEFAULTS, ...o.quad, payloadKg: o.payloadKg ?? 0, rotDrag: 0.002 }
     const s = o.start ?? [0, 0, 0]
     this.q = quadInit(this.p, { pos: [s[1], s[0], -s[2]] })
     this.noise = rng(o.seed ?? 7)

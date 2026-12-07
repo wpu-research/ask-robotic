@@ -5,13 +5,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Sample } from '@/lib/drone/pyodide/bridge'
 import type { CamMode } from './scene3d/kit'
+import type { Selection } from '@/lib/drone/garaj'
 
 const SPEEDS = [0.5, 1, 2, 4]
 const CAMS: Array<[CamMode, string, string]> = [['chase', 'Takip', 'Chase'], ['top', 'Üstten', 'Top'], ['free', 'Serbest', 'Free']]
 
 interface Handle { load(traj: Sample[], markers: Array<[number, number, number]>): void; seek(t: number): void; dispose(): void; setCam(m: CamMode): void; end(): number; time(): number }
 
-export function CodeDrone3D({ traj, markers, lang }: { traj: Sample[]; markers: Array<[number, number, number]>; lang: 'tr' | 'en' }) {
+/** parts verilirse (Drone Lab) sahnede öğrencinin kendi drone'u (garaj modeli) çizilir; yoksa genel quad. */
+export function CodeDrone3D({ traj, markers, lang, parts }: { traj: Sample[]; markers: Array<[number, number, number]>; lang: 'tr' | 'en'; parts?: Selection }) {
   const t = (tr: string, en: string) => (lang === 'en' ? en : tr)
   const host = useRef<HTMLDivElement>(null)
   const hudRef = useRef<HTMLPreElement>(null)
@@ -24,13 +26,15 @@ export function CodeDrone3D({ traj, markers, lang }: { traj: Sample[]; markers: 
   const live = useRef({ playing, speed, traj, markers })
   live.current = { playing, speed, traj, markers }
   const [ready, setReady] = useState(0)
+  const partsKey = parts ? JSON.stringify(parts) : ''
 
   useEffect(() => {
     let disposed = false, cleanup: (() => void) | null = null
     ;(async () => {
-      const [{ createP3Stage, webglOk }, THREE, kit, { makeQuadModel, QUAD_X_ROTOR }, { DEG }] = await Promise.all([
+      const [{ createP3Stage, webglOk }, THREE, kit, { makeQuadModel, QUAD_X_ROTOR }, { DEG }, quadMod] = await Promise.all([
         import('@/components/ml/projeler/stage3d'), import('three'), import('./scene3d/kit'),
         import('@/components/ml/projeler/scenes/drone-model'), import('@/lib/drone/physics'),
+        partsKey ? Promise.all([import('./scene3d/quad/quad'), import('./scene3d/quad/mats')]) : Promise.resolve(null),
       ])
       if (disposed || !host.current) return
       if (!webglOk()) { setGl('none'); return }
@@ -39,8 +43,15 @@ export function CodeDrone3D({ traj, markers, lang }: { traj: Sample[]; markers: 
       stage.scene.fog = new THREE.Fog(0xdfe9f3, 18, 45)
       stage.scene.add(kit.makeGround(40, 1))
       const pad = kit.makePad(0.9); stage.scene.add(pad.group)
-      const model = makeQuadModel({ motors: 4 })
-      model.group.scale.setScalar(0.35)
+      let model: { group: import('three').Group; rotors: import('three').Group[] }
+      if (quadMod && partsKey) {
+        // öğrencinin drone'u: gerçek ölçekli garaj modeli (HDRI ışık); sahnede okunur olsun diye 2× büyütülür
+        const [{ buildQuad }, { applyLook }] = quadMod
+        const lk = applyLook({ renderer: stage.renderer, scene: stage.scene, shadowRadius: 1.2, ground: [] })
+        const qm = buildQuad(JSON.parse(partsKey) as Selection, lk.mats)
+        model = qm; model.group.scale.setScalar(2)
+        const prevDispose = stage.dispose; stage.dispose = () => { lk.dispose(); prevDispose() }
+      } else { model = makeQuadModel({ motors: 4 }); model.group.scale.setScalar(0.35) }
       const holder = new THREE.Group(); holder.add(model.group); stage.scene.add(holder)
       const dropMat = new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.3, depthWrite: false })
       const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), dropMat); shadow.rotation.x = -Math.PI / 2; stage.scene.add(shadow)
@@ -116,7 +127,7 @@ export function CodeDrone3D({ traj, markers, lang }: { traj: Sample[]; markers: 
       cleanup = () => { sc.current = null; handle.dispose() }
     })()
     return () => { disposed = true; cleanup?.() }
-  }, [])
+  }, [partsKey])
 
   // iz ya da hedefler değişince yeniden yükle ve (hareket azaltma yoksa) oynat
   useEffect(() => {

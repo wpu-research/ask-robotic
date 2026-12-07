@@ -10,6 +10,8 @@ import { taskById, type Check } from '@/lib/drone/pyodide/tasks'
 import { generatePython } from '@/lib/drone/blocks/python'
 import { PRESETS, gateReport, presetById, type Preset } from '@/lib/drone/blocks/presets'
 import type { ProgramState } from '@/lib/drone/blocks/types'
+import type { QuadParams } from '@/lib/drone/flight3d'
+import type { Selection } from '@/lib/drone/garaj'
 import { CodeDrone3D } from './code-3d'
 import './drone-blocks.css'
 
@@ -19,7 +21,8 @@ type Lang = 'tr' | 'en'
 type Line = { text: string; stream: 'stdout' | 'stderr' }
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
-export function DroneBlocksLab({ lang, initialProgram, taskId }: { lang: Lang; initialProgram?: string | ProgramState; taskId?: string }) {
+/** parts/quad: Drone Lab'de öğrencinin kendi drone'u (3B model ve fizik); onResult: çalıştırma değerlendirmesi (hazır program kimliği, geçti mi). */
+export function DroneBlocksLab({ lang, initialProgram, taskId, parts, quad, onResult }: { lang: Lang; initialProgram?: string | ProgramState; taskId?: string; parts?: Selection; quad?: Partial<QuadParams>; onResult?: (r: { presetId: string; passed: boolean }) => void }) {
   const t = (tr: string, en: string) => (lang === 'en' ? en : tr)
   const startPreset: Preset = useMemo(() => {
     if (typeof initialProgram === 'string') return presetById(initialProgram) ?? PRESETS[0]
@@ -49,13 +52,14 @@ export function DroneBlocksLab({ lang, initialProgram, taskId }: { lang: Lang; i
   const run = async () => {
     const r = runner.current ?? (runner.current = new DroneRunner())
     setOut([]); setOutcome(null); setChecks(null); setGate(null)
-    const o = await r.run(gen.code, { level: 1, scenario: task?.scenario ?? { maxSimTime: 90 } }, { onLine: (text, stream) => setOut((l) => [...l, { text, stream }]), onStage: setStage })
+    const o = await r.run(gen.code, { level: 1, scenario: { ...(task?.scenario ?? { maxSimTime: 90 }), ...(quad ? { quad } : {}) } }, { onLine: (text, stream) => setOut((l) => [...l, { text, stream }]), onStage: setStage })
     if (o.ended === 'stopped') { setStage('stopped'); return }
     setOutcome(o)
     if (task) {
       const e = task.evaluate({ trajectory: o.trajectory, calls: o.calls, crashed: o.crashed, error: o.error })
       setChecks({ score: e.score, passed: e.passed, items: e.checks })
-    } else if (preset.id === 'kapi' && !o.error) setGate(gateReport(o.trajectory))
+      onResult?.({ presetId: preset.id, passed: e.passed })
+    } else if (preset.id === 'kapi' && !o.error) { const g = gateReport(o.trajectory); setGate(g); onResult?.({ presetId: preset.id, passed: g.passed }) }
     if (o.error) setOut((l) => [...l, { text: o.error!, stream: 'stderr' }])
   }
 
@@ -81,7 +85,7 @@ export function DroneBlocksLab({ lang, initialProgram, taskId }: { lang: Lang; i
       <div className="db-split">
         <DroneBlockly lang={lang} program={program} loadKey={loadKey} onChange={setProgram} />
         <div className="db-side">
-          <CodeDrone3D traj={traj} markers={markers} lang={lang} />
+          <CodeDrone3D traj={traj} markers={markers} lang={lang} parts={parts} />
           <div className="db-ctl">
             <button type="button" className="dr-btn go" onClick={run} disabled={busy || !hasBlocks} data-testid="drone-run">{t('Çalıştır ve izle', 'Run and watch')}</button>
             <button type="button" className="dr-btn ghost" onClick={() => runner.current?.cancel()} disabled={!busy}>{t('Durdur', 'Stop')}</button>

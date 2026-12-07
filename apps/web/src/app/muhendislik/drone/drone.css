@@ -337,3 +337,7 @@
 
 /* Uçuş: ilk ipucu */
 .dr-fpv-tip { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 12px 20px; max-width: calc(100% - 32px); border-radius: 14px; background: rgba(15, 23, 42, .55); color: #f8fafc; font-weight: 700; font-size: 1rem; text-align: center; pointer-events: none; backdrop-filter: blur(2px); }
+
+/* Drone Lab bağlantısı: araç gezinmesinde ve ana sayfada öne çıkar. */
+.dr-lab-link { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 28%, transparent); font-weight: 800; }
+.dr-tools-nav .dr-lab-link { order: -1; }

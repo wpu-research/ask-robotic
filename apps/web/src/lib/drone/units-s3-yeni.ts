@@ -81,7 +81,7 @@ print("FF tepe", max(ff_term(sp, 0.0005, dt)))`)
 
 export const UNITS_S3_YENI: Unit[] = [
   {
-    n: 10, pillars: ['sim', 'yazilim'], sims: [], parts: ['fc'], labHref: '/muhendislik/drone/kod',
+    n: 10, pillars: ['sim', 'yazilim'], sims: [], parts: ['fc'], labHref: '/muhendislik/drone/lab?asama=bloklar&gorev=ilk-kalkis',
     tr: {
       title: 'Python temelleri: drone API\'siyle ilk kod',
       summary: 'Değişken, döngü ve fonksiyonu drone.takeoff(), drone.goto() ve drone.land() ile öğren; kare ve üçgen yolu kodla.',

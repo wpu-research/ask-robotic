@@ -74,7 +74,7 @@ print(quad(537.7, 32, 4.4, 225, 1850, 5.1))              # ${c('5" freestyle 6S:
 export const UNITS_S2B_YENI: Unit[] = [
   {
     n: 8, pillars: ['parca', 'yazilim'], sims: [], parts: ['motor', 'esc', 'rc', 'fc'],
-    labHref: '/muhendislik/drone/garaj',
+    labHref: '/muhendislik/drone/lab?asama=ayar',
     tr: {
       title: 'Konfigürasyon: motor yönü, ESC protokolü, alıcı ve failsafe',
       summary: 'Bir dronu uçurmadan önce yazılımda yapılan beş ayarı (motor yönü, pervane yönü, ESC protokolü, alıcı, failsafe) anla; garajda bunların donanım ayağını gör.',
@@ -146,7 +146,7 @@ export const UNITS_S2B_YENI: Unit[] = [
   },
   {
     n: 9, pillars: ['parca', 'sim', 'yazilim'], sims: [], parts: ['frame', 'motor', 'prop', 'lipo', 'fc'],
-    labHref: '/muhendislik/drone/garaj',
+    labHref: '/muhendislik/drone/lab?asama=ucus',
     tr: {
       title: 'Kendi tasarladığın drone\'u uçur: garajdan uçuş simülasyonuna',
       summary: 'Garajda monte edilen dronun kütle, kol ve itki değerleri fizik modeline aktarılır ve uçuş sayfasındaki kapı parkurunda uçar.',

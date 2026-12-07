@@ -17,7 +17,7 @@ describe('drone üniteleri', () => {
     expect(Math.max(...UNITS.map((u) => u.n))).toBeLessThanOrEqual(DRONE_UNIT_TOTAL)
     for (const u of UNITS) {
       expect(u.sims.length + (u.esofSims?.length ?? 0) + (u.labHref ? 1 : 0), `ünite ${u.n}`).toBeGreaterThan(0)
-      if (u.labHref) expect(u.labHref, `ünite ${u.n}`).toMatch(/^\/muhendislik\/drone\/[a-z]+(#[a-z0-9]+)?$/)
+      if (u.labHref) expect(u.labHref, `ünite ${u.n}`).toMatch(/^\/muhendislik\/drone\/[a-z]+(#[a-z0-9]+|\?asama=[a-z]+(&gorev=[a-z-]+)?)?$/)
     }
   })
   it('Seviye 1-3 (1-14) üniteleri araç sayfasına yönlendirir ya da simülasyon taşır; Derinleş kutusu en az 6 üniteye girmiş', () => {
@@ -25,7 +25,7 @@ describe('drone üniteleri', () => {
     expect(lvl.filter((u) => u.tr.notes.includes('dr-deep') && u.en.notes.includes('dr-deep')).length).toBeGreaterThanOrEqual(9)
   })
   it('Seviye 4-6 (15-24): araç sayfası çapaları doğru, Derinleş kutusu ve kod her ünitede', () => {
-    const anchors: Record<number, string> = { 15: '/muhendislik/drone/seyrusefer#kalman', 16: '/muhendislik/drone/seyrusefer#gorev', 17: '/muhendislik/drone/seyrusefer#haberlesme', 19: '/muhendislik/drone/gorus#kamera', 20: '/muhendislik/drone/gorus#nesne', 21: '/muhendislik/drone/gorus#lidar', 22: '/muhendislik/drone/gorus#slam', 23: '/muhendislik/drone/kod', 24: '/muhendislik/drone/teknofest' }
+    const anchors: Record<number, string> = { 15: '/muhendislik/drone/seyrusefer#kalman', 16: '/muhendislik/drone/seyrusefer#gorev', 17: '/muhendislik/drone/seyrusefer#haberlesme', 19: '/muhendislik/drone/gorus#kamera', 20: '/muhendislik/drone/gorus#nesne', 21: '/muhendislik/drone/gorus#lidar', 22: '/muhendislik/drone/gorus#slam', 23: '/muhendislik/drone/lab?asama=python', 24: '/muhendislik/drone/teknofest' }
     for (const [n, href] of Object.entries(anchors)) expect(unitOf(Number(n))?.labHref, `ünite ${n}`).toBe(href)
     expect(unitOf(18)?.labHref).toBeUndefined() // 18'in araç sayfası yok: ESOF 323 simülasyonu + kod okuma
     expect(unitOf(18)?.esofSims?.length).toBeGreaterThan(0)
