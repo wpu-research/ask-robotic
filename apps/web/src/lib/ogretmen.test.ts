@@ -216,9 +216,9 @@ describe('ders ünitesi ödevi (kod içi ders)', () => {
     const quizItems = (await import('./course-targets')).unitTarget('drone', 5)!.quizItems
     expect(quizItems).toBeGreaterThan(0)
     await db.insert(learningEvents).values(Array.from({ length: quizItems }, (_, i) => ({
-      userId: s1.id, clientId: `c-${i}-aaaaaaaa`, itemId: `drone.u05.q${i + 1}`, outcomeIds: ['drone.u05'], correct: true, source: 'drone-quiz', at: now,
+      userId: s1.id, clientId: `c-${i}-aaaaaaaa`, itemId: `drone.u05.q${i + 1}`, outcomeIds: ['drone.u05'], correct: true, source: 'drone-quiz', verified: true, at: now,
     })))
-    await db.insert(learningEvents).values({ userId: s2.id, clientId: 'c-0-bbbbbbbb', itemId: 'drone.u05.q1', outcomeIds: ['drone.u05'], correct: false, source: 'drone-quiz', at: now })
+    await db.insert(learningEvents).values({ userId: s2.id, clientId: 'c-0-bbbbbbbb', itemId: 'drone.u05.q1', outcomeIds: ['drone.u05'], correct: false, source: 'drone-quiz', verified: true, at: now })
     const m = await loadProgressMatrix(db, cls.id)
     expect(m.units[s1.id][a.id]).toMatchObject({ done: quizItems, total: quizItems, passed: true })
     expect(m.units[s2.id][a.id]).toMatchObject({ done: 1, passed: false })
