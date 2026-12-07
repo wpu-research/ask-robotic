@@ -77,6 +77,7 @@ export const shell: typeof Tr = {
   nav: {
     home: 'Home',
     dashboard: 'My dashboard',
+    today: 'Study today',
     topics: 'Topics',
     schools: 'Schools / Teachers',
     blocks: 'Block coding',

@@ -87,6 +87,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/konular', label: 'Konular', key: 'shell.nav.topics', icon: 'moduller', tab: true },
       { href: '/panel', label: 'Panelim', key: 'shell.nav.dashboard', icon: 'panel', tab: true },
+      { href: '/bugun', label: 'Bugün çalış', key: 'shell.nav.today', icon: 'target' },
       { href: '/ilerleme', label: 'İlerlemem', key: 'shell.nav.progress', icon: 'ilerleme' },
       { href: '/testler', label: 'Testlerim', key: 'shell.nav.tests', icon: 'testler', sub: true },
       { href: '/lig', label: 'Sınıf ligi', key: 'shell.nav.league', icon: 'target', sub: true },

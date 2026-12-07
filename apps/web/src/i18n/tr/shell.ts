@@ -76,6 +76,7 @@ export const shell = {
   nav: {
     home: 'Ana sayfa',
     dashboard: 'Panelim',
+    today: 'Bugün çalış',
     topics: 'Konular',
     schools: 'Okullar / Öğretmen',
     blocks: 'Bloklarla kodlama',
