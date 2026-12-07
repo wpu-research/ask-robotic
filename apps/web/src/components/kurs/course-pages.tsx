@@ -171,7 +171,7 @@ export function CourseUnitPage<S extends string>({ v, u, lang }: { v: CourseView
             <div className="rb-prose" dangerouslySetInnerHTML={{ __html: t.se }} />
           </section>
 
-          <Quiz key={`${v.meta.slug}-${u.n}-${lang}`} items={t.quiz} lang={lang} />
+          <Quiz key={`${v.meta.slug}-${u.n}-${lang}`} items={t.quiz} lang={lang} learn={{ slug: v.meta.slug, n: u.n }} />
 
           {steps.length > 0 && (
             <section className="rb-proj-step" aria-labelledby="ks-ps">

@@ -1,13 +1,20 @@
 'use client'
-// Hafta sonu "Kendini sına": çoktan seçmeli sorular, anında geri bildirim ve açıklama. Sonuç saklanmaz.
+// Hafta sonu "Kendini sına": çoktan seçmeli sorular, anında geri bildirim ve açıklama. Sonuç saklanmaz;
+// `learn` verilirse (kod içi ders ünitesi) her cevap öğrenme çekirdeğine yazılır (sunucu bileşeninden işlev geçilemez: slug+ünite no).
 import { useState } from 'react'
 import type { QuizItem } from '@/lib/robotik/course'
+import { recordAttempt } from '@/lib/learning/browser'
+import { COURSE_QUIZ_SOURCE, courseQuizItemId, courseQuizOutcomeIds } from '@/lib/learning/items/course-quiz'
 
-export function Quiz({ items, lang }: { items: QuizItem[]; lang: 'tr' | 'en' }) {
+export function Quiz({ items, lang, learn }: { items: QuizItem[]; lang: 'tr' | 'en'; learn?: { slug: string; n: number } }) {
   const [picked, setPicked] = useState<Array<number | null>>(() => items.map(() => null))
   const en = lang === 'en'
   const done = picked.filter((p) => p !== null).length
   const right = picked.filter((p, i) => p === items[i].answer).length
+  const answer = (i: number, k: number) => {
+    setPicked((a) => a.map((x, j) => (j === i ? k : x)))
+    if (learn) recordAttempt({ itemId: courseQuizItemId(learn.slug, learn.n, i), outcomeIds: courseQuizOutcomeIds(learn.slug, learn.n), correct: k === items[i].answer, chosen: k, source: COURSE_QUIZ_SOURCE })
+  }
   return (
     <section className="rb-quiz" aria-labelledby="rb-quiz-h" data-testid="rb-quiz">
       <h2 id="rb-quiz-h">{en ? 'Check yourself' : 'Kendini sına'}</h2>
@@ -22,7 +29,7 @@ export function Quiz({ items, lang }: { items: QuizItem[]; lang: 'tr' | 'en' }) 
                   const state = p === null ? '' : k === it.answer ? 'ok' : k === p ? 'bad' : 'dim'
                   return (
                     <button key={o} type="button" className={`rb-opt ${state}`} disabled={p !== null} aria-pressed={p === k}
-                      onClick={() => setPicked((a) => a.map((x, j) => (j === i ? k : x)))}>
+                      onClick={() => answer(i, k)}>
                       <span className="rb-opt-k">{'ABCD'[k]}</span>{o}
                     </button>
                   )

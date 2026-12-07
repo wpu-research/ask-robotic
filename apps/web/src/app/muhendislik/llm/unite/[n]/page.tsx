@@ -81,7 +81,7 @@ export default async function Unite({ params }: { params: Promise<{ n: string }>
             <div className="rb-prose" dangerouslySetInnerHTML={{ __html: t.se }} />
           </section>
 
-          <Quiz key={`llm-${u.n}-${lang}`} items={t.quiz} lang={lang} />
+          <Quiz key={`llm-${u.n}-${lang}`} items={t.quiz} lang={lang} learn={{ slug: 'llm', n: u.n }} />
 
           {steps.length > 0 && (
             <section className="rb-proj-step" aria-labelledby="lm-ps">

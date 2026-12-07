@@ -179,7 +179,7 @@ export function UnitView({ c, n, lang }: { c: AnyCourse; n: number; lang: Lang }
             <div className="rb-prose" dangerouslySetInnerHTML={{ __html: t.se }} />
           </section>
 
-          <Quiz key={`${c.slug}-${n}-${lang}`} items={t.quiz} lang={lang} />
+          <Quiz key={`${c.slug}-${n}-${lang}`} items={t.quiz} lang={lang} learn={{ slug: c.slug, n }} />
 
           {steps.length > 0 && (
             <section className="rb-proj-step" aria-labelledby="gm-ps">
