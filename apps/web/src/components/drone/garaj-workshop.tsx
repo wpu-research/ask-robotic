@@ -29,28 +29,36 @@ export function GarajWorkshop({ lang }: { lang: 'tr' | 'en' }) {
   useEffect(() => {
     let disposed = false, cleanup: (() => void) | null = null
     ;(async () => {
-      const [{ createP3Stage, webglOk }, { buildGarajGroup, disposeGroup }, THREE] = await Promise.all([import('@/components/ml/projeler/stage3d'), import('./scene3d/garaj'), import('three')])
+      const [{ createP3Stage, webglOk }, { buildGarajGroup, disposeGroup }, { applyLook }, { makeStudioFloor }] = await Promise.all([
+        import('@/components/ml/projeler/stage3d'), import('./scene3d/garaj'), import('./scene3d/quad/mats'), import('./scene3d/quad/studio'),
+      ])
       if (disposed || !host.current) return
       if (!webglOk()) { setGl('none'); return }
       const stage = createP3Stage(host.current, { shadows: false })
       stage.controls.autoRotate = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       stage.controls.autoRotateSpeed = 1.2
-      const grid = new THREE.GridHelper(1.2, 24, 0x94a3b8, 0xcbd5e1)
-      grid.position.y = -0.03
-      stage.scene.add(grid)
+      stage.camera.near = 0.01; stage.camera.far = 30; stage.camera.updateProjectionMatrix()
+      const floor = makeStudioFloor(0.2)
+      stage.scene.add(floor.group)
+      // gerçekçi ışık: HDRI ortam + ACES + yumuşak gölge; zayıf GPU'da kendiliğinden kapanır (?dq=low|high ile zorlanır)
+      const look = applyLook({ renderer: stage.renderer, scene: stage.scene, shadowRadius: 0.4, ground: [floor.group] })
+      host.current.dataset.quality = look.quality
       let cur: ReturnType<typeof buildGarajGroup> | null = null
       let framed = 0
       const update = (s: Selection) => {
         if (cur) { stage.scene.remove(cur.group); disposeGroup(cur.group) }
-        cur = buildGarajGroup(s)
+        cur = buildGarajGroup(s, look.mats)
         stage.scene.add(cur.group)
+        floor.setY(cur.bottomY - 0.0002); floor.setRadius(cur.radius)
+        if (host.current) { host.current.dataset.tris = String(cur.tris); host.current.dataset.parts = JSON.stringify(cur.model.partTris) }
         const r = cur.radius
-        if (Math.abs(framed - r) > 0.01) { framed = r; stage.view([r * 1.6, r * 1.1, r * 1.6], [0, 0.02, 0]) }
+        stage.controls.minDistance = r * 0.45; stage.controls.maxDistance = r * 6
+        if (Math.abs(framed - r) > 0.01) { framed = r; stage.view([r * 1.35, r * 0.95, r * 1.35], [0, 0.012, 0]) }
       }
       update(selRef.current)
       api.current = { update }
       setGl('ok')
-      cleanup = () => { api.current = null; if (cur) disposeGroup(cur.group); grid.geometry.dispose(); (grid.material as import('three').Material).dispose(); stage.dispose() }
+      cleanup = () => { api.current = null; if (cur) disposeGroup(cur.group); floor.dispose(); look.dispose(); stage.dispose() }
     })()
     return () => { disposed = true; cleanup?.() }
   }, [])

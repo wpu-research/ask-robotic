@@ -1,0 +1,11 @@
+Drone 3D varliklari (CC0 1.0, atif zorunlu degil)
+
+tex/carbon_*   : ambientCG "Fabric004"  https://ambientcg.com/a/Fabric004   (CC0, 1K -> 512 px JPG)
+tex/alu_*      : ambientCG "Metal050A"  https://ambientcg.com/a/Metal050A   (CC0, 1K -> 512 px JPG)
+tex/steel_*    : ambientCG "Metal051A"  https://ambientcg.com/a/Metal051A   (CC0, 1K -> 512 px JPG)
+tex/rubber_*   : ambientCG "Rubber004"  https://ambientcg.com/a/Rubber004   (CC0, 1K -> 512 px JPG)
+tex/plastic_*  : ambientCG "Plastic010" https://ambientcg.com/a/Plastic010  (CC0, 1K -> 512 px JPG)
+hdri/studio_small_09_1k.hdr : Poly Haven "Studio Small 09", Sergej Majboroda, https://polyhaven.com/a/studio_small_09 (CC0, 1k)
+
+Lisans: CC0 1.0 Universal https://creativecommons.org/publicdomain/zero/1.0/
+Diger tum geometri (govde, motor, pervane, PCB, kablo...) kodla uretilir: src/components/drone/scene3d/quad/.

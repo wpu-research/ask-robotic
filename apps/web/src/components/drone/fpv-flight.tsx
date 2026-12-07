@@ -33,9 +33,9 @@ export function FpvFlight({ lang }: { lang: Lang }) {
   useEffect(() => {
     let disposed = false, cleanup: (() => void) | null = null
     ;(async () => {
-      const [THREE, { createP3Stage, webglOk }, { makeQuadModel, QUAD_X_ROTOR }, kit, { FpvSim }, { KeyboardSticks, CONTROL_KEYS, padToSticks }, { QUAD_X }] = await Promise.all([
+      const [THREE, { createP3Stage, webglOk }, { QUAD_X_ROTOR }, kit, { FpvSim }, { KeyboardSticks, CONTROL_KEYS, padToSticks }, { QUAD_X }, { buildQuad, DEFAULT_FLIGHT_BUILD }, { applyLook }] = await Promise.all([
         import('three'), import('@/components/ml/projeler/stage3d'), import('@/components/ml/projeler/scenes/drone-model'), import('./scene3d/kit'),
-        import('@/lib/drone/sim/fpv-sim'), import('@/lib/drone/sim/input'), import('@/lib/drone/physics'),
+        import('@/lib/drone/sim/fpv-sim'), import('@/lib/drone/sim/input'), import('@/lib/drone/physics'), import('./scene3d/quad/quad'), import('./scene3d/quad/mats'),
       ])
       if (disposed || !host.current) return
       if (!webglOk()) { setGl('none'); return }
@@ -47,17 +47,22 @@ export function FpvFlight({ lang }: { lang: Lang }) {
       const sc = stage.scene, camera = stage.camera
       sc.background = new THREE.Color(0xbcd4ea)
       sc.fog = new THREE.Fog(0xbcd4ea, 80, 260)
-      sc.add(kit.makeGround(500, 5, { color: 0x9db38f }))
+      const ground = kit.makeGround(500, 5, { color: 0x9db38f })
+      sc.add(ground)
       const pad = kit.makePad(1.2)
       sc.add(pad.group)
+      // fotogerçekçiye yakın drone: HDRI ortam, ACES, yumuşak gölge (zayıf GPU'da kendiliğinden kapanır; ?dq=low|high)
+      const lk = applyLook({ renderer: stage.renderer, scene: sc, shadowRadius: 1.1, ground: [ground, pad.group] })
 
       // kapılar
       let quad: import('@/lib/drone/flight3d').QuadParams | undefined
+      let parts: import('@/lib/drone/garaj').Selection = DEFAULT_FLIGHT_BUILD
       if (new URLSearchParams(window.location.search).get('garaj') === '1') {
         const { loadForFlight } = await import('@/lib/drone/garaj/handoff')
         const got = loadForFlight(window.localStorage)
         if (got) {
           quad = got.params
+          parts = got.build.parts
           setGaraj({ name: got.build.name, kg: quad.massKg, twr: (4 * quad.maxThrustN) / (quad.massKg * 9.81) })
         }
       }
@@ -88,9 +93,8 @@ export function FpvFlight({ lang }: { lang: Lang }) {
       })
       let paintedNext = -2
 
-      // drone: X500 boyutlu model 5" ölçeğine küçültülür
-      const model = makeQuadModel()
-      model.group.scale.setScalar(0.2)
+      // drone: garajdaki yapı (yoksa varsayılan 5" FPV) gerçek ölçüsünde (metre) kurulur
+      const model = buildQuad(parts, lk.mats)
       const holder = new THREE.Group()
       holder.add(model.group)
       sc.add(holder)
@@ -183,6 +187,8 @@ export function FpvFlight({ lang }: { lang: Lang }) {
           rotAng[ri] += (QUAD_X[mi].spin === 'ccw' ? 1 : -1) * dt * (u > 0.005 ? 30 + 150 * Math.sqrt(u) : 0)
           r.rotation.y = rotAng[ri]
         })
+        model.setSpin(q.cmd.reduce((a, c) => a + Math.max(0, c), 0) / Math.max(1, q.cmd.length))
+        lk.followShadow(holder.position)
         if (camKind === 'fpv') {
           camera.position.copy(holder.position)
           camera.quaternion.copy(holder.quaternion).multiply(yawFix).multiply(tilt)
@@ -193,7 +199,7 @@ export function FpvFlight({ lang }: { lang: Lang }) {
           let dy = ψ - smoothYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy))
           smoothYaw = camInit ? smoothYaw + dy * Math.min(1, dt * 3) : ψ
           const fx = Math.sin(smoothYaw), fz = -Math.cos(smoothYaw)
-          tmp.set(holder.position.x - fx * 1.9, Math.max(0.45, holder.position.y + 0.75), holder.position.z - fz * 1.9)
+          tmp.set(holder.position.x - fx * 1.5, Math.max(0.4, holder.position.y + 0.6), holder.position.z - fz * 1.5)
           if (camInit) camera.position.lerp(tmp, Math.min(1, dt * 6)); else camera.position.copy(tmp)
           look.set(holder.position.x + fx * 2, holder.position.y + 0.1, holder.position.z + fz * 2)
           camera.lookAt(look)
@@ -211,6 +217,7 @@ export function FpvFlight({ lang }: { lang: Lang }) {
       cleanup = () => {
         window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); window.removeEventListener('blur', onBlur)
         api.current = null
+        lk.dispose()
         stage.dispose()
       }
     })()

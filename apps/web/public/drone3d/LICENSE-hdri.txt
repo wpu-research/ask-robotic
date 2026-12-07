@@ -1,0 +1,4 @@
+Source: https://polyhaven.com/hdris (studio_small_09, photo_studio_01, cyclorama_hard_light)
+Author: Sergej Majboroda (via Poly Haven)
+License: CC0 1.0 (https://polyhaven.com/license) - no attribution required
+Attribution (optional): HDRIs by Sergej Majboroda, Poly Haven, CC0
