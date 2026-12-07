@@ -45,7 +45,7 @@ export function FlyOverlay({ lang, hud, hasPad }: { lang: Lang; hud: FlyHud | nu
     <>
       <div className="dr-fpv-hud" aria-live="off" data-testid="drone-fpv-hud">
         <div><small>{t('Süre', 'Time')}</small><b data-testid="fpv-time">{nf(lang, hud.time, 2)} s</b></div>
-        <div><small>{t('Kapı', 'Gates')}</small><b data-testid="fpv-gates">{hud.passed}/{hud.total}</b></div>
+        <div><small>{hud.phase === 'training' ? t('Eğitim kapısı', 'Training gate') : t('Kapı', 'Gates')}</small><b data-testid="fpv-gates">{hud.passed}/{hud.total}</b></div>
         <div><small>{t('Hız', 'Speed')}</small><b data-testid="fpv-speed">{nf(lang, hud.speed * 3.6, 0)} km/h</b></div>
         <div><small>{t('İrtifa', 'Alt')}</small><b>{nf(lang, hud.alt, 1)} m</b></div>
         <div><small>{t('Kip', 'Mode')}</small><b>{hud.mode === 'angle' ? 'ANGLE' : 'ACRO'}</b></div>

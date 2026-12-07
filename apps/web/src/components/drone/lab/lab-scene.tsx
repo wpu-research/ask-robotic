@@ -11,7 +11,7 @@ import type { Selection } from '@/lib/drone/garaj'
 import type { Sample } from '@/lib/drone/pyodide/bridge'
 import type { PadProfile } from '@/lib/drone/sim/input'
 import type { FlightMode } from '@/lib/drone/sim/params'
-import type { SceneMode } from '@/lib/drone/lab/flight'
+import { FIELD, easeInOut, type SceneMode } from '@/lib/drone/lab/flight'
 import type { FlightLayer, FlyCam, FlyHud, PlaybackInfo, TraceCam } from './flight-layer'
 import { EXPECTED_SPIN, SLOT_MOTOR, accepts, isHeld, slotBlocker, renderSelection, type Assembly, type Held, type SlotId } from '@/lib/drone/lab/assembly'
 
@@ -135,6 +135,42 @@ export function LabScene(props: LabSceneProps) {
       let camGoal: { pos: THREE_T.Vector3; target: THREE_T.Vector3 } | null = null
       let lastFocus: Focus | null = null, lastR = 0
       let layer: FlightLayer | null = null, layerLoading = false, returning = false
+      // ---- aşama geçişi: masadaki drone piste uçar (kalkış, yay, iniş); geri dönüşte tersi. u: 0 masa … 1 pist.
+      const LEG_S = 2.6
+      let leg: { u: number; dir: 1 | -1; final: number } | null = null
+      const born = performance.now()
+      let camRate = 4.5
+      const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      const canLeg = () => !!model && !ghost && !reduced() && performance.now() - born > 1500
+      const restPos = () => new THREE.Vector3(0, model ? -model.bottomY + 0.0008 : 0, 0)
+      const legApply = (u: number, fin: number) => {
+        if (!model) return
+        const g = model.group, S = restPos(), Ty = FIELD.floorY + FIELD.padLift
+        const ph = Math.min(1, Math.max(0, (u - 0.12) / 0.76)), eH = easeInOut(ph), bell = Math.sin(Math.PI * ph)
+        g.position.set(FIELD.x * eH, S.y + (Ty - S.y) * eH + 0.9 * Math.sin(Math.PI * u), FIELD.z * eH)
+        g.scale.setScalar(1 + (fin - 1) * eH)
+        const travel = Math.atan2(-FIELD.x, -FIELD.z), dir = leg?.dir ?? 1
+        const yawT = dir > 0 ? travel : Math.atan2(Math.sin(travel + Math.PI), Math.cos(travel + Math.PI))
+        const sm = (a: number, b: number, x: number) => { const c = Math.min(1, Math.max(0, (x - a) / (b - a))); return c * c * (3 - 2 * c) }
+        g.rotation.order = 'YXZ'
+        g.rotation.y = yawT * sm(0.1, 0.3, u) * (1 - sm(0.7, 0.9, u))
+        g.rotation.x = -0.3 * bell
+      }
+      const legReset = () => {
+        if (!model) return
+        const g = model.group
+        g.position.copy(restPos()); g.scale.setScalar(1); g.rotation.set(0, 0, 0)
+        for (const pg of propG) if (pg) pg.rotation.y = 0
+      }
+      const legStep = (dt: number) => {
+        if (!leg) return
+        if (!model) { leg = null; return }
+        leg.u = Math.min(1, Math.max(0, leg.u + leg.dir * dt / LEG_S))
+        legApply(leg.u, leg.final)
+        el.dataset.leg = `${leg.dir > 0 ? 'out' : 'back'}:${leg.u.toFixed(2)}`
+        for (let i = 0; i < 4; i++) { const pg = propG[i]; if (pg) { spinAng[i] += (propSpin[i] === 'ccw' ? 1 : -1) * dt * 55; pg.rotation.y = spinAng[i] } }
+        if ((leg.dir > 0 && leg.u >= 1) || (leg.dir < 0 && leg.u <= 0)) { const out = leg.dir > 0; leg = null; legReset(); el.dataset.leg = ''; if (out) world.visible = false }
+      }
       const restoreLimits = () => { stage.controls.minDistance = radius * 0.45; stage.controls.maxDistance = radius * 7 }
       const ensureLayer = () => {
         if (layer || layerLoading) return
@@ -324,16 +360,23 @@ export function LabScene(props: LabSceneProps) {
       const update = (p: LabSceneProps) => {
         cur = p
         const sm = p.mode ?? 'workshop'
+        const finalScale = sm === 'trace' ? FIELD.traceScale : 1
         if (sm !== 'workshop') {
           ensureLayer()
           if (layer) {
             layer.setBuild(p.flightParts ?? null, p.flightQuad ?? null)
-            layer.setMode(sm)
-            world.visible = false; marks.visible = false; fx.visible = false
+            if (leg) { leg.dir = 1; leg.final = finalScale }
+            else if (layer.mode === 'workshop' && canLeg()) { leg = { u: 0, dir: 1, final: finalScale }; world.visible = true }
+            layer.setMode(sm, { intro: leg ? LEG_S * (1 - leg.u) : 0 })
+            world.visible = !!leg; marks.visible = false; fx.visible = false
             return
           }
-        } else if (layer && layer.mode !== 'workshop') {
-          layer.setMode('workshop'); returning = true
+        } else if (layer && (layer.mode !== 'workshop' || leg?.dir === 1)) {
+          const from = layer.mode
+          if (leg) leg.dir = -1
+          else if (from !== 'workshop' && canLeg()) { leg = { u: 1, dir: -1, final: from === 'trace' ? FIELD.traceScale : 1 }; legApply(1, leg.final) }
+          layer.setMode('workshop', { linger: leg ? LEG_S * leg.u * 0.6 : 0 })
+          returning = true
           world.visible = true; marks.visible = true; fx.visible = true
           restoreLimits(); lastFocus = null
         }
@@ -387,7 +430,9 @@ export function LabScene(props: LabSceneProps) {
 
       const tmp = new THREE.Vector3()
       stage.onFrame = (dt) => {
-        if (layer?.active) { layer.frame(dt); return }
+        legStep(dt)
+        if (layer) { layer.frame(dt); if (layer.mode !== 'workshop') return }
+        camRate = leg ? 2.2 : 4.5
         for (let i = pend.length - 1; i >= 0; i--) {
           const q = pend[i]; q.t += dt / 0.55
           const e = ease(Math.min(1, q.t))
@@ -408,17 +453,24 @@ export function LabScene(props: LabSceneProps) {
           indicator.label.sprite.getWorldPosition(tmp)
         }
         if (camGoal) {
-          const k = Math.min(1, dt * 4.5)
+          const k = Math.min(1, dt * camRate)
           stage.camera.position.lerp(camGoal.pos, k); stage.controls.target.lerp(camGoal.target, k)
           if (stage.camera.position.distanceTo(camGoal.pos) < 0.002) camGoal = null
         }
       }
 
+      // sahne ekran dışındayken çizim durur, ama iz oynatma saati ilerlemeye devam eder (mantık saati)
+      let lastTick = performance.now()
+      const ticker = setInterval(() => {
+        const n = performance.now(), dt = Math.min(2, (n - lastTick) / 1000); lastTick = n
+        if (!stage.active()) layer?.tickLogic(dt)
+      }, 250)
+
       ctl.current = {
         update,
         layer: () => layer,
         dispose() {
-          canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointermove', onMove)
+          clearInterval(ticker); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointermove', onMove)
           layer?.dispose(); clearModel(); marks.clear(); fx.clear(); matTex.dispose(); look.dispose(); stage.dispose()
         },
       }

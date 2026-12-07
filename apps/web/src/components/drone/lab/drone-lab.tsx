@@ -158,8 +158,9 @@ export function DroneLab({ lang, initialStage, gorev }: { lang: Lang; initialSta
   useEffect(() => {
     if (!hud || stage !== 'ucus') return
     if (hud.alt > 0.4) mark('fl-kalk')
-    if (hud.passed >= 3) mark('fl-kapi')
-    if (hud.finished) mark('fl-bitir')
+    if (hud.phase === 'full') mark('fl-egitim') // eğitim kapıları geçildi
+    if (hud.phase === 'full' && hud.passed >= 3) mark('fl-kapi')
+    if (hud.phase === 'full' && hud.finished) mark('fl-bitir')
   }, [hud, stage, mark])
 
   const steps = stepsFor(stage, lab)

@@ -34,12 +34,22 @@ const WAYPOINTS: Array<[number, number, number]> = [
 
 /** Parkur: her kapının yönü, önceki ile sonraki kapıyı birleştiren doğrultudur (ilk kapıda önceki = başlangıç). */
 export function buildCourse(start: [number, number] = [0, 0]): Gate[] {
-  return WAYPOINTS.map((w, i) => {
-    const prev = i === 0 ? start : [WAYPOINTS[i - 1][0], WAYPOINTS[i - 1][1]]
-    const next = WAYPOINTS[(i + 1) % WAYPOINTS.length]
-    const yaw = Math.atan2(next[1] - prev[1], next[0] - prev[0])
-    return { pos: [w[0], w[1], -w[2]] as V3, yaw, half: 1.0, frame: 0.12 }
+  return gatesFrom(WAYPOINTS, start, 1.0, true)
+}
+
+function gatesFrom(wp: Array<[number, number, number]>, start: [number, number], half: number, loop: boolean): Gate[] {
+  return wp.map((w, i) => {
+    const prev = i === 0 ? start : [wp[i - 1][0], wp[i - 1][1]]
+    const next = wp[loop ? (i + 1) % wp.length : Math.min(i + 1, wp.length - 1)]
+    const yaw = i === wp.length - 1 && !loop ? Math.atan2(w[1] - prev[1], w[0] - prev[0]) : Math.atan2(next[1] - prev[1], next[0] - prev[0])
+    return { pos: [w[0], w[1], -w[2]] as V3, yaw, half, frame: 0.12 }
   })
+}
+
+/** Eğitim parkuru: pistin hemen üstünde, alçak (1,2-1,6 m) ve geniş (açıklık 2,8 m) 3 kolay kapı, düz bir hat. */
+export const TRAINING_WAYPOINTS: Array<[number, number, number]> = [[5, 0, 1.2], [10, 1.2, 1.5], [15, 0, 1.2]]
+export function buildTrainingCourse(start: [number, number] = [0, 0]): Gate[] {
+  return gatesFrom(TRAINING_WAYPOINTS, start, 1.4, false)
 }
 
 export interface CourseState { next: number; passed: number; finished: boolean }

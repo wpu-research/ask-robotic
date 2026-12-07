@@ -140,8 +140,12 @@ function ucus(ach: Record<string, boolean>): LabStep[] {
       bi('Klavye ya da gamepad gerekir.', 'A keyboard or gamepad is needed.'),
       bi('W gazı yükseltir; Angle kipi irtifayı tutar.', 'W raises the throttle; Angle mode holds altitude.'),
       bi('W\'yi 1-2 saniye basılı tut.', 'Hold W for 1-2 seconds.')]],
-    ['fl-kapi', bi('İlk 3 kapıdan geç', 'Fly through the first 3 gates'), [
-      bi('Yeşil kapı sıradaki kapıdır.', 'The green gate is the next one.'),
+    ['fl-egitim', bi('Eğitim: pist üstündeki 3 alçak kapıdan geç', 'Training: fly through the 3 low gates over the runway'), [
+      bi('Mavi kapılar eğitim kapılarıdır; yeşil olan sıradaki kapıdır.', 'The blue gates are the training gates; the green one is next.'),
+      bi('Alçaktan, yavaş git: kapılar geniş ve düz bir hatta. Gaz ortada irtifa sabit.', 'Fly low and slow: the gates are wide and in a straight line. Mid throttle holds altitude.'),
+      bi('Kalk, burnu hafifçe öne yatır (yukarı ok) ve 1, 2, 3 numaralı kapılardan sırayla geç.', 'Take off, pitch forward slightly (up arrow) and pass gates 1, 2, 3 in order.')]],
+    ['fl-kapi', bi('Tam parkurun ilk 3 kapısından geç', 'Fly through the first 3 gates of the full course'), [
+      bi('Eğitim bitince turuncu tam parkur başlar; yeşil kapı sıradaki kapıdır.', 'After training the orange full course starts; the green gate is the next one.'),
       bi('Ok tuşları yön verir: yukarı/aşağı burun, sağ/sol yatış, A/D dönüş.', 'Arrow keys steer: up/down pitch, left/right roll, A/D yaw.'),
       bi('Yavaş git; çarparsan parkur sıfırlanır.', 'Go slowly; a crash resets the course.')]],
     ['fl-bitir', bi('Parkuru bitir (ek görev)', 'Finish the course (extra)'), [

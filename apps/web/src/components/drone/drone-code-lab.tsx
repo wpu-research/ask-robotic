@@ -8,7 +8,7 @@ import type { RunOutcome } from '@/lib/drone/pyodide/protocol'
 import { DRONE_TASKS, taskById, type Evaluation } from '@/lib/drone/pyodide/tasks'
 import type { QuadParams } from '@/lib/drone/flight3d'
 import type { Selection } from '@/lib/drone/garaj'
-import { errorLineOf } from '@/lib/drone/lab/flight'
+import { friendlyPyError } from '@/lib/drone/pyodide/errors'
 import { CodeDrone3D } from './code-3d'
 import type { LabSceneApi } from './lab/lab-scene'
 import { PyEditor } from './lab/py-editor'
@@ -55,7 +55,7 @@ export function DroneCodeLab({ lang, initialTaskId, parts, quad, scene, onResult
     const ev = task.evaluate({ trajectory: o.trajectory, calls: o.calls, crashed: o.crashed, error: o.error })
     setEvalr(ev)
     onResult?.({ taskId: task.id, passed: ev.passed })
-    if (o.error) setOut((l) => [...l, { text: o.error!, stream: 'stderr' }])
+    if (o.error) { const fe = friendlyPyError(o.error, lang); setOut((l) => [...l, ...(fe ? [{ text: fe.message, stream: 'stderr' as const }] : []), { text: o.error!, stream: 'stderr' as const }]) }
   }
   const stop = () => runner.current?.cancel()
 
@@ -67,6 +67,7 @@ export function DroneCodeLab({ lang, initialTaskId, parts, quad, scene, onResult
     : stage === 'stopped' ? t('Durduruldu', 'Stopped') : ''
   const feedback = evalr?.feedback[lang].split('\n') ?? []
   const traj = useMemo(() => outcome?.trajectory ?? [], [outcome])
+  const friendly = useMemo(() => friendlyPyError(outcome?.error, lang), [outcome, lang])
   const embedded = scene !== undefined
   useEffect(() => { if (scene) scene.loadTrace(traj, task.markers) }, [scene, traj, task])
 
@@ -81,7 +82,7 @@ export function DroneCodeLab({ lang, initialTaskId, parts, quad, scene, onResult
 
       <div className="dr-code-box">
         <div className="dr-code-head"><span className="dr-dots" aria-hidden="true"><i /><i /><i /></span><b>ucus.py</b><small>python</small></div>
-        <PyEditor value={src} onChange={setSrc} label={t('Python kodu', 'Python code')} errorLine={errorLineOf(outcome?.error)} />
+        <PyEditor value={src} onChange={setSrc} label={t('Python kodu', 'Python code')} errorLine={friendly?.line ?? null} errorMessage={friendly ? friendly.message.replace(/^(Satır|Line) \d+: /, '') : null} />
       </div>
       <div className="dr-code-ctl">
         <button type="button" className="dr-btn go" onClick={run} disabled={busy} data-testid="drone-run">{t('Çalıştır ve izle', 'Run and watch')}</button>

@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import type { P3Stage } from '@/components/ml/projeler/stage3d'
 import { QUAD_X_ROTOR } from '@/components/ml/projeler/scenes/drone-model'
 import { DEG, QUAD_X } from '@/lib/drone/physics'
+import { buildCourse, buildTrainingCourse, courseInit } from '@/lib/drone/sim/course'
 import type { QuadParams } from '@/lib/drone/flight3d'
 import type { Selection } from '@/lib/drone/garaj'
 import type { Sample } from '@/lib/drone/pyodide/bridge'
@@ -26,6 +27,7 @@ export type FlyCam = 'chase' | 'fpv'
 export interface FlyHud {
   time: number; passed: number; total: number; speed: number; alt: number; thr: number; msg: string; best: number | null; crashes: number; pad: string
   mode: FlightMode; cam: FlyCam; flown: boolean; finished: boolean
+  /** 'training': pist üstünde 3 kolay kapı; 'full': tam parkur (eğitim geçilince). */ phase: 'training' | 'full'
 }
 export interface PlaybackInfo { pos: number; playing: boolean; end: number; speed: number; hud: string }
 export interface LayerEvents {
@@ -43,7 +45,10 @@ export interface LayerEnv {
 export interface FlightLayer {
   readonly mode: SceneMode
   /** true: kamerayı ve çizimi bu katman yönetiyor (atölye kipi dışında). */ readonly active: boolean
-  setMode(m: SceneMode): void
+  /** intro: atölyeden gelen drone'un uçuş süresi (s), bu sürede pistteki drone gizli kalır; linger: atölyeye dönerken pist ortamının kalma süresi (s). */
+  setMode(m: SceneMode, o?: { intro?: number; linger?: number }): void
+  /** Sahne ekran dışındayken (çizim durmuşken) iz oynatma saatini ilerletir. */
+  tickLogic(dt: number): void
   setBuild(parts: Selection | null, quad: QuadParams | null): void
   loadTrace(traj: readonly Sample[], markers: ReadonlyArray<[number, number, number]>, autoplay?: boolean): void
   togglePlay(): void
@@ -89,6 +94,13 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
   let sim: FpvSim | null = null
   let simQuadKey = ''
   const gateMats: THREE.MeshStandardMaterial[] = []
+  let phase: 'training' | 'full' = 'training'
+  const rebuildGates = () => {
+    gateGroup.traverse((o) => { (o as THREE.Mesh).geometry?.dispose() })
+    gateGroup.clear(); gateMats.length = 0
+    if (sim) buildGates(sim)
+    paintedNext = -2
+  }
   const buildGates = (s: FpvSim) => {
     s.gates.forEach((g, i) => {
       const grp = new THREE.Group()
@@ -108,8 +120,9 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
     if (!sim) return
     gateMats.forEach((m, i) => {
       const done = i < sim!.course.next, nxt = i === sim!.course.next && !sim!.course.finished
-      m.color.set(done ? 0x64748b : nxt ? 0x22c55e : 0xf97316)
-      m.emissive.set(done ? 0x1e293b : nxt ? 0x15803d : 0x7c2d12)
+      const idle = phase === 'training' ? 0x38bdf8 : 0xf97316
+      m.color.set(done ? 0x64748b : nxt ? 0x22c55e : idle)
+      m.emissive.set(done ? 0x1e293b : nxt ? 0x15803d : phase === 'training' ? 0x075985 : 0x7c2d12)
       m.emissiveIntensity = nxt ? 0.9 : 0.35
     })
   }
@@ -141,8 +154,14 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
     const prev = sim
     sim = new FpvSim(wantQuad ?? undefined); simQuadKey = k
     if (prev) { sim.setMode(prev.mode); sim.bestTime = prev.bestTime }
-    if (!gateMats.length) buildGates(sim)
-    paintedNext = -2
+    sim.gates = phase === 'training' ? buildTrainingCourse() : buildCourse()
+    rebuildGates()
+  }
+  /** Eğitim kapıları geçildi: tam parkura geç (drone yerinde kalır, kapı sayacı ve süre sıfırlanır). */
+  const startFullCourse = (s: FpvSim) => {
+    phase = 'full'
+    s.gates = buildCourse(); s.course = courseInit(); s.time = 0; s.running = false
+    rebuildGates()
   }
 
   // ---- iz oynatma
@@ -188,7 +207,7 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
   const hudNow = (padName: string, thr: number): FlyHud => ({
     time: sim?.time ?? 0, passed: sim?.course.passed ?? 0, total: sim?.gates.length ?? 10, speed: sim?.speed() ?? 0, alt: sim?.altitude() ?? 0, thr, msg: performance.now() < msgUntil ? msg : '',
     best: sim?.bestTime ?? null, crashes: sim?.crashes ?? 0, pad: padUsed ? padName : '', mode: sim?.mode ?? 'angle', cam: flyCam, flown: flownFlag,
-    finished: !!sim && sim.course.finished,
+    finished: !!sim && sim.course.finished, phase,
   })
   const setFlyModeInner = (m: FlightMode) => { ensureSim(); sim!.setMode(m) }
   const toggleMode = () => setFlyModeInner(sim?.mode === 'angle' ? 'acro' : 'angle')
@@ -236,10 +255,11 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
 
   // ---- kip ve kamera geçişi
   let mode: SceneMode = 'workshop'
+  let introT = 0, lingerT = 0, transDur = CAMERA_FLIGHT_S
   let trans: { t: number; pos: THREE.Vector3; target: THREE.Vector3; fov: number } | null = null
   let bgFrom = new THREE.Color(), bgTo = new THREE.Color(), bgT = 1
   const bgNow = new THREE.Color()
-  const startTransition = () => { trans = { t: 0, pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov }; camInit = false }
+  const startTransition = (dur = CAMERA_FLIGHT_S) => { transDur = Math.max(dur, introT, CAMERA_FLIGHT_S); trans = { t: 0, pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov }; camInit = false }
   const droneWorld = (out: THREE.Vector3) => holder.getWorldPosition(out)
 
   /** Kip değişiminde kamera hedefi (dünya): iz kipinde serbest/takip/üstten, uçuşta arkadan takip. */
@@ -272,13 +292,23 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
   }
   const trailVisible = (m: SceneMode) => m === 'trace'
 
-  const setMode = (m: SceneMode) => {
+  const setMode = (m: SceneMode, o?: { intro?: number; linger?: number }) => {
     if (m === mode) return
     const prev = mode
     mode = m
+    if (m === 'workshop') {
+      trans = null; look.followShadow(new THREE.Vector3(0, 0, 0)); introT = 0
+      if (o?.linger) {
+        // drone pistten masaya uçarken pist ortamı kalır; kamera kontrolü atölyeye döner
+        lingerT = o.linger; holder.visible = false
+        controls.enabled = true; controls.update = realUpdate; camera.fov = base.fov; camera.updateProjectionMatrix()
+      } else { lingerT = 0; applyEnv(m) }
+      return
+    }
+    lingerT = 0; introT = o?.intro ?? 0; transDur = Math.max(CAMERA_FLIGHT_S, introT)
     applyEnv(m)
-    if (m === 'workshop') { trans = null; look.followShadow(new THREE.Vector3(0, 0, 0)); return }
     ensureModel()
+    holder.visible = introT <= 0
     holder.scale.setScalar(m === 'trace' ? FIELD.traceScale : 1)
     if (m === 'fly') {
       ensureSim()
@@ -295,14 +325,18 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
       poseTrace()
       emitPlayback()
     }
-    if (prev === 'workshop' || prev !== m) startTransition()
+    if (prev === 'workshop' || prev !== m) startTransition(introT)
     if (m === 'trace') { rig.setMode(traceCam) }
   }
 
   // ---- kare
   const frame = (dt: number) => {
-    if (mode === 'workshop') return
     if (bgT < 1) { bgT = Math.min(1, bgT + dt / 0.9); bgNow.copy(bgFrom).lerp(bgTo, easeInOut(bgT)); (stage.scene.background as THREE.Color).copy(bgNow); if (stage.scene.fog) (stage.scene.fog as THREE.Fog).color.copy(bgNow) }
+    if (mode === 'workshop') {
+      if (lingerT > 0) { lingerT -= dt; if (lingerT <= 0) { lingerT = 0; applyEnv('workshop') } }
+      return
+    }
+    if (introT > 0) { introT -= dt; if (introT <= 0) { introT = 0; holder.visible = true } }
     const now = performance.now()
     if (mode === 'trace') {
       pb = advancePlayback(pb, dt)
@@ -313,10 +347,10 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
       pbWasPlaying = pb.playing
       if (trans) {
         trans.t += dt
-        const e = easeInOut(trans.t / CAMERA_FLIGHT_S), g = goalCam()
+        const e = easeInOut(trans.t / transDur), g = goalCam()
         camera.position.lerpVectors(trans.pos, g.pos, e); controls.target.lerpVectors(trans.target, g.target, e)
         camera.fov = trans.fov + (base.fov - trans.fov) * e; camera.updateProjectionMatrix()
-        if (trans.t >= CAMERA_FLIGHT_S) {
+        if (trans.t >= transDur) {
           trans = null
           if (traceCam === 'free') rig.home(HOME_OFF, tmp.set(FIELD.x, FIELD.floorY + TRACE_TARGET_Y, FIELD.z))
           rig.setMode(traceCam)
@@ -331,6 +365,7 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
     // ---- fly
     ensureSim()
     let sticks = kb.read(dt), padName = ''
+    if (introT > 0) sticks = { throttle: 0, roll: 0, pitch: 0, yaw: 0 }
     const pads = navigator.getGamepads?.() ?? []
     const gp = Array.from(pads).find((p) => p && p.connected)
     if (gp) {
@@ -346,9 +381,11 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
     } else { padBase = null; padUsed = false }
     const s = sim!
     // geçiş sırasında kumanda kilitli değil; yalnız kamera animasyonu sürer
+    const bestBefore = s.bestTime
     const evs = s.advance(dt, sticks)
     for (const e of evs) {
       if (e === 'pass') say(t(`Kapı ${s.course.passed}/${s.gates.length}`, `Gate ${s.course.passed}/${s.gates.length}`), 0.8)
+      else if (e === 'finish' && phase === 'training') { s.bestTime = bestBefore; startFullCourse(s); say(t('Eğitim tamam! Şimdi tam parkur: 10 kapı', 'Training done! Now the full course: 10 gates'), 4) }
       else if (e === 'finish') say(t(`Parkur bitti: ${s.time.toFixed(2)} s`, `Course complete: ${s.time.toFixed(2)} s`), 6)
       else if (e === 'crash-gate') say(t('Kapıya çarptın: sıfırlandı', 'Hit a gate: reset'), 2)
       else if (e === 'crash-ground') say(t('Sert iniş: sıfırlandı', 'Crash landing: reset'), 2)
@@ -366,7 +403,7 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
     if (flyCam === 'fpv') {
       aq.copy(holder.quaternion).multiply(yawFix).multiply(tilt)
       wantPos = tmp2.copy(tmp).addScaledVector(v.set(0, 0, -1).applyQuaternion(aq), 0.05).clone()
-      if (trans) { const e = easeInOut((trans.t += dt) / CAMERA_FLIGHT_S); camera.position.lerpVectors(trans.pos, wantPos, e); camera.quaternion.slerp(aq, e); camera.fov = trans.fov + (105 - trans.fov) * e; camera.updateProjectionMatrix(); if (trans.t >= CAMERA_FLIGHT_S) trans = null }
+      if (trans) { const e = easeInOut((trans.t += dt) / transDur); camera.position.lerpVectors(trans.pos, wantPos, e); camera.quaternion.slerp(aq, e); camera.fov = trans.fov + (105 - trans.fov) * e; camera.updateProjectionMatrix(); if (trans.t >= transDur) trans = null }
       else { camera.position.copy(wantPos); camera.quaternion.copy(aq) }
     } else {
       const psi = q.att[2]
@@ -376,12 +413,12 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
       wantLook = new THREE.Vector3(tmp.x + Math.sin(smoothYaw) * 2, tmp.y + 0.1, tmp.z - Math.cos(smoothYaw) * 2)
       if (trans) {
         trans.t += dt
-        const e = easeInOut(trans.t / CAMERA_FLIGHT_S)
+        const e = easeInOut(trans.t / transDur)
         camera.position.lerpVectors(trans.pos, wantPos, e)
         controls.target.lerpVectors(trans.target, wantLook, e)
         camera.lookAt(controls.target)
         camera.fov = trans.fov + (62 - trans.fov) * e; camera.updateProjectionMatrix()
-        if (trans.t >= CAMERA_FLIGHT_S) { trans = null; camInit = false }
+        if (trans.t >= transDur) { trans = null; camInit = false }
       } else {
         if (camInit) camera.position.lerp(wantPos, Math.min(1, dt * 6)); else camera.position.copy(wantPos)
         camera.lookAt(wantLook)
@@ -395,8 +432,13 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
 
   return {
     get mode() { return mode },
-    get active() { return mode !== 'workshop' },
+    get active() { return mode !== 'workshop' || lingerT > 0 || bgT < 1 },
     setMode,
+    tickLogic(dt) {
+      if (mode !== 'trace' || !pb.playing) return
+      pb = advancePlayback(pb, dt)
+      if (!pb.playing) { pbWasPlaying = false; emitPlayback() } else if (performance.now() - lastEmit > 500) { lastEmit = performance.now(); emitPlayback() }
+    },
     setBuild(parts, quad) {
       const pk = buildKey(parts), qk = quad ? JSON.stringify(quad) : ''
       const changed = pk !== buildKey(wantParts) || qk !== (wantQuad ? JSON.stringify(wantQuad) : '')
