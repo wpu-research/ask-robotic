@@ -2,6 +2,7 @@
 // Sahne Atölyesi — Blockly (zelos) blok çalışma alanı. Yalnız istemcide, dinamik import ile yüklenir.
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type * as BlocklyNS from 'blockly'
+import { loadBlockly, observeWorkspace } from '@/lib/blockly/core'
 import { CATEGORIES, PROC_DEF_PREFIX, toolboxJson } from '@/lib/sahne/blocks'
 import { defineProcBlocks, defineSahneBlocks, makeTheme, registerFlyouts } from '@/lib/sahne/blockly-defs'
 import type { BlockState, ProcDef, VarDef } from '@/lib/sahne/types'
@@ -106,11 +107,9 @@ export const BlocksWorkspace = forwardRef<BlocksHandle, BlocksWorkspaceProps>(fu
     let ro: ResizeObserver | null = null
     ;(async () => {
       try {
-        const Blockly = await import('blockly')
         const loc = localeRef.current
-        const Msgs = await (loc === 'en' ? import('blockly/msg/en') : import('blockly/msg/tr')).catch(() => null)
-        if (disposed || !host.current) return
-        if (Msgs) Blockly.setLocale(Msgs as unknown as Parameters<typeof Blockly.setLocale>[0])
+        const Blockly = await loadBlockly(loc, () => disposed || !host.current)
+        if (!Blockly || !host.current) return
         defineSahneBlocks(Blockly, loc)
         defineProcBlocks(Blockly, live.current.allProcs)
         blocklyRef.current = Blockly
@@ -131,7 +130,6 @@ export const BlocksWorkspace = forwardRef<BlocksHandle, BlocksWorkspaceProps>(fu
         })
         wsRef.current = ws
         const w = ws
-        ;(host.current as HTMLDivElement & { __blocklyWs?: unknown }).__blocklyWs = ws // test/hata ayıklama için
         registerFlyouts(w, {
           vars: () => live.current.vars,
           procs: () => live.current.procs,
@@ -168,8 +166,7 @@ export const BlocksWorkspace = forwardRef<BlocksHandle, BlocksWorkspaceProps>(fu
           pending.current = setTimeout(emit, 180)
         })
 
-        ro = new ResizeObserver(() => { if (wsRef.current) Blockly.svgResize(wsRef.current) })
-        ro.observe(host.current)
+        ro = observeWorkspace(Blockly, host.current, ws)
         setReady(true)
       } catch (err) {
         console.error('Blockly yüklenemedi', err)

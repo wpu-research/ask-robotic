@@ -2,6 +2,7 @@
 // MuRoKo blok paneli: Blockly ile motor blokları, canlı Python karşılığı. Yalnız istemcide, dinamik import ile yüklenir.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type * as BlocklyNS from 'blockly'
+import { loadBlockly, observeWorkspace } from '@/lib/blockly/core'
 import { compileWorkspace, type Op } from '@/lib/mujoco/program'
 import type { BlockExample } from '@/lib/mujoco/scenes'
 
@@ -103,11 +104,9 @@ export function MurokoBlocks({ actuators, sensors, en, onChange, onPython, examp
     let ro: ResizeObserver | null = null
     ;(async () => {
       try {
-        const Blockly = await import('blockly')
         const pyMod = await import('blockly/python')
-        const Msgs = await (en ? import('blockly/msg/en') : import('blockly/msg/tr')).catch(() => null)
-        if (dead || !host.current) return
-        if (Msgs) Blockly.setLocale(Msgs as unknown as Parameters<typeof Blockly.setLocale>[0])
+        const Blockly = await loadBlockly(lang, () => dead || !host.current)
+        if (!Blockly || !host.current) return
         define(Blockly, lang, acts, sens)
         const theme = Blockly.Theme.defineTheme('muroko', {
           name: 'muroko', base: Blockly.Themes.Classic,
@@ -129,7 +128,6 @@ export function MurokoBlocks({ actuators, sensors, en, onChange, onPython, examp
         })
         wsRef.current = ws; blocklyRef.current = Blockly
         const w = ws
-        ;(host.current as HTMLDivElement & { __blocklyWs?: unknown }).__blocklyWs = ws // test/hata ayıklama için
         const emit = () => {
           cb.current(compileWorkspace(Blockly.serialization.workspaces.save(w)))
           const code = pythonOf(Blockly, pyMod as unknown as { pythonGenerator: BlocklyNS.CodeGenerator }, w, lang)
@@ -137,7 +135,7 @@ export function MurokoBlocks({ actuators, sensors, en, onChange, onPython, examp
         }
         w.addChangeListener((e) => { if (!e.isUiEvent) emit() })
         if (exRef.current) Blockly.serialization.workspaces.load(exRef.current as object, w)
-        ro = new ResizeObserver(() => Blockly.svgResize(w)); ro.observe(host.current)
+        ro = observeWorkspace(Blockly, host.current, w)
       } catch { if (!dead) setFailed(true) }
     })()
     return () => { dead = true; ro?.disconnect(); ws?.dispose(); wsRef.current = null; cb.current([]); setPy(''); pyCb.current?.('') }

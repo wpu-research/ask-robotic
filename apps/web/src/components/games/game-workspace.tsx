@@ -3,6 +3,7 @@
 // Seviye değişince bileşen yeniden bağlanır (key), böylece araç kutusu ve blok sınırı temiz kurulur.
 import { useEffect, useRef, useState } from 'react'
 import type * as BlocklyNS from 'blockly'
+import { loadBlockly, observeWorkspace } from '@/lib/blockly/core'
 import { useLocale, useT } from '@/i18n/client'
 import { blockCount, blockJsonFor, buildToolbox, toolboxCategories, type GameLocale } from '@/lib/games/toolbox'
 import type { ProgramState } from '@/lib/games/program'
@@ -77,10 +78,8 @@ export function GameWorkspace({ game, level, initial, readOnly, highlightId, onC
     let timer: ReturnType<typeof setTimeout> | null = null
     ;(async () => {
       try {
-        const Blockly = await import('blockly')
-        const Msg = await (locale === 'en' ? import('blockly/msg/en') : import('blockly/msg/tr')).catch(() => null)
-        if (disposed || !host.current) return
-        if (Msg) Blockly.setLocale(Msg as unknown as Parameters<typeof Blockly.setLocale>[0])
+        const Blockly = await loadBlockly(locale, () => disposed || !host.current)
+        if (!Blockly || !host.current) return
         defineGameBlocks(Blockly, game, locale)
         ws = Blockly.inject(host.current, {
           renderer: 'zelos',
@@ -100,7 +99,6 @@ export function GameWorkspace({ game, level, initial, readOnly, highlightId, onC
         })
         const w = ws
         wsRef.current = ws
-        ;(host.current as HTMLDivElement & { __blocklyWs?: unknown }).__blocklyWs = ws // test/hata ayıklama
 
         if (initial) {
           Blockly.Events.disable()
@@ -121,8 +119,7 @@ export function GameWorkspace({ game, level, initial, readOnly, highlightId, onC
           if (timer) clearTimeout(timer)
           timer = setTimeout(emit, 120)
         })
-        ro = new ResizeObserver(() => { if (wsRef.current) Blockly.svgResize(wsRef.current) })
-        ro.observe(host.current)
+        ro = observeWorkspace(Blockly, host.current, ws)
         setReady(true)
       } catch (err) {
         console.error('Blockly yüklenemedi', err)

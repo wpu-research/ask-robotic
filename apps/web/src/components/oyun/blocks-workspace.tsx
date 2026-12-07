@@ -2,6 +2,7 @@
 // Oyun Atölyesi — Blockly (zelos) blok çalışma alanı. Yalnız istemcide, dinamik import ile yüklenir.
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type * as BlocklyNS from 'blockly'
+import { loadBlockly, observeWorkspace } from '@/lib/blockly/core'
 import { useLocale, useT } from '@/i18n/client'
 import { defineOyunBlocks, makeTheme, setOptionProviders, type ImageRef } from '@/lib/oyun/blockly-defs'
 import { CATEGORIES, toolboxJson } from '@/lib/oyun/blocks'
@@ -73,10 +74,8 @@ export const BlocksWorkspace = forwardRef<BlocksHandle, BlocksWorkspaceProps>(fu
     let timer: ReturnType<typeof setTimeout> | null = null
     ;(async () => {
       try {
-        const Blockly = await import('blockly')
-        const Msg = await (locale === 'en' ? import('blockly/msg/en') : import('blockly/msg/tr')).catch(() => null)
-        if (disposed || !host.current) return
-        if (Msg) Blockly.setLocale(Msg as unknown as Parameters<typeof Blockly.setLocale>[0])
+        const Blockly = await loadBlockly(locale, () => disposed || !host.current)
+        if (!Blockly || !host.current) return
         setOptionProviders({ images: () => imagesRef.current, maps: () => mapsRef.current })
         defineOyunBlocks(Blockly, locale)
         blocklyRef.current = Blockly
@@ -96,7 +95,6 @@ export const BlocksWorkspace = forwardRef<BlocksHandle, BlocksWorkspaceProps>(fu
           disable: true,
         })
         wsRef.current = ws
-        ;(host.current as HTMLDivElement & { __blocklyWs?: unknown }).__blocklyWs = ws
         const w = ws
         const emit = () => {
           timer = null
@@ -112,8 +110,7 @@ export const BlocksWorkspace = forwardRef<BlocksHandle, BlocksWorkspaceProps>(fu
           if (timer) clearTimeout(timer)
           timer = setTimeout(emit, 200)
         })
-        ro = new ResizeObserver(() => { if (wsRef.current) Blockly.svgResize(wsRef.current) })
-        ro.observe(host.current)
+        ro = observeWorkspace(Blockly, host.current, ws)
         setReady(true)
       } catch (err) {
         console.error('Blockly yüklenemedi', err)

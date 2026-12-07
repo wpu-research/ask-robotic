@@ -3,6 +3,7 @@
 // dışarı verir; Python üretimi lib/drone/blocks/python.ts'dedir (Blockly'den bağımsız). `loadKey` değişince `program` yüklenir.
 import { useEffect, useRef, useState } from 'react'
 import type * as BlocklyNS from 'blockly'
+import { loadBlockly, observeWorkspace } from '@/lib/blockly/core'
 import { COLOURS, blockDefs, toolbox } from '@/lib/drone/blocks/defs'
 import type { ProgramState } from '@/lib/drone/blocks/types'
 
@@ -28,10 +29,8 @@ export function DroneBlockly({ lang, program, loadKey, onChange }: { lang: Lang;
     let disposed = false, ws: BlocklyNS.WorkspaceSvg | null = null, ro: ResizeObserver | null = null, timer: ReturnType<typeof setTimeout> | null = null
     ;(async () => {
       try {
-        const Blockly = await import('blockly')
-        const Msgs = await (lang === 'en' ? import('blockly/msg/en') : import('blockly/msg/tr')).catch(() => null)
-        if (disposed || !host.current) return
-        if (Msgs) Blockly.setLocale(Msgs as unknown as Parameters<typeof Blockly.setLocale>[0])
+        const Blockly = await loadBlockly(lang, () => disposed || !host.current)
+        if (!Blockly || !host.current) return
         Blockly.defineBlocksWithJsonArray(blockDefs(lang))
         bk.current = Blockly
         const theme = Blockly.Theme.defineTheme('drone_bloklar', {
@@ -55,15 +54,13 @@ export function DroneBlockly({ lang, program, loadKey, onChange }: { lang: Lang;
         })
         wsRef.current = ws
         const w = ws
-        ;(host.current as HTMLDivElement & { __blocklyWs?: unknown }).__blocklyWs = ws // test/hata ayıklama
         const emit = () => { timer = null; if (!disposed) live.current.onChange(Blockly.serialization.workspaces.save(w) as unknown as ProgramState) }
         w.addChangeListener((e: BlocklyNS.Events.Abstract) => {
           if (loading.current || e.isUiEvent || e.type === Blockly.Events.VAR_CREATE) return
           if (timer) clearTimeout(timer)
           timer = setTimeout(emit, 120)
         })
-        ro = new ResizeObserver(() => { if (wsRef.current) Blockly.svgResize(wsRef.current) })
-        ro.observe(host.current)
+        ro = observeWorkspace(Blockly, host.current, ws)
         setReady(true)
       } catch (err) {
         console.error('Blockly yüklenemedi', err)

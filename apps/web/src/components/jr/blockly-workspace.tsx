@@ -2,6 +2,7 @@
 // ASK Jr — Blockly tabanlı blok çalışma alanı (Scratch görünümü: zelos çizici). Yalnız istemcide, dinamik import ile yüklenir.
 import { useEffect, useRef, useState } from 'react'
 import type * as BlocklyNS from 'blockly'
+import { loadBlockly, observeWorkspace } from '@/lib/blockly/core'
 import { TEXT_LIMIT, blockJsonFor, blockStyles, toolboxJson, typeOfName } from '@/lib/jr/blockly-blocks'
 import { blockChainFromJson, scriptsToState, stateToScripts, type BlocklyJsonBlock } from '@/lib/jr/blockly-convert'
 import { BLOCK_BY_TYPE, CATEGORIES } from '@/lib/jr/blocks'
@@ -148,10 +149,8 @@ export function BlockWorkspace({ scripts, onChange, allowedBlocks, onRunStack, r
     let removeListeners: (() => void) | null = null
     ;(async () => {
       try {
-        const Blockly = await import('blockly')
-        const Msg = await (locale === 'en' ? import('blockly/msg/en') : import('blockly/msg/tr')).catch(() => null)
-        if (disposed || !host.current) return
-        if (Msg) Blockly.setLocale(Msg as unknown as Parameters<typeof Blockly.setLocale>[0])
+        const Blockly = await loadBlockly(locale, () => disposed || !host.current)
+        if (!Blockly || !host.current) return
         defineFor(Blockly, locale)
         blocklyRef.current = Blockly
         ws = Blockly.inject(host.current, {
@@ -171,7 +170,6 @@ export function BlockWorkspace({ scripts, onChange, allowedBlocks, onRunStack, r
         })
         wsRef.current = ws
         const w = ws
-        ;(host.current as HTMLDivElement & { __blocklyWs?: unknown }).__blocklyWs = ws // test/hata ayıklama için
 
         const emit = () => {
           timer = null
@@ -232,8 +230,7 @@ export function BlockWorkspace({ scripts, onChange, allowedBlocks, onRunStack, r
           }
         })
 
-        ro = new ResizeObserver(() => { if (wsRef.current) Blockly.svgResize(wsRef.current) })
-        ro.observe(host.current)
+        ro = observeWorkspace(Blockly, host.current, ws)
         setReady(true)
       } catch (err) {
         console.error('Blockly yüklenemedi', err)
