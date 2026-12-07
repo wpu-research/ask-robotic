@@ -99,6 +99,13 @@
       "when": 1794224558898,
       "tag": "0013_sinav",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796666622450,
+      "tag": "0014_ogrenme_cekirdegi",
+      "breakpoints": true
     }
   ]
 }

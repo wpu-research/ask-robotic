@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
-  bigint, boolean, check, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid,
+  bigint, boolean, check, doublePrecision, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
 import type { Concept, LessonStep, LessonTextEn, QuizQuestion } from '../content/types'
 
@@ -436,3 +436,55 @@ export const examAttempts = pgTable('exam_attempts', {
   uniqueIndex('exam_attempts_session_student').on(t.sessionId, t.studentNo),
   index('exam_attempts_token').on(t.tokenHash),
 ])
+
+// ---------------------------------------------------------------------------
+// Öğrenme çekirdeği (docs/ogrenme/MIMARI.md). Olay günlüğü gerçeğin kaynağıdır; mastery ve review tabloları ondan türeyen izdüşümdür.
+// Kazanım/madde kimlikleri metindir (içerik kodda yaşar: apps/web/src/lib/learning); yabancı anahtar YOK, içerik yeniden adlandırılırsa veri yetim kalmaz.
+// Hesap silinince hepsi silinir (KVKK).
+// ---------------------------------------------------------------------------
+
+export const learningEvents = pgTable('learning_events', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  // İstemcinin ürettiği kimlik: aynı olay iki kez gönderilirse (yeniden deneme, iki sekme) tek kayıt kalır
+  clientId: text('client_id').notNull(),
+  itemId: text('item_id').notNull(),
+  outcomeIds: text('outcome_ids').array().notNull(),
+  correct: boolean('correct').notNull(),
+  // Güven derecesi 1-3 (kararsızım / emin / çok eminim); sorulmadıysa null
+  confidence: integer('confidence'),
+  chosen: integer('chosen'),
+  // Seçilen çeldiricinin yanlış-kavram etiketi
+  distractor: text('distractor'),
+  ms: integer('ms'),
+  source: text('source').notNull(),
+  at: timestamp('at', { withTimezone: true }).notNull(),
+  receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('learning_events_user_client').on(t.userId, t.clientId),
+  index('learning_events_user_at').on(t.userId, t.at),
+  check('learning_events_conf', sql`${t.confidence} IS NULL OR ${t.confidence} BETWEEN 1 AND 3`),
+])
+
+// Kazanım başına Beta(alpha, beta) ustalık tahmini (a=1,b=1 önsel)
+export const learningMastery = pgTable('learning_mastery', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  outcomeId: text('outcome_id').notNull(),
+  alpha: doublePrecision('alpha').notNull(),
+  beta: doublePrecision('beta').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  lastAt: timestamp('last_at', { withTimezone: true }).notNull(),
+}, (t) => [uniqueIndex('learning_mastery_pk').on(t.userId, t.outcomeId), index('learning_mastery_outcome').on(t.outcomeId)])
+
+// Madde başına aralıklı tekrar kartı (FSRS-lite: kararlılık, zorluk, vade)
+export const learningReviews = pgTable('learning_reviews', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  itemId: text('item_id').notNull(),
+  outcomeIds: text('outcome_ids').array().notNull(),
+  stability: doublePrecision('stability').notNull(),
+  difficulty: doublePrecision('difficulty').notNull(),
+  reps: integer('reps').notNull(),
+  lapses: integer('lapses').notNull(),
+  lastAt: timestamp('last_at', { withTimezone: true }).notNull(),
+  dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
+}, (t) => [uniqueIndex('learning_reviews_pk').on(t.userId, t.itemId), index('learning_reviews_user_due').on(t.userId, t.dueAt)])
