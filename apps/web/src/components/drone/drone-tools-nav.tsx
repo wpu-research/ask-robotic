@@ -1,10 +1,11 @@
-// Drone araçları arasında gezinme: Garaj, Uçuş, Kod, TEKNOFEST. Bulunulan sayfa vurgulanır.
+// Drone araçları arasında gezinme: Garaj, Uçuş, Kod, Whoop, TEKNOFEST. Bulunulan sayfa vurgulanır.
 import Link from 'next/link'
 
 const TOOLS = [
   { slug: 'garaj', tr: 'Garaj: drone kur', en: 'Garage: build' },
   { slug: 'ucus', tr: 'Uçuş: FPV parkur', en: 'Flight: FPV course' },
   { slug: 'kod', tr: 'Kod: Python ile uçur', en: 'Code: fly with Python' },
+  { slug: 'whoop', tr: 'Whoop: otonom kapı', en: 'Whoop: autonomous gates' },
   { slug: 'teknofest', tr: 'TEKNOFEST parkurları', en: 'TEKNOFEST courses' },
 ] as const
 
