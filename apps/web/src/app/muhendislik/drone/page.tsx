@@ -38,6 +38,8 @@ export default async function DroneDersi() {
           <Link className="btn btn-primary" href="/muhendislik/drone/unite/1" data-testid="drone-start">{en ? 'Start with unit 1' : '1. üniteyle başla'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/simulasyon">{en ? 'All simulations' : 'Tüm simülasyonlar'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/ucus" data-testid="drone-fly">{en ? 'Fly a drone' : 'Drone uçur'}</Link>
+          <Link className="btn btn-ghost" href="/muhendislik/drone/garaj" data-testid="drone-garaj">{en ? 'Build a drone' : 'Drone kur (Garaj)'}</Link>
+          <Link className="btn btn-ghost" href="/muhendislik/drone/kod" data-testid="drone-code">{en ? 'Code a drone (Python)' : 'Drone kodla (Python)'}</Link>
           <Link className="btn btn-ghost" href="/muhendislik/drone/teknofest" data-testid="drone-teknofest">{en ? 'TEKNOFEST courses' : 'TEKNOFEST parkurları'}</Link>
         </p>
       </header>

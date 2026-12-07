@@ -6,6 +6,7 @@ import { getLocale } from '@/i18n/server'
 import '../ucus/fpv.css'
 import './teknofest.css'
 import { DRONE_COURSE } from '@/lib/drone/course'
+import { DroneToolsNav } from '@/components/drone/drone-tools-nav'
 
 export const metadata: Metadata = { title: 'TEKNOFEST parkurları', description: 'TEKNOFEST drone ve İHA yarışma parkurlarını simülatörde uç: Liseler Arası İHA, Avcı Drone, Drone Şampiyonası, Sürü İHA.' }
 
@@ -24,6 +25,7 @@ export default async function DroneTeknofest() {
         <p className="lead">{en ? 'Pick a competition, read its tasks and scoring, then fly its course in the simulator or solve its autonomous task in Python. Dimensions come from the 2026 rulebooks; anything the rulebook does not specify is a labelled default.' : 'Bir yarışma seç, görevlerini ve puanlamasını oku; sonra parkurunu simülatörde uç ya da otonom görevini Python ile çöz. Ölçüler 2026 şartnamelerinden alındı; şartnamede olmayan her değer etiketli bir varsayılandır.'}</p>
       </header>
       <TeknofestHub lang={lang} />
+      <DroneToolsNav lang={lang} current="teknofest" />
     </div>
   )
 }

@@ -135,4 +135,4 @@ kontrolcü ve stickler (100 Hz); 41 kapılı parkur, üstten iz, telemetri HUD'u
 | T9 | Navigasyon/EKF, CRSF/MAVLink, YOLO, lidar, SLAM sahneleri | F4-F5 | — | bekliyor |
 | T11 | TEKNOFEST İHA yarışma parkurlarının şartnameden birebir sahnelenmesi | F5-F6 | ajan | bitti (178 test + build), tarayıcıda denenmedi |
 | T10 | Bitirme görevleri, sertifika, SHGM bilgilerinin doğrulanması | F6 | — | bekliyor |
-| T12 | Garaj ve kod sayfalarına drone ana sayfası/sitemap bağlantısı; kapı direklerine çarpışma; garajda sürükle-bırak ve kablo şeması | F1-F2 | — | bekliyor |
+| T12 | Garaj ve kod sayfalarına drone ana sayfası/sitemap bağlantısı; kapı direklerine çarpışma; garajda sürükle-bırak ve kablo şeması | F1-F2 | — | kısmen: bağlantılar+sitemap+çarpışma bitti; sürükle-bırak ve kablo şeması bekliyor |

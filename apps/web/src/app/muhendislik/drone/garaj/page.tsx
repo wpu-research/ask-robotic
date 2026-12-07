@@ -4,6 +4,7 @@ import { GarajWorkshop } from '@/components/drone/garaj-workshop'
 import { Icon } from '@/components/shell/icons'
 import { getLocale } from '@/i18n/server'
 import { DRONE_COURSE } from '@/lib/drone/course'
+import { DroneToolsNav } from '@/components/drone/drone-tools-nav'
 
 export const metadata: Metadata = { title: 'Drone garajı: sanal montaj', description: 'Çerçeve, motor, ESC, pervane, batarya, uçuş kontrolcüsü, alıcı ve VTX seç; 3B önizlemede gör, uyumluluğu denetle, TWR ve uçuş süresini hesapla.' }
 
@@ -23,6 +24,7 @@ export default async function DroneGaraj() {
         <p className="lead">{en ? 'Pick a part in each of eight categories. The 3D preview shows what you chose, the compatibility panel catches mistakes (stack holes, propeller fit, cell count, motor current, UARTs) and the gauge shows thrust-to-weight. Everything is virtual: no kit needed.' : 'Sekiz kategoride birer parça seç. 3B önizleme seçtiklerini gösterir, uyumluluk paneli hataları yakalar (stack deliği, pervane sığması, hücre sayısı, motor akımı, UART) ve gösterge itki/ağırlık oranını verir. Hepsi sanal: kit gerekmez.'}</p>
       </header>
       <GarajWorkshop lang={lang} />
+      <DroneToolsNav lang={lang} current="garaj" />
     </div>
   )
 }
