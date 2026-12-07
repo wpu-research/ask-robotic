@@ -4,7 +4,10 @@
 import { useState } from 'react'
 import type { QuizItem } from '@/lib/robotik/course'
 import { recordAttempt } from '@/lib/learning/browser'
-import { COURSE_QUIZ_SOURCE, courseQuizItemId, courseQuizOutcomeIds } from '@/lib/learning/items/course-quiz'
+import { COURSE_QUIZ_SOURCE, courseQuizItemId } from '@/lib/learning/items/course-quiz'
+import { courseTagOrDefault } from '@/lib/learning/items/index'
+import { explainWrong } from '@/lib/learning/feedback'
+import { outcomeRegistry } from '@/lib/learning/outcomes/index'
 
 export function Quiz({ items, lang, learn }: { items: QuizItem[]; lang: 'tr' | 'en'; learn?: { slug: string; n: number } }) {
   const [picked, setPicked] = useState<Array<number | null>>(() => items.map(() => null))
@@ -13,7 +16,10 @@ export function Quiz({ items, lang, learn }: { items: QuizItem[]; lang: 'tr' | '
   const right = picked.filter((p, i) => p === items[i].answer).length
   const answer = (i: number, k: number) => {
     setPicked((a) => a.map((x, j) => (j === i ? k : x)))
-    if (learn) recordAttempt({ itemId: courseQuizItemId(learn.slug, learn.n, i), outcomeIds: courseQuizOutcomeIds(learn.slug, learn.n), correct: k === items[i].answer, chosen: k, source: COURSE_QUIZ_SOURCE })
+    if (learn) {
+      const tag = courseTagOrDefault(learn.slug, learn.n, i)
+      recordAttempt({ itemId: courseQuizItemId(learn.slug, learn.n, i), outcomeIds: tag.outcomeIds, correct: k === items[i].answer, chosen: k, distractor: tag.distractors?.[k]?.id, source: COURSE_QUIZ_SOURCE })
+    }
   }
   return (
     <section className="rb-quiz" aria-labelledby="rb-quiz-h" data-testid="rb-quiz">
@@ -21,6 +27,7 @@ export function Quiz({ items, lang, learn }: { items: QuizItem[]; lang: 'tr' | '
       <ol>
         {items.map((it, i) => {
           const p = picked[i]
+          const fb = learn && p !== null && p !== it.answer ? explainWrong({ tag: courseTagOrDefault(learn.slug, learn.n, i), chosen: p, fallbackWhy: it.why, lang, registry: outcomeRegistry }) : null
           return (
             <li key={it.q}>
               <p className="rb-q">{it.q}</p>
@@ -35,7 +42,7 @@ export function Quiz({ items, lang, learn }: { items: QuizItem[]; lang: 'tr' | '
                   )
                 })}
               </div>
-              {p !== null && <p className={`rb-why ${p === it.answer ? 'ok' : 'bad'}`} role="status">{p === it.answer ? (en ? 'Correct. ' : 'Doğru. ') : (en ? 'Not quite. ' : 'Tam değil. ')}{it.why}</p>}
+              {p !== null && <p className={`rb-why ${p === it.answer ? 'ok' : 'bad'}`} role="status">{p === it.answer ? (en ? 'Correct. ' : 'Doğru. ') : (en ? 'Not quite. ' : 'Tam değil. ')}{fb?.tagged ? `${fb.misconception} ${fb.why}` : it.why}</p>}
             </li>
           )
         })}
