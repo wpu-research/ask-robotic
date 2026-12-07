@@ -3,8 +3,8 @@
 // almamak için import edilmez. Ünite sayısı/başlık eşitliği outcomes/courses.test.ts ile doğrulanır (course-targets kaynak).
 import type { Outcome } from '../outcomes'
 
-type Row = readonly [number, string, string]
-const unitOutcomes = (course: string, stage: 'lise' | 'ileri', rows: readonly Row[]): Outcome[] =>
+export type Row = readonly [number, string, string]
+export const unitOutcomes = (course: string, stage: 'lise' | 'ileri', rows: readonly Row[]): Outcome[] =>
   rows.map(([n, tr, en]): Outcome => ({
     id: `${course}.u${String(n).padStart(2, '0')}`, course, level: 1, order: n, unit: n,
     title: { tr, en }, bloom: 'anla', stage, prereqs: [],

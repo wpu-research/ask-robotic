@@ -259,3 +259,4 @@
   .ml-player input[type='range'], .mp-player input[type='range'] { min-height: 32px; }
   .ml-code-head small { font-size: 11px; }
 }
+.ml-finish { margin: 24px 0 8px; display: flex; justify-content: center; }

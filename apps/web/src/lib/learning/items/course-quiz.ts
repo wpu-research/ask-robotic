@@ -6,3 +6,7 @@ const unitId = (slug: string, n: number) => `${slug}.u${String(n).padStart(2, '0
 export const courseQuizItemId = (slug: string, n: number, i: number) => `${unitId(slug, n)}.q${i + 1}`
 /** Madde etiketi: yalnız ünite düzeyi kazanım. */
 export const courseQuizOutcomeIds = (slug: string, n: number) => [unitId(slug, n)]
+
+/** Makine öğrenmesi dersinde ünite başına tek "Bitirdim" maddesi (quiz yok): kimlik `<ders>.uNN.q1`; sınıf ilerleme matrisi bunu görür. */
+export const ML_COMPLETE_SOURCE = 'bitirdim'
+export const mlCompleteItemId = (n: number) => courseQuizItemId('makine-ogrenmesi', n, 0)

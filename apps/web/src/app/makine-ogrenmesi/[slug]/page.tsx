@@ -10,6 +10,7 @@ import type { ProjectDef } from '@/lib/ml/projeler/core'
 import type { Lang } from '@/lib/ml/core'
 import { MlPlayer, Py } from '@/components/ml/ml-player'
 import { ProjectPlayer } from '@/components/ml/projeler/project-player'
+import { FinishButton } from '@/components/ml/finish-button'
 import { DataBlock } from '@/components/ml/data-block'
 import { PyRunner } from '@/components/ml/py-runner'
 import { datasetsFor } from '@/lib/ml/veri'
@@ -68,6 +69,7 @@ export default async function MlDers({ params }: { params: Promise<{ slug: strin
           <span className="mx-link">{T.related}</span>
         </section>
       </div>
+      <FinishButton n={l.n} lang={lang} />
       <nav className="ml-pager" aria-label={T.lessons}>
         {prev ? <Link href={`/makine-ogrenmesi/${prev.slug}`} className="btn btn-outline">← {prev.title[lang]}</Link> : <Link href="/makine-ogrenmesi" className="btn btn-outline">← {T.all}</Link>}
         {next ? <Link href={`/makine-ogrenmesi/${next.slug}`} className="btn btn-primary">{next.title[lang]} →</Link> : <Link href={`/makine-ogrenmesi/${PROJECTS[0].slug}`} className="btn btn-primary">{PROJECTS[0].title[lang]} →</Link>}
