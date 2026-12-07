@@ -27,7 +27,7 @@
     {
       "term": "Output voltage loss",
       "definition": "The L293D loses about 1.4 V on a high output; if VCC2 = 5 V, you see about 3.6 V.",
-      "example": "About 3.3 V is left across the motor terminals, and it turns more slowly than in the transistor circuit.",
+      "example": "About 3.4 V is left across the motor terminals, and it turns more slowly than in the transistor circuit.",
       "pitfall": "Expecting the motor to get 5 V."
     }
   ],
@@ -36,10 +36,10 @@
       "id": "m3h5d23-q1",
       "kind": "numeric",
       "prompt": "The L293D's VCC2 is 5 V. Think of it as losing 1.4 V on a high output and 0.2 V on a low output (high output 5 − 1.4 = 3.6 V, low output 0.2 V). About how many volts are left between the motor's two terminals? (Ignore small resistance losses.)",
-      "answer": 3.3,
+      "answer": 3.4,
       "tolerance": 0.15,
       "unit": "V",
-      "explanation": "The high end is 3.6 V and the low end is 0.2 V; the difference is 3.4 V. Because there is a small extra loss in the output resistances, the lab reads about 3.3 V. Thinking it is 5 V forgets the chip's loss.",
+      "explanation": "The high end is 3.6 V and the low end is 0.2 V; the difference is 3.6 − 0.2 = 3.4 V. Thinking it is 5 V forgets the chip's loss.",
       "skills": [
         "h-bridge"
       ]

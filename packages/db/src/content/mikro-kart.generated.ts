@@ -3080,7 +3080,7 @@ export const modul10: ModuleContent = {
               "answer": 1000,
               "tolerance": 0,
               "unit": "milli-g",
-              "explanation": "600² = 360000 ve 800² = 640000 eder. Toplam 1000000, karekökü 1000'dir. Ders 11'de gördüğün gibi güç, üç ekseni birleştirir; tek bir eksenin değeri değildir.",
+              "explanation": "600² = 360000 ve 800² = 640000 eder. Toplam 1000000, karekökü 1000'dir. Bu derste gördüğün gibi güç, üç ekseni birleştirir; tek bir eksenin değeri değildir.",
               "skills": [
                 "mk-accel"
               ]
@@ -3205,7 +3205,7 @@ export const modul10: ModuleContent = {
                 "answer": 1000,
                 "tolerance": 0,
                 "unit": "milli-g",
-                "explanation": "600² = 360000 and 800² = 640000. The total is 1000000, and its square root is 1000. As you saw in lesson 11, the strength combines the three axes; it is not the value of a single axis.",
+                "explanation": "600² = 360000 and 800² = 640000. The total is 1000000, and its square root is 1000. As you saw in this lesson, the strength combines the three axes; it is not the value of a single axis.",
                 "skills": [
                   "mk-accel"
                 ]

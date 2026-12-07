@@ -95,7 +95,7 @@
         "Üç sensörün ortalamasını alıp eşikle karşılaştır"
       ],
       "answer": 1,
-      "explanation": "Histerezisin ayırt edici özelliği açma ve kapama eşiğinin farklı olması ve aradaki bölgede eski kararın korunmasıdır. Birinci seçenek tek eşiktir ve eşik civarında titrer; üçüncü ve dördüncü seçenek örnekleme ve ortalama ile ilgilidir.",
+      "explanation": "Histerezisin ayırt edici özelliği açma ve kapama eşiğinin farklı olması ve aradaki bölgede eski kararın korunmasıdır. \"512'den büyükse aç, değilse kapat\" tek eşiktir ve eşik civarında titrer; \"her 100 ms'de bir oku ve hep aç\" karar bile değildir, örnekleme sıklığıdır; üç sensörün ortalaması ise gürültüyü azaltır ama açma ve kapama için ayrı eşik koymaz.",
       "skills": ["rob-line-memory"]
     }
   ]

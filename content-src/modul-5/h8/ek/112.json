@@ -107,7 +107,7 @@
         "Motorların ölü bölgesi var"
       ],
       "answer": 0,
-      "explanation": "PID kendi işini doğru yaptı: hata büyük, hız büyük. Eksik olan karar katmanıdır (durum makinesi). Çözüm ders 113'te: hedef yoksa hemen dur. KP'yi ya da sensörü değiştirmek belirtiyi gizlerdi, nedeni değil.",
+      "explanation": "PID kendi işini doğru yaptı: hata büyük, hız büyük. Eksik olan karar katmanıdır (durum makinesi). Çözüm bir sonraki derste (113): hedef yoksa hemen dur. KP'yi ya da sensörü değiştirmek belirtiyi gizlerdi, nedeni değil.",
       "skills": [
         "bit-subsystems",
         "rob-failsafe"

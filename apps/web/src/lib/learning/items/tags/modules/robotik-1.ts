@@ -213,6 +213,7 @@ export const ITEM_TAGS: ItemTag[] = [
     },
     'm5h3d3-q5': {
       0: d('tek-esik-histerezis', "Tek eşikli kararın da histerezis olduğunu sanıyor.", "Thinks a single-threshold decision is also hysteresis.", "Tek eşik eşik civarında titrer; histerezis açma ve kapama için farklı iki eşik ister.", "A single threshold flickers near it; hysteresis needs two different thresholds."),
+      2: d('hep-ac-karar-sanma', "Okuma sıklığını belirlemenin ya da hep açık tutmanın histerezis olduğunu sanıyor.", "Thinks setting the reading rate, or always switching on, is hysteresis.", "Bu bir karar bile değildir; histerezis için açma ve kapama eşiği farklı olmalı ve arada eski durum korunmalıdır.", "This is not even a decision; hysteresis needs different on and off thresholds with the old state kept in between."),
       3: d('ortalama-histerezis', "Sensörlerin ortalamasını almanın histerezis olduğunu sanıyor.", "Thinks averaging sensors is hysteresis.", "Ortalama örneklemeyle ilgilidir; histerezis arada eski durumu korumaktır.", "Averaging is about sampling; hysteresis keeps the old state in between."),
     },
   }),

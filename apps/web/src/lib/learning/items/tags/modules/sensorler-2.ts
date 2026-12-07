@@ -261,7 +261,11 @@ export const ITEM_TAGS: ItemTag[] = [
       3: d('lab-sicrama-var-sanma', 'Laboratuvarda butonun sıçradığını sanıyor.', 'Thinks the lab shows button bounce.', 'Buton sıçraması modellenmez; laboratuvarın gerilimleri kusursuz sabittir.', 'Button bounce is not modeled; the lab voltages are perfectly steady.'),
     },
     'm4h8d1-q2': {},
-    'm4h8d1-q3': {},
+    'm4h8d1-q3': {
+      0: d('bant-icinde-karar-degisir-sanma', 'İki eşiğin arasındaki okumalarda (515, 505) LED\'in her seferinde açılıp kapandığını sanıyor.', 'Thinks that in readings between the two thresholds (515, 505) the LED toggles each time.', '530\'da yanan LED 515 ve 505 bandın içinde olduğu için yanık kalır (1 1); yalnız 500\'ün altında söner.', 'The LED lit at 530 stays lit at 515 and 505 because they are inside the band (1 1); it goes off only below 500.'),
+      1: d('bant-icinde-yanik-kalir-sanma', '495\'te LED\'in sönmediğini, yanık kaldığını sanıyor.', 'Thinks the LED stays lit at 495 instead of going off.', '495 < 500 olduğundan LED söner (0). Ardından 520 bandın içindedir ve sönük kalır; yeniden yanması için 524\'ü geçmesi gerekir.', '495 < 500, so the LED goes off (0). Then 520 is inside the band and it stays off; it must pass 524 to light again.'),
+      2: d('hic-yanmaz-sanma', 'Hiçbir okumanın LED\'i yakmadığını sanıyor.', 'Thinks no reading lights the LED.', '530 > 524 olduğu için LED yanar; 515 ve 505 bandın içinde olduğundan yanık kalır (1 1).', '530 > 524, so the LED lights; 515 and 505 are inside the band, so it stays lit (1 1).'),
+    },
     'm4h8d1-q4': {},
     'm4h8d1-q5': {},
   }),

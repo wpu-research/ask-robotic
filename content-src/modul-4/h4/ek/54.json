@@ -54,7 +54,7 @@
         "UUNTTN"
       ],
       "answer": 2,
-      "explanation": "320 NORMAL'den UYARI yapar (U). 280, 250'nin altına inmediği için UYARI'da kalır (U). 240 < 250 olduğundan NORMAL (N). 650 doğrudan TEHLIKE (T). 520 ≥ 500 olduğu için TEHLIKE sürer (T). 480 < 500 ve ≥ 250 olduğundan UYARI'ya iner (U). İlk seçenek histerezissiz tek eşik gibi davranır, ikincisi seviyenin hiç düşmediğini varsayar, dördüncüsü TEHLIKE'den doğrudan NORMAL'e indirir.",
+      "explanation": "320 NORMAL'den UYARI yapar (U). 280, 250'nin altına inmediği için UYARI'da kalır (U). 240 < 250 olduğundan NORMAL (N). 650 doğrudan TEHLIKE (T). 520 ≥ 500 olduğu için TEHLIKE sürer (T). 480 < 500 ve ≥ 250 olduğundan UYARI'ya iner (U). Doğru çıktı UUNTTU. \"UNNTUU\" histerezissiz tek eşik gibi davranır (280'de NORMAL'e düşer, 520'de TEHLIKE'den çıkar); \"UUUTTT\" seviyenin hiç düşmediğini varsayar (240'ı yok sayar); \"UUNTTN\" son adımda TEHLIKE'den doğrudan NORMAL'e iner, oysa kod 480 ≥ 250 olduğu için UYARI'ya indirir.",
       "skills": [
         "sens-levels",
         "sens-hysteresis"

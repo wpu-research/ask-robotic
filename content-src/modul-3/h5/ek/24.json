@@ -36,7 +36,7 @@
       "id": "m3h5d24-q1",
       "kind": "numeric",
       "prompt": "Röle çekmişken COM 5V'a, NO ucu 330 Ω direnç üzerinden kırmızı LED'e (Vf = 1,9 V) bağlı. LED'den geçen akım yaklaşık kaç mA'dir? (Röle ve kablo dirençlerini yok say.)",
-      "answer": 9.3,
+      "answer": 9.4,
       "tolerance": 0.3,
       "unit": "mA",
       "explanation": "Dirence düşen gerilim 5 − 1,9 = 3,1 V. I = 3,1 / 330 ≈ 0,0094 A ≈ 9,4 mA. Röle bırakınca devre açılır ve akım sıfır olur.",

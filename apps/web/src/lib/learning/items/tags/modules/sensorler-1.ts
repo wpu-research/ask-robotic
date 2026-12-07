@@ -55,6 +55,8 @@ export const ITEM_TAGS: ItemTag[] = [
     },
     'm4h1d39-q4': {},
     'm4h1d39-q5': {
+      0: d('servo-adimda-durmaz', 'Servonun 30° adımlarda hiç durmadığı için ince nesneyi kaçırdığını sanıyor.', 'Thinks the servo misses the thin object because it never stops at the 30° steps.', 'Servo her adımda durur ve ölçüm yapılır; sorun durma değil, ışının konisinin adımlar arasındaki açıyı kapsamamasıdır.', 'The servo does stop at each step and a measurement is taken; the problem is not stopping but that the beam cone does not cover the angle between steps.'),
+      3: d('delay-olcumu-iptal-eder', 'delay(300) beklemesinin ölçümü iptal ettiğini sanıyor.', 'Thinks the delay(300) wait cancels the measurement.', 'delay yalnız programı bekletir; ölçümü iptal etmez. İnce nesnenin kaçması açı adımının koniden büyük olmasından gelir.', 'delay only makes the program wait; it does not cancel the measurement. The thin object is missed because the angle step is larger than the cone.'),
       2: d('ince-nesne-hep-400', "HC-SR04'ün ince nesneleri her zaman 400 cm gösterdiğini sanıyor.", 'Thinks the HC-SR04 always shows thin objects as 400 cm.', 'Sorun sensörün sabit bir değer göstermesi değil; ışın koni biçimindedir ve adımlar arasında kör bölge kalabilir.', 'The problem is not a fixed value from the sensor; the beam is cone-shaped and blind gaps can remain between steps.'),
     },
   }),
@@ -141,6 +143,8 @@ export const ITEM_TAGS: ItemTag[] = [
     'm4h2d5-q2': {},
     'm4h2d5-q3': {
       0: d('sifre-penceresi-ilk-basistan-sayilir', 'Üçüncü basışın hâlâ ilk basışın penceresi içinde sayıldığını sanıyor.', 'Thinks the third press still counts inside the window of the first press.', 't = 3200 ms ilk basıştan 3000 ms\'den fazla sonradır; pencere dışıdır ve sayaç 1\'den yeniden başlar.', 't = 3200 ms is more than 3000 ms after the first press; it is outside the window and the counter restarts from 1.'),
+      1: d('sifre-her-basista-acilir', 'Her basışta tamam() çağrıldığı için şifrenin hemen kabul edildiğini sanıyor.', 'Thinks the code is accepted at once because tamam() is called on every press.', 'tamam() yalnız basis >= 3 olunca true döndürür. İlk iki basışta sayaç 1 ve 2 olduğundan çıktı H olur.', 'tamam() returns true only when basis >= 3. On the first two presses the counter is 1 and 2, so the output is H.'),
+      3: d('sifre-yeni-pencere-basisi-atlama', 'Pencere dışı basışın yeni pencerede sayılmadığını, 3500 ms basışında şifrenin tamamlandığını sanıyor.', 'Thinks the press outside the window is not counted, and the code completes at the 3500 ms press.', 't = 3200 ms basışı yeni pencerenin ilk basışıdır (basis = 1); t = 3500 ms ikinci basış olur, E için üçüncü basış gerekir ve o t = 4000 ms\'de gelir.', 'The t = 3200 ms press is the first press of the new window (basis = 1); t = 3500 ms is only the second, and the third needed for E comes at t = 4000 ms.'),
     },
     'm4h2d5-q4': {},
     'm4h2d5-q5': {},

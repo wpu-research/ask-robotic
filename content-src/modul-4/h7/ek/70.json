@@ -95,7 +95,7 @@
         "CSV satırı bozulur"
       ],
       "answer": 0,
-      "explanation": "delay() programı durdurur: butona basılsa bile fark edilmez, LCD'deki saat donar. Çözüm RTC saniyesi ya da millis() ile bloklamayan kontroldür (ders 27). delay() 1000 ms ile sınırlı değildir; RTC ve CSV satırı da etkilenmez.",
+      "explanation": "delay() programı durdurur: butona basılsa bile fark edilmez, LCD'deki saat donar. Çözüm RTC saniyesi ya da millis() ile bloklamayan kontroldür (Modül 3, 27. ders). delay() 1000 ms ile sınırlı değildir; RTC ve CSV satırı da etkilenmez.",
       "skills": [
         "prog-timing",
         "data-logging"

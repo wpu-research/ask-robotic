@@ -65,7 +65,7 @@
         "3 ve 255"
       ],
       "answer": 1,
-      "explanation": "0,003 m/s, 0,005'in altında olduğu için fonksiyon 0 döndürür (ölü bölgenin hemen üstünde ölçülemeyecek kadar yavaş dolaşmamak için). 0,5 m/s azami hıza (0,396) sınırlanır ve 51 + 204 = 255 olur. 303 sınırlama yapılmazsa çıkardı ve analogWrite'a taşardı.",
+      "explanation": "0,003 m/s, 0,005 m/s eşiğinin altında olduğundan fonksiyon 0 döndürür: bu kadar küçük bir hız için motoru hiç sürmez, çünkü robot ölü bölgeden dolayı zaten kıpırdamaz. 0,5 m/s azami hıza (0,396) sınırlanır ve 51 + 204 = 255 olur. 303 sınırlama yapılmazsa çıkardı ve analogWrite'a taşardı.",
       "skills": [
         "prog-structure",
         "prog-debug"

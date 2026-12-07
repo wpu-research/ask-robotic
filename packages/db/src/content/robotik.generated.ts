@@ -551,7 +551,7 @@ export const modul5: ModuleContent = {
                 "3 ve 255"
               ],
               "answer": 1,
-              "explanation": "0,003 m/s, 0,005'in altında olduğu için fonksiyon 0 döndürür (ölü bölgenin hemen üstünde ölçülemeyecek kadar yavaş dolaşmamak için). 0,5 m/s azami hıza (0,396) sınırlanır ve 51 + 204 = 255 olur. 303 sınırlama yapılmazsa çıkardı ve analogWrite'a taşardı.",
+              "explanation": "0,003 m/s, 0,005 m/s eşiğinin altında olduğundan fonksiyon 0 döndürür: bu kadar küçük bir hız için motoru hiç sürmez, çünkü robot ölü bölgeden dolayı zaten kıpırdamaz. 0,5 m/s azami hıza (0,396) sınırlanır ve 51 + 204 = 255 olur. 303 sınırlama yapılmazsa çıkardı ve analogWrite'a taşardı.",
               "skills": [
                 "prog-structure",
                 "prog-debug"
@@ -662,7 +662,7 @@ export const modul5: ModuleContent = {
                   "3 and 255"
                 ],
                 "answer": 1,
-                "explanation": "0.003 m/s is below 0.005, so the function returns 0 (so the robot does not wander around just above the dead zone, too slowly to measure). 0.5 m/s is limited to the maximum speed (0.396) and becomes 51 + 204 = 255. 303 would come out without the limit and would overflow analogWrite.",
+                "explanation": "0.003 m/s is below the 0.005 m/s threshold, so the function returns 0: it does not drive the motor for such a tiny speed, because the robot would not move anyway because of the dead zone. 0.5 m/s is limited to the maximum speed (0.396) and becomes 51 + 204 = 255. 303 would come out without the limit and would overflow analogWrite.",
                 "skills": [
                   "prog-structure",
                   "prog-debug"
@@ -2971,7 +2971,7 @@ export const modul5: ModuleContent = {
                 "Üç sensörün ortalamasını alıp eşikle karşılaştır"
               ],
               "answer": 1,
-              "explanation": "Histerezisin ayırt edici özelliği açma ve kapama eşiğinin farklı olması ve aradaki bölgede eski kararın korunmasıdır. Birinci seçenek tek eşiktir ve eşik civarında titrer; üçüncü ve dördüncü seçenek örnekleme ve ortalama ile ilgilidir.",
+              "explanation": "Histerezisin ayırt edici özelliği açma ve kapama eşiğinin farklı olması ve aradaki bölgede eski kararın korunmasıdır. \"512'den büyükse aç, değilse kapat\" tek eşiktir ve eşik civarında titrer; \"her 100 ms'de bir oku ve hep aç\" karar bile değildir, örnekleme sıklığıdır; üç sensörün ortalaması ise gürültüyü azaltır ama açma ve kapama için ayrı eşik koymaz.",
               "skills": [
                 "rob-line-memory"
               ]
@@ -3089,7 +3089,7 @@ export const modul5: ModuleContent = {
                   "Take the average of three sensors and compare it with a threshold"
                 ],
                 "answer": 1,
-                "explanation": "What sets hysteresis apart is that the switch-on and switch-off thresholds are different, and the old decision is kept in the region between them. The first option is a single threshold and flickers near it; the third and fourth options are about sampling and averaging.",
+                "explanation": "What sets hysteresis apart is that the switch-on and switch-off thresholds are different, and the old decision is kept in the region between them. \"Greater than 512 switch on, otherwise off\" is a single threshold and flickers near it; \"read every 100 ms and always switch on\" is not even a decision, only a sampling rate; averaging three sensors reduces noise but does not set separate on and off thresholds.",
                 "skills": [
                   "rob-line-memory"
                 ]
@@ -8715,7 +8715,7 @@ export const modul5: ModuleContent = {
                 "Motorların ölü bölgesi var"
               ],
               "answer": 0,
-              "explanation": "PID kendi işini doğru yaptı: hata büyük, hız büyük. Eksik olan karar katmanıdır (durum makinesi). Çözüm ders 113'te: hedef yoksa hemen dur. KP'yi ya da sensörü değiştirmek belirtiyi gizlerdi, nedeni değil.",
+              "explanation": "PID kendi işini doğru yaptı: hata büyük, hız büyük. Eksik olan karar katmanıdır (durum makinesi). Çözüm bir sonraki derste (113): hedef yoksa hemen dur. KP'yi ya da sensörü değiştirmek belirtiyi gizlerdi, nedeni değil.",
               "skills": [
                 "bit-subsystems",
                 "rob-failsafe"
@@ -8836,7 +8836,7 @@ export const modul5: ModuleContent = {
                   "The motors have a dead zone"
                 ],
                 "answer": 0,
-                "explanation": "The PID did its own job correctly: large error, large speed. What is missing is the decision layer (a state machine). The solution is in lesson 113: if there is no target, stop at once. Changing KP or the sensor would hide the symptom, not the cause.",
+                "explanation": "The PID did its own job correctly: large error, large speed. What is missing is the decision layer (a state machine). The solution comes in the next lesson (113): if there is no target, stop at once. Changing KP or the sensor would hide the symptom, not the cause.",
                 "skills": [
                   "bit-subsystems",
                   "rob-failsafe"

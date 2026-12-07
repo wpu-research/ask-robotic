@@ -107,7 +107,7 @@
         "The motors have a dead zone"
       ],
       "answer": 0,
-      "explanation": "The PID did its own job correctly: large error, large speed. What is missing is the decision layer (a state machine). The solution is in lesson 113: if there is no target, stop at once. Changing KP or the sensor would hide the symptom, not the cause.",
+      "explanation": "The PID did its own job correctly: large error, large speed. What is missing is the decision layer (a state machine). The solution comes in the next lesson (113): if there is no target, stop at once. Changing KP or the sensor would hide the symptom, not the cause.",
       "skills": [
         "bit-subsystems",
         "rob-failsafe"

@@ -2655,7 +2655,7 @@ export const modul7: ModuleContent = {
                 "\"Aşağıdaki duyuruyu 13 yaşındaki öğrenciler için, en fazla 3 madde olarak özetle; teknik terim kullanma.\""
               ],
               "answer": 3,
-              "explanation": "İkinci istem görev, hedef kitle, biçim ve kısıt söylüyor. \"Güzel\", \"harika\" ve \"mükemmel\" sıfatları neyin istendiğini söylemez; \"Özetle.\" de neyi, kim için ve nasıl sorularını açık bırakır.",
+              "explanation": "Dördüncü istem görev, hedef kitle, biçim ve kısıt söylüyor. \"Güzel\", \"harika\" ve \"mükemmel\" sıfatları neyin istendiğini söylemez; \"Özetle.\" de neyi, kim için ve nasıl sorularını açık bırakır.",
               "skills": [
                 "ai-prompt-parts"
               ]

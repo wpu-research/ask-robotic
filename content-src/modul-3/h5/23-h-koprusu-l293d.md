@@ -22,7 +22,7 @@ Laboratuvardaki L293D'nin bu derste kullandığımız pinleri (parantez içinde 
 
 Laboratuvarda L293D'nin dört GND bacağı tek bir **GND** pinidir. L293D kanal başına en fazla 600 mA verir; daha büyük motorlar için uygun değildir.
 
-**Dikkat:** L293D çıkışında yaklaşık 1,4 V düşürür. Çıkış "yüksek" olduğunda gerilim VCC2 - 1,4 V olur, "düşük" olduğunda yaklaşık 0,2 V'tur. Motor 5 V'tan beslenirse uçlarında yaklaşık 3,3 V görür; bu yüzden aynı motor L293D ile transistörlü devredekinden daha yavaş döner. Laboratuvarda bunu Sanal ölçümle görürsün. EN pini düşükken ya da çipin VCC1/VCC2 beslemesi eksikken çıkışlar boşta kalır (yüksek empedans) ve motor durur.
+**Dikkat:** L293D çıkışında yaklaşık 1,4 V düşürür. Çıkış "yüksek" olduğunda gerilim VCC2 - 1,4 V olur, "düşük" olduğunda yaklaşık 0,2 V'tur. Motor 5 V'tan beslenirse uçlarında yaklaşık 3,4 V görür; bu yüzden aynı motor L293D ile transistörlü devredekinden daha yavaş döner. Laboratuvarda bunu Sanal ölçümle görürsün. EN pini düşükken ya da çipin VCC1/VCC2 beslemesi eksikken çıkışlar boşta kalır (yüksek empedans) ve motor durur.
 
 Yön tablosu:
 

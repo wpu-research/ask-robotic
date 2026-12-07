@@ -22,7 +22,7 @@ The L293D pins we use in this lesson in the lab (the real chip's pin number in b
 
 In the lab, the L293D's four GND pins are a single **GND** pin. The L293D gives at most 600 mA per channel; it is not suitable for bigger motors.
 
-**Careful:** the L293D drops about 1.4 V at its output. When an output is "high", the voltage is VCC2 - 1.4 V; when it is "low", it is about 0.2 V. If the motor is powered from 5 V, it sees about 3.3 V across its terminals; that is why the same motor turns more slowly with the L293D than in the transistor circuit. In the lab you see this with virtual measurement. When the EN pin is low, or the chip's VCC1/VCC2 supply is missing, the outputs float (high impedance) and the motor stops.
+**Careful:** the L293D drops about 1.4 V at its output. When an output is "high", the voltage is VCC2 - 1.4 V; when it is "low", it is about 0.2 V. If the motor is powered from 5 V, it sees about 3.4 V across its terminals; that is why the same motor turns more slowly with the L293D than in the transistor circuit. In the lab you see this with virtual measurement. When the EN pin is low, or the chip's VCC1/VCC2 supply is missing, the outputs float (high impedance) and the motor stops.
 
 Direction table:
 

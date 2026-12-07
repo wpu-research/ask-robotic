@@ -27,7 +27,7 @@
     {
       "term": "Çıkış gerilim kaybı",
       "definition": "L293D yüksek çıkışta yaklaşık 1,4 V kaybeder; VCC2 = 5 V ise yaklaşık 3,6 V görülür.",
-      "example": "Motor uçlarında yaklaşık 3,3 V kalır ve transistörlü devreden daha yavaş döner.",
+      "example": "Motor uçlarında yaklaşık 3,4 V kalır ve transistörlü devreden daha yavaş döner.",
       "pitfall": "Motorun 5 V alacağını beklemek."
     }
   ],
@@ -36,10 +36,10 @@
       "id": "m3h5d23-q1",
       "kind": "numeric",
       "prompt": "L293D'nin VCC2'si 5 V. Yüksek çıkışta 1,4 V, düşük çıkışta 0,2 V kaybolur gibi düşün (yüksek çıkış 5 − 1,4 = 3,6 V, düşük çıkış 0,2 V). Motorun iki ucu arasında yaklaşık kaç volt kalır? (Küçük direnç kayıplarını yok say.)",
-      "answer": 3.3,
+      "answer": 3.4,
       "tolerance": 0.15,
       "unit": "V",
-      "explanation": "Yüksek uç 3,6 V, düşük uç 0,2 V; fark 3,4 V. Çıkış dirençlerinde ufak bir kayıp daha olduğundan laboratuvarda yaklaşık 3,3 V okunur. 5 V sanmak çipin kaybını unutmaktır.",
+      "explanation": "Yüksek uç 3,6 V, düşük uç 0,2 V; fark 3,6 − 0,2 = 3,4 V. 5 V sanmak çipin kaybını unutmaktır.",
       "skills": [
         "h-bridge"
       ]

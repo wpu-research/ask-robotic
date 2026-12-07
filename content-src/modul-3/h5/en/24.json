@@ -36,7 +36,7 @@
       "id": "m3h5d24-q1",
       "kind": "numeric",
       "prompt": "While the relay is energised, COM is connected to 5V and the NO terminal goes to a red LED (Vf = 1.9 V) through a 330 Ω resistor. About how many mA flow through the LED? (Ignore the relay and wire resistances.)",
-      "answer": 9.3,
+      "answer": 9.4,
       "tolerance": 0.3,
       "unit": "mA",
       "explanation": "The voltage across the resistor is 5 − 1.9 = 3.1 V. I = 3.1 / 330 ≈ 0.0094 A ≈ 9.4 mA. When the relay releases, the circuit opens and the current becomes zero.",

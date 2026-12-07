@@ -95,7 +95,7 @@
         "The CSV row gets corrupted"
       ],
       "answer": 0,
-      "explanation": "delay() stops the program: even if the button is pressed, it is not noticed, and the time on the LCD freezes. The fix is a non-blocking check with the RTC's seconds or millis() (lesson 27). delay() is not limited to 1000 ms; the RTC and the CSV row are not affected either.",
+      "explanation": "delay() stops the program: even if the button is pressed, it is not noticed, and the time on the LCD freezes. The fix is a non-blocking check with the RTC's seconds or millis() (Module 3, lesson 27). delay() is not limited to 1000 ms; the RTC and the CSV row are not affected either.",
       "skills": [
         "prog-timing",
         "data-logging"

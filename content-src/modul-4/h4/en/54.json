@@ -54,7 +54,7 @@
         "UUNTTN"
       ],
       "answer": 2,
-      "explanation": "320 takes NORMAL to UYARI (U). 280 does not drop below 250, so it stays in UYARI (U). 240 < 250, so NORMAL (N). 650 goes straight to TEHLIKE (T). 520 ≥ 500, so TEHLIKE continues (T). 480 < 500 and ≥ 250, so it drops to UYARI (U). The first option behaves like a single threshold with no hysteresis, the second assumes the level never drops, and the fourth drops from TEHLIKE straight to NORMAL.",
+      "explanation": "320 takes NORMAL to UYARI (U). 280 does not drop below 250, so it stays in UYARI (U). 240 < 250, so NORMAL (N). 650 goes straight to TEHLIKE (T). 520 ≥ 500, so TEHLIKE continues (T). 480 < 500 and ≥ 250, so it drops to UYARI (U). The correct output is UUNTTU. \"UNNTUU\" behaves like a single threshold with no hysteresis (it falls to NORMAL at 280 and leaves TEHLIKE at 520); \"UUUTTT\" assumes the level never drops (it ignores 240); \"UUNTTN\" drops from TEHLIKE straight to NORMAL in the last step, whereas the code lowers it to UYARI because 480 ≥ 250.",
       "skills": [
         "sens-levels",
         "sens-hysteresis"

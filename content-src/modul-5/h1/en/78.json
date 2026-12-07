@@ -65,7 +65,7 @@
         "3 and 255"
       ],
       "answer": 1,
-      "explanation": "0.003 m/s is below 0.005, so the function returns 0 (so the robot does not wander around just above the dead zone, too slowly to measure). 0.5 m/s is limited to the maximum speed (0.396) and becomes 51 + 204 = 255. 303 would come out without the limit and would overflow analogWrite.",
+      "explanation": "0.003 m/s is below the 0.005 m/s threshold, so the function returns 0: it does not drive the motor for such a tiny speed, because the robot would not move anyway because of the dead zone. 0.5 m/s is limited to the maximum speed (0.396) and becomes 51 + 204 = 255. 303 would come out without the limit and would overflow analogWrite.",
       "skills": [
         "prog-structure",
         "prog-debug"

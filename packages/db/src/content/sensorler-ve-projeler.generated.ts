@@ -4440,7 +4440,7 @@ export const modul4: ModuleContent = {
                 "UUNTTN"
               ],
               "answer": 2,
-              "explanation": "320 NORMAL'den UYARI yapar (U). 280, 250'nin altına inmediği için UYARI'da kalır (U). 240 < 250 olduğundan NORMAL (N). 650 doğrudan TEHLIKE (T). 520 ≥ 500 olduğu için TEHLIKE sürer (T). 480 < 500 ve ≥ 250 olduğundan UYARI'ya iner (U). İlk seçenek histerezissiz tek eşik gibi davranır, ikincisi seviyenin hiç düşmediğini varsayar, dördüncüsü TEHLIKE'den doğrudan NORMAL'e indirir.",
+              "explanation": "320 NORMAL'den UYARI yapar (U). 280, 250'nin altına inmediği için UYARI'da kalır (U). 240 < 250 olduğundan NORMAL (N). 650 doğrudan TEHLIKE (T). 520 ≥ 500 olduğu için TEHLIKE sürer (T). 480 < 500 ve ≥ 250 olduğundan UYARI'ya iner (U). Doğru çıktı UUNTTU. \"UNNTUU\" histerezissiz tek eşik gibi davranır (280'de NORMAL'e düşer, 520'de TEHLIKE'den çıkar); \"UUUTTT\" seviyenin hiç düşmediğini varsayar (240'ı yok sayar); \"UUNTTN\" son adımda TEHLIKE'den doğrudan NORMAL'e iner, oysa kod 480 ≥ 250 olduğu için UYARI'ya indirir.",
               "skills": [
                 "sens-levels",
                 "sens-hysteresis"
@@ -4559,7 +4559,7 @@ export const modul4: ModuleContent = {
                   "UUNTTN"
                 ],
                 "answer": 2,
-                "explanation": "320 takes NORMAL to UYARI (U). 280 does not drop below 250, so it stays in UYARI (U). 240 < 250, so NORMAL (N). 650 goes straight to TEHLIKE (T). 520 ≥ 500, so TEHLIKE continues (T). 480 < 500 and ≥ 250, so it drops to UYARI (U). The first option behaves like a single threshold with no hysteresis, the second assumes the level never drops, and the fourth drops from TEHLIKE straight to NORMAL.",
+                "explanation": "320 takes NORMAL to UYARI (U). 280 does not drop below 250, so it stays in UYARI (U). 240 < 250, so NORMAL (N). 650 goes straight to TEHLIKE (T). 520 ≥ 500, so TEHLIKE continues (T). 480 < 500 and ≥ 250, so it drops to UYARI (U). The correct output is UUNTTU. \"UNNTUU\" behaves like a single threshold with no hysteresis (it falls to NORMAL at 280 and leaves TEHLIKE at 520); \"UUUTTT\" assumes the level never drops (it ignores 240); \"UUNTTN\" drops from TEHLIKE straight to NORMAL in the last step, whereas the code lowers it to UYARI because 480 ≥ 250.",
                 "skills": [
                   "sens-levels",
                   "sens-hysteresis"
@@ -8319,7 +8319,7 @@ export const modul4: ModuleContent = {
                 "CSV satırı bozulur"
               ],
               "answer": 0,
-              "explanation": "delay() programı durdurur: butona basılsa bile fark edilmez, LCD'deki saat donar. Çözüm RTC saniyesi ya da millis() ile bloklamayan kontroldür (ders 27). delay() 1000 ms ile sınırlı değildir; RTC ve CSV satırı da etkilenmez.",
+              "explanation": "delay() programı durdurur: butona basılsa bile fark edilmez, LCD'deki saat donar. Çözüm RTC saniyesi ya da millis() ile bloklamayan kontroldür (Modül 3, 27. ders). delay() 1000 ms ile sınırlı değildir; RTC ve CSV satırı da etkilenmez.",
               "skills": [
                 "prog-timing",
                 "data-logging"
@@ -8445,7 +8445,7 @@ export const modul4: ModuleContent = {
                   "The CSV row gets corrupted"
                 ],
                 "answer": 0,
-                "explanation": "delay() stops the program: even if the button is pressed, it is not noticed, and the time on the LCD freezes. The fix is a non-blocking check with the RTC's seconds or millis() (lesson 27). delay() is not limited to 1000 ms; the RTC and the CSV row are not affected either.",
+                "explanation": "delay() stops the program: even if the button is pressed, it is not noticed, and the time on the LCD freezes. The fix is a non-blocking check with the RTC's seconds or millis() (Module 3, lesson 27). delay() is not limited to 1000 ms; the RTC and the CSV row are not affected either.",
                 "skills": [
                   "prog-timing",
                   "data-logging"

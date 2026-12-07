@@ -105,7 +105,7 @@
         "Take the average of three sensors and compare it with a threshold"
       ],
       "answer": 1,
-      "explanation": "What sets hysteresis apart is that the switch-on and switch-off thresholds are different, and the old decision is kept in the region between them. The first option is a single threshold and flickers near it; the third and fourth options are about sampling and averaging.",
+      "explanation": "What sets hysteresis apart is that the switch-on and switch-off thresholds are different, and the old decision is kept in the region between them. \"Greater than 512 switch on, otherwise off\" is a single threshold and flickers near it; \"read every 100 ms and always switch on\" is not even a decision, only a sampling rate; averaging three sensors reduces noise but does not set separate on and off thresholds.",
       "skills": [
         "rob-line-memory"
       ]
