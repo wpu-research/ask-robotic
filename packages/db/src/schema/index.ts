@@ -454,7 +454,10 @@ export const learningEvents = pgTable('learning_events', {
   clientId: text('client_id').notNull(),
   itemId: text('item_id').notNull(),
   outcomeIds: text('outcome_ids').array().notNull(),
+  // Sunucu hesabı: anahtarı olan maddede seçilen şıktan türetilir (istemci beyanı değil); doğrulanamayanda öz-bildirim ya da false
   correct: boolean('correct').notNull(),
+  // Cevap anahtarıyla sunucuda doğrulandı mı (öğretmen panelinde yalnız bunlar "değerlendirme" sayılır)
+  verified: boolean('verified').notNull().default(false),
   // Güven derecesi 1-3 (kararsızım / emin / çok eminim); sorulmadıysa null
   confidence: integer('confidence'),
   chosen: integer('chosen'),

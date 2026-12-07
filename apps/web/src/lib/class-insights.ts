@@ -8,6 +8,7 @@ import type { AppEvent } from './events-core'
 import { tsz } from './sql-time'
 import { unitCells, type UnitCell, type UnitAnswerRow } from './outcome-insights'
 import { unitItemPrefix, unitTarget } from './course-targets'
+import { COMPLETION_SOURCES } from './learning/verify'
 
 // ---- İlerleme matrisi ----
 
@@ -26,7 +27,12 @@ export async function loadUnitAnswers(db: Db, studentIds: string[], asg: Assignm
   const prefixes = asg.flatMap((a) => (a.unit ? [unitItemPrefix(a.unit.courseSlug, a.unit.unitNo)] : []))
   if (!studentIds.length || !prefixes.length) return []
   const rows = await db.select({ userId: learningEvents.userId, itemId: learningEvents.itemId, correct: learningEvents.correct, at: learningEvents.at }).from(learningEvents)
-    .where(and(inArray(learningEvents.userId, studentIds), sql`(${sql.join(prefixes.map((p) => sql`${learningEvents.itemId} like ${p + '%'}`), sql` or `)})`))
+    // Yalnız sunucuda doğrulanmış cevaplar (verified) ya da öz-bildirimli tamamlama olayları (ML "Bitirdim", drone-lab) sayılır
+    .where(and(
+      inArray(learningEvents.userId, studentIds),
+      sql`(${sql.join(prefixes.map((p) => sql`${learningEvents.itemId} like ${p + '%'}`), sql` or `)})`,
+      sql`(${learningEvents.verified} or ${learningEvents.source} in (${sql.join([...COMPLETION_SOURCES].map((x) => sql`${x}`), sql`, `)}))`,
+    ))
   return rows
 }
 

@@ -1,6 +1,6 @@
 // Sınıf × kazanım ısı haritası ve öğrenci kazanım verisi için DB yükleyicileri (saf hesaplar: outcome-insights.ts).
 // learning_* tabloları göç 0014 uygulanana kadar yoktur; çağıran sayfalar DATABASE_URL yokken boş durum gösterir.
-import { eq, inArray, learningEvents, learningMastery, sql, type Db } from '@ask/db'
+import { and, eq, inArray, learningEvents, learningMastery, sql, type Db } from '@ask/db'
 import { classStudents } from './classroom'
 import { outcomeRegistry } from './learning/outcomes/index'
 import { lastAttempts, outcomeHeatmap, studentOutcomes, type AttemptRow, type MasteryRow } from './outcome-insights'
@@ -22,12 +22,12 @@ export async function loadOutcomeHeatmap(db: Db, classId: string, lang: 'tr' | '
   return { students, map: outcomeHeatmap(students.map((s) => s.id), rows, outcomeRegistry, lang) }
 }
 
-/** Karne: öğrencinin kazanım listesi (zayıf önce) ve son 10 denemesi. Öğrencinin sınıfta olduğunu çağıran doğrular. */
+/** Karne: öğrencinin kazanım listesi (zayıf önce) ve son 10 DOĞRULANMIŞ denemesi (sunucuda cevap anahtarıyla değerlendirilenler). Öğrencinin sınıfta olduğunu çağıran doğrular. */
 export async function loadStudentLearning(db: Db, studentId: string, lang: 'tr' | 'en' = 'tr') {
   const [m, ev] = await safe(Promise.all([
     masteryRows(db, [studentId]),
     db.select({ itemId: learningEvents.itemId, outcomeIds: learningEvents.outcomeIds, correct: learningEvents.correct, confidence: learningEvents.confidence, distractor: learningEvents.distractor, source: learningEvents.source, at: learningEvents.at })
-      .from(learningEvents).where(eq(learningEvents.userId, studentId)).orderBy(sql`${learningEvents.at} desc`).limit(10),
+      .from(learningEvents).where(and(eq(learningEvents.userId, studentId), eq(learningEvents.verified, true))).orderBy(sql`${learningEvents.at} desc`).limit(10),
   ]), [[], []] as [MasteryRow[], AttemptRow[]])
   return { outcomes: studentOutcomes(m, outcomeRegistry, lang), attempts: lastAttempts(ev satisfies AttemptRow[], 10) }
 }

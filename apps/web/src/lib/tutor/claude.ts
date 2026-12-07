@@ -33,9 +33,9 @@ function getClient(): Anthropic {
 type StreamParams = Parameters<Anthropic['beta']['messages']['stream']>[0]
 export type TutorTurn = { role: 'user' | 'assistant'; content: string }
 
-export function buildTutorParams(context: string, messages: TutorTurn[], system: string = TUTOR_SYSTEM): StreamParams {
+export function buildTutorParams(context: string, messages: TutorTurn[], system: string = TUTOR_SYSTEM, model: string = tutorModel()): StreamParams {
   return {
-    model: tutorModel(),
+    model,
     max_tokens: TUTOR_MAX_TOKENS,
     betas: [FALLBACK_BETA],
     fallbacks: 'default',
@@ -51,9 +51,9 @@ export function buildTutorParams(context: string, messages: TutorTurn[], system:
 export interface TutorResult { stopReason: string | null; model: string | null; fallback: boolean }
 
 /** Metin parçalarını üretir; dönüş değeri son durum (stop_reason, hangi model yanıtladı). */
-export async function* streamTutor(context: string, messages: TutorTurn[], signal?: AbortSignal, system: string = TUTOR_SYSTEM): AsyncGenerator<string, TutorResult> {
+export async function* streamTutor(context: string, messages: TutorTurn[], signal?: AbortSignal, system: string = TUTOR_SYSTEM, model?: string): AsyncGenerator<string, TutorResult> {
   if (!anthropicEnabled()) return yield* streamNvidia(system, context, messages, signal)
-  const stream = getClient().beta.messages.stream(buildTutorParams(context, messages, system), { signal })
+  const stream = getClient().beta.messages.stream(buildTutorParams(context, messages, system, model), { signal })
   for await (const ev of stream) {
     if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta' && ev.delta.text) yield ev.delta.text
   }

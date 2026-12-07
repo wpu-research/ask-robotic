@@ -1,6 +1,7 @@
 // Öğretmen paneli için SAF hesaplar: ünite ödevi ilerlemesi, sınıf × kazanım ısı haritası, öğrenci kazanım listesi, CSV.
 // DB'ye dokunmaz (yükleyiciler: class-outcomes.ts). Ustalık matematiği lib/learning/mastery.ts'ten gelir (kopya yok).
-// NOT: quiz doğruluğu istemci beyanıdır (cevap anahtarı tarayıcıda); bu veriler biçimlendirici değerlendirmedir, not yerine geçmez.
+// NOT: quiz doğruluğu sunucuda cevap anahtarıyla hesaplanır (learning/verify.ts); panel yalnız doğrulanmış olayları değerlendirme sayar.
+// Yine de bu veriler biçimlendirici değerlendirmedir, not yerine geçmez.
 import { levelOf, mean, uncertainty, type MasteryLevel } from './learning/mastery'
 import type { OutcomeRegistry } from './learning/outcomes'
 import type { MasteryCell } from './learning/types'

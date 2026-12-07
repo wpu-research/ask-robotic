@@ -1,10 +1,12 @@
 // Sunucu izdüşümü: olayları kaydeder (tekilleştirir), ustalık ve tekrar tablolarını AYNI saf motorla günceller.
 // Yalnız api/learning/* çağırır. Test: saf kısım engine.test.ts'te; bu dosya ince DB yapıştırıcısıdır.
 import { and, eq, inArray, learningEvents, learningMastery, learningReviews, sql, type Db } from '@ask/db'
+import { resolveItemKey, type KeyResolver } from './answer-key'
 import { applyAttempt } from './engine'
 import { outcomeRegistry } from './outcomes/index'
 import type { OutcomeRegistry } from './outcomes'
 import { emptyState, type AttemptEvent, type LearnerState } from './types'
+import { evaluateEvent } from './verify'
 
 const FUTURE_SKEW_MS = 5 * 60_000
 const MAX_AGE_MS = 400 * 86_400_000
@@ -31,20 +33,23 @@ export async function loadState(db: Db, userId: string): Promise<LearnerState> {
   return st
 }
 
-export async function syncEvents(db: Db, userId: string, input: readonly AttemptEvent[], now = new Date(), reg: OutcomeRegistry = outcomeRegistry) {
-  const events = normalizeEvents(input, now)
+export async function syncEvents(db: Db, userId: string, input: readonly AttemptEvent[], now = new Date(), reg: OutcomeRegistry = outcomeRegistry, resolve: KeyResolver = resolveItemKey) {
+  // Doğruluk SUNUCUDA hesaplanır (verify.ts): istemcinin correct/outcomeIds/distractor beyanı anahtarlı maddelerde yok sayılır
+  const evaluated = normalizeEvents(input, now).map((e) => evaluateEvent(e, resolve))
+  const events = evaluated.map((x) => x.event)
+  const meta = new Map(evaluated.map((x) => [x.event.id, x]))
   let accepted = 0
   if (events.length) {
     await db.transaction(async (tx) => {
       const inserted = await tx.insert(learningEvents).values(events.map((e) => ({
-        userId, clientId: e.id, itemId: e.itemId, outcomeIds: e.outcomeIds, correct: e.correct, confidence: e.confidence ?? null,
+        userId, clientId: e.id, itemId: e.itemId, outcomeIds: e.outcomeIds, correct: e.correct, verified: meta.get(e.id)!.verified, confidence: e.confidence ?? null,
         chosen: e.chosen ?? null, distractor: e.distractor ?? null, ms: e.ms ?? null, source: e.source, at: new Date(e.at),
       }))).onConflictDoNothing({ target: [learningEvents.userId, learningEvents.clientId] }).returning({ clientId: learningEvents.clientId })
       const fresh = new Set(inserted.map((r) => r.clientId))
       accepted = fresh.size
-      // Yalnız bu istekte yeni kaydedilenler izdüşüme girer; bilinmeyen kazanımlar günlükte kalır, ustalığa girmez
+      // Yalnız bu istekte yeni kaydedilenler izdüşüme girer (doğrulanmamış quiz beyanları günlükte kalır, ustalığa girmez); bilinmeyen kazanımlar günlükte kalır, ustalığa girmez
       const apply = events
-        .filter((e) => fresh.has(e.id))
+        .filter((e) => fresh.has(e.id) && meta.get(e.id)!.project)
         .map((e) => ({ ...e, outcomeIds: e.outcomeIds.filter((o) => reg.get(o)) }))
         .filter((e) => e.outcomeIds.length)
         .sort((x, y) => (x.at < y.at ? -1 : 1))

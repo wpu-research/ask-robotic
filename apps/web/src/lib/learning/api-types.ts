@@ -26,3 +26,12 @@ export type SyncResponse =
   | { status: 'ok'; accepted: number; duplicates: number; state: LearnerState }
   | { status: 'disabled' }
   | { status: 'guest' }
+
+/** POST /api/learning/check: sunucu cevap anahtarıyla değerlendirir (anahtar istemci paketinde bulunmaz). */
+export const checkRequestSchema = z.object({
+  itemId: id,
+  chosen: z.number().int().min(0).max(9),
+  lang: z.enum(['tr', 'en']).optional(),
+}).strict()
+export type CheckRequest = z.infer<typeof checkRequestSchema>
+export type CheckResponse = { correct: boolean; answer: number; why: string }

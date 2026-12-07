@@ -1,0 +1,1 @@
+ALTER TABLE "learning_events" ADD COLUMN "verified" boolean DEFAULT false NOT NULL;

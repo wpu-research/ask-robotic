@@ -4,6 +4,7 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFormat, useLocale } from '@/i18n/client'
+import type { CheckResponse } from '@/lib/learning/api-types'
 import { pullLearning, recordAttempt, useLearnerState } from '@/lib/learning/browser'
 import { explainWrong } from '@/lib/learning/feedback'
 import { droneTagOrDefault } from '@/lib/learning/items/index'
@@ -14,9 +15,12 @@ import { selectToday, type TodayTask } from '@/lib/learning/selector'
 import { currentR } from '@/lib/learning/review'
 import { useSession } from '@/lib/session'
 import type { LearnerState } from '@/lib/learning/types'
+import { Coach } from './coach'
 import './bugun.css'
 
-export interface BankItem { q: string; options: string[]; answer: number; why: string; unit: number }
+/** Cevap anahtarı ve açıklama burada YOK: /api/learning/check sunucuda değerlendirir. */
+export interface BankItem { q: string; options: string[]; unit: number }
+interface Verdict { correct: boolean; answer: number; why: string }
 type Lang = 'tr' | 'en'
 
 const TX = {
@@ -33,6 +37,7 @@ const TX = {
   readSection: { tr: 'Önce ünite bölümüne göz at', en: 'First, look at the unit section' },
   startUnit: { tr: 'Üniteye başla', en: 'Start the unit' },
   markDone: { tr: 'Bitirdim, işaretle', en: 'Mark as done' },
+  checkFail: { tr: 'Cevap denetlenemedi, bağlantını kontrol edip yeniden dene.', en: 'Could not check the answer; check your connection and try again.' },
   correct: { tr: 'Doğru. ', en: 'Correct. ' },
   notQuite: { tr: 'Tam değil. ', en: 'Not quite. ' },
   learnMore: { tr: 'Bu konuyu ünitede oku', en: 'Read this in the unit' },
@@ -59,7 +64,7 @@ function outcomeName(o: Outcome | undefined, id: string, units: Record<number, s
   return o.title[l]
 }
 
-interface Task { key: string; kind: 'review' | 'weak' | 'next'; title: string; href?: string; items: string[] }
+interface Task { key: string; kind: 'review' | 'weak' | 'next'; title: string; href?: string; items: string[]; outcomeId: string }
 
 function buildTasks(state: LearnerState, bank: Record<string, BankItem>, units: Record<number, string>, l: Lang, now: Date): Task[] {
   const reg = outcomeRegistry
@@ -70,17 +75,17 @@ function buildTasks(state: LearnerState, bank: Record<string, BankItem>, units: 
       const b = bank[t.itemId]
       if (!b) continue // içerik değişmiş/kaldırılmış madde
       const o = reg.get(t.outcomeIds[0])
-      tasks.push({ key: `r:${t.itemId}`, kind: 'review', title: outcomeName(o, t.outcomeIds[0], units, l), href: o?.href, items: [t.itemId] })
+      tasks.push({ key: `r:${t.itemId}`, kind: 'review', title: outcomeName(o, t.outcomeIds[0], units, l), href: o?.href, items: [t.itemId], outcomeId: t.outcomeIds[0] })
     } else if (t.kind === 'weak') {
       const o = reg.get(t.outcomeId)
       const ids = Object.keys(bank).filter((id) => droneTagOrDefault(id, bank[id].unit).outcomeIds.includes(t.outcomeId))
       // yanlış/vadesi yakın olanlar önce (hatırlama olasılığı düşük), sonra kalanlar
       ids.sort((a, b) => (state.reviews[a] ? currentR(state.reviews[a], now) : 2) - (state.reviews[b] ? currentR(state.reviews[b], now) : 2))
       if (!ids.length) continue
-      tasks.push({ key: `w:${t.outcomeId}`, kind: 'weak', title: outcomeName(o, t.outcomeId, units, l), href: t.href, items: ids.slice(0, 3) })
+      tasks.push({ key: `w:${t.outcomeId}`, kind: 'weak', title: outcomeName(o, t.outcomeId, units, l), href: t.href, items: ids.slice(0, 3), outcomeId: t.outcomeId })
     } else {
       const o = reg.get(t.outcomeId)
-      tasks.push({ key: `n:${t.outcomeId}`, kind: 'next', title: outcomeName(o, t.outcomeId, units, l), href: t.href, items: [] })
+      tasks.push({ key: `n:${t.outcomeId}`, kind: 'next', title: outcomeName(o, t.outcomeId, units, l), href: t.href, items: [], outcomeId: t.outcomeId })
     }
   }
   return tasks
@@ -89,7 +94,8 @@ function buildTasks(state: LearnerState, bank: Record<string, BankItem>, units: 
 const doneKey = () => `bugun:done:${new Date().toISOString().slice(0, 10)}`
 const loadDone = (): string[] => { try { return JSON.parse(localStorage.getItem(doneKey()) ?? '[]') as string[] } catch { return [] } }
 
-export function TodayView({ bank, units }: { bank: Record<string, BankItem>; units: Record<number, string> }) {
+/** coach: AI koç açık mı (sunucuda anahtar var mı); yoksa düğme hiç çizilmez. */
+export function TodayView({ bank, units, coach = false }: { bank: Record<string, BankItem>; units: Record<number, string>; coach?: boolean }) {
   const l = useLocale() as Lang
   const session = useSession()
   const state = useLearnerState()
@@ -147,7 +153,7 @@ export function TodayView({ bank, units }: { bank: Record<string, BankItem>; uni
         )}
         <ul className="bg-list">
           {tasks.map((t) => (
-            <TaskCard key={t.key} task={t} l={l} bank={bank} open={openKey === t.key} done={done.includes(t.key)}
+            <TaskCard key={t.key} task={t} l={l} bank={bank} coach={coach && !guest} open={openKey === t.key} done={done.includes(t.key)}
               onToggle={() => setOpenKey((k) => (k === t.key ? null : t.key))} onFinish={() => finish(t.key)} />
           ))}
         </ul>
@@ -157,7 +163,7 @@ export function TodayView({ bank, units }: { bank: Record<string, BankItem>; uni
   )
 }
 
-function TaskCard({ task, l, bank, open, done, onToggle, onFinish }: { task: Task; l: Lang; bank: Record<string, BankItem>; open: boolean; done: boolean; onToggle: () => void; onFinish: () => void }) {
+function TaskCard({ task, l, bank, coach, open, done, onToggle, onFinish }: { task: Task; l: Lang; bank: Record<string, BankItem>; coach: boolean; open: boolean; done: boolean; onToggle: () => void; onFinish: () => void }) {
   const [answered, setAnswered] = useState<Record<string, number>>({})
   const kindLabel = tx(TX[task.kind], l)
   const allAnswered = task.items.length > 0 && task.items.every((id) => id in answered)
@@ -172,6 +178,7 @@ function TaskCard({ task, l, bank, open, done, onToggle, onFinish }: { task: Tas
       {open && (
         <div className="bg-body">
           {task.kind === 'weak' && task.href && <p><Link href={task.href} className="bg-link">{tx(TX.readSection, l)}</Link></p>}
+          {coach && <Coach outcomeId={task.outcomeId} l={l} />}
           {task.items.map((id) => (
             <Question key={id} itemId={id} item={bank[id]} l={l} picked={answered[id]} onPick={(k) => setAnswered((a) => ({ ...a, [id]: k }))} />
           ))}
@@ -189,25 +196,39 @@ function TaskCard({ task, l, bank, open, done, onToggle, onFinish }: { task: Tas
 
 function Question({ itemId, item, l, picked, onPick }: { itemId: string; item: BankItem; l: Lang; picked: number | undefined; onPick: (k: number) => void }) {
   const t0 = useRef(Date.now())
+  const [verdict, setVerdict] = useState<Verdict | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   const tag = useMemo(() => droneTagOrDefault(itemId, item.unit), [itemId, item.unit])
-  const answer = (k: number) => {
-    onPick(k)
-    recordAttempt({ itemId, outcomeIds: tag.outcomeIds, correct: k === item.answer, chosen: k, distractor: tag.distractors?.[k]?.id, ms: Math.min(Date.now() - t0.current, 3_600_000), source: 'bugun' })
+  // Doğruluğu sunucu söyler (cevap anahtarı pakette yok). Denetlenemezse kayıt yazılmaz, öğrenci yeniden dener.
+  const answer = async (k: number) => {
+    if (busy) return
+    setBusy(true); setFailed(false)
+    try {
+      const res = await fetch('/api/learning/check', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ itemId, chosen: k, lang: l }) })
+      if (!res.ok) throw new Error('check')
+      const v = (await res.json()) as CheckResponse
+      setVerdict(v)
+      onPick(k)
+      recordAttempt({ itemId, outcomeIds: tag.outcomeIds, correct: v.correct, chosen: k, distractor: tag.distractors?.[k]?.id, ms: Math.min(Date.now() - t0.current, 3_600_000), source: 'bugun' })
+    } catch { setFailed(true) } finally { setBusy(false) }
   }
-  const fb = picked !== undefined && picked !== item.answer ? explainWrong({ tag, chosen: picked, fallbackWhy: item.why, lang: l, registry: outcomeRegistry }) : null
+  const ok = verdict?.correct === true
+  const fb = verdict && picked !== undefined && !ok ? explainWrong({ tag, chosen: picked, fallbackWhy: verdict.why, lang: l, registry: outcomeRegistry }) : null
   return (
     <div className="bg-q">
       <p className="bg-qtext">{item.q}</p>
       <div className="bg-opts" role="group" aria-label={item.q}>
         {item.options.map((o, k) => {
-          const st = picked === undefined ? '' : k === item.answer ? 'ok' : k === picked ? 'bad' : 'dim'
-          return <button key={k} type="button" className={`bg-opt ${st}`} disabled={picked !== undefined} onClick={() => answer(k)}><b>{'ABCD'[k]}</b> {o}</button>
+          const st = !verdict || picked === undefined ? '' : k === verdict.answer ? 'ok' : k === picked ? 'bad' : 'dim'
+          return <button key={k} type="button" className={`bg-opt ${st}`} disabled={picked !== undefined || busy} onClick={() => void answer(k)}><b>{'ABCD'[k]}</b> {o}</button>
         })}
       </div>
-      {picked !== undefined && (
-        <div className={`bg-why ${picked === item.answer ? 'ok' : 'bad'}`} role="status">
-          <b>{picked === item.answer ? tx(TX.correct, l) : tx(TX.notQuite, l)}</b>
-          {fb?.tagged ? `${fb.misconception ?? ''} ${fb.why}` : item.why}
+      {failed && <p className="bg-note" role="alert">{tx(TX.checkFail, l)}</p>}
+      {verdict && picked !== undefined && (
+        <div className={`bg-why ${ok ? 'ok' : 'bad'}`} role="status">
+          <b>{ok ? tx(TX.correct, l) : tx(TX.notQuite, l)}</b>
+          {fb?.tagged ? `${fb.misconception ?? ''} ${fb.why}` : verdict.why}
           {fb?.href && <> <Link href={fb.href} className="bg-link">{tx(TX.learnMore, l)}</Link></>}
         </div>
       )}
