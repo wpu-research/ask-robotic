@@ -10,12 +10,25 @@ import { Icon } from '../shell/icons'
 import { InlineMd } from '../lesson-v2/inline-md'
 import { useLocale } from '@/i18n/client'
 import { SKILLS_EN } from '@/lib/skills-en'
+import { recordAttempt } from '@/lib/learning/browser'
 
 const KIND: Record<QuizQuestion['kind'], string> = { mcq: 'Çoktan seçmeli', 'predict-output': 'Ne olur?', 'find-bug': 'Hatayı bul', numeric: 'Hesapla' }
 const KIND_EN: Record<QuizQuestion['kind'], string> = { mcq: 'Multiple choice', 'predict-output': 'What happens?', 'find-bug': 'Find the bug', numeric: 'Calculate' }
 const LETTER = ['A', 'B', 'C', 'D', 'E']
 
 interface Given { value: number; ok: boolean }
+
+/** Cevabı öğrenme çekirdeğine yazar. Kazanım/çeldirici etiketi (büyük dosyalar) yalnız burada tembel yüklenir; etiketsiz soru kaydedilmez. */
+function recordLearning(q: QuizQuestion, ok: boolean, value: number) {
+  void import('@/lib/learning/items/index')
+    .then(({ itemTags }) => {
+      const tag = itemTags.get(q.id)
+      if (!tag) return
+      const numeric = q.kind === 'numeric'
+      recordAttempt({ itemId: q.id, outcomeIds: tag.outcomeIds, correct: ok, chosen: numeric ? undefined : value, distractor: numeric || ok ? undefined : tag.distractors?.[value]?.id, source: 'ders-quiz' })
+    })
+    .catch(() => { /* öğrenme kaydı hiçbir zaman testi bozmaz */ })
+}
 
 /** Mini test oynatıcı: soru soru ilerler, her cevapta anında doğru/yanlış ve açıklama gösterir; sonda puan ve beceri özeti verir. */
 export function QuizPlayer({ lessonId, questions }: { lessonId?: number; questions: QuizQuestion[] }) {
@@ -36,6 +49,7 @@ export function QuizPlayer({ lessonId, questions }: { lessonId?: number; questio
     const ok = isCorrect(q, value)
     setGiven((s) => ({ ...s, [q.id]: { value, ok } }))
     logEvent('quiz_answer', { lessonId, p: { q: q.id, ok, k: q.kind, sk: q.skills.join(',') } })
+    recordLearning(q, ok, value)
   }
   function submitNumber() {
     const n = parseNumber(text)

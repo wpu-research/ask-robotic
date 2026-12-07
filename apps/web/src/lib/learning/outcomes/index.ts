@@ -12,6 +12,7 @@ import { OPENCV_TOPICS } from './topics/opencv'
 import { RASPBERRY_PI_TOPICS } from './topics/raspberry-pi'
 import { ARM_STM32_TOPICS } from './topics/arm-stm32'
 import { IOT_TOPICS } from './topics/iot'
+import { MODULE_OUTCOMES } from './modules'
 
 /** Drone dışı derslerin konu düzeyi kazanımları (ders kimliği → satırlar; kademe courses.ts ile aynı). */
 export const COURSE_TOPIC_OUTCOMES = [
@@ -25,4 +26,4 @@ export const COURSE_TOPIC_OUTCOMES = [
   ...courseTopicOutcomes('iot', 'ileri', IOT_TOPICS),
 ]
 
-export const outcomeRegistry = createRegistry([...DRONE_OUTCOMES, ...COURSE_UNIT_OUTCOMES, ...ML_UNIT_OUTCOMES, ...COURSE_TOPIC_OUTCOMES])
+export const outcomeRegistry = createRegistry([...DRONE_OUTCOMES, ...COURSE_UNIT_OUTCOMES, ...ML_UNIT_OUTCOMES, ...COURSE_TOPIC_OUTCOMES, ...MODULE_OUTCOMES])

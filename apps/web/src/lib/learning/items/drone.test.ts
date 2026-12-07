@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { UNITS_DATA } from '@/lib/drone/units'
 import { droneItemId } from '../items'
 import { itemTags, droneTagOrDefault, COURSE_ITEM_TAGS } from './index'
+import { MODULE_ITEM_TAGS } from './tags/modules'
 import { outcomeRegistry } from '../outcomes/index'
 import { DRONE_TOPIC_OUTCOMES, droneUnitOutcomeId } from '../outcomes/drone'
 import { DRONE_ITEM_TAGS, DRONE_QUIZ_COUNTS } from './drone'
@@ -53,7 +54,7 @@ describe('drone kazanım ve madde etiketleri', () => {
         expect(droneTagOrDefault(itemId, u.n)).toBe(t)
       })
     }
-    expect(itemTags.size()).toBe(DRONE_ITEM_TAGS.length + COURSE_ITEM_TAGS.length)
+    expect(itemTags.size()).toBe(DRONE_ITEM_TAGS.length + COURSE_ITEM_TAGS.length + MODULE_ITEM_TAGS.length)
     expect(DRONE_ITEM_TAGS.length).toBe(Object.values(DRONE_QUIZ_COUNTS).reduce((a, b) => a + b, 0))
   })
   it('çeldirici etiketleri yanlış şıklara bağlı, TR/EN dolu, kimlikler madde içinde benzersiz', () => {

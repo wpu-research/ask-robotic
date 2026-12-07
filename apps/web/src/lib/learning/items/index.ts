@@ -12,6 +12,7 @@ import { OPENCV_ITEM_TAGS } from './tags/opencv'
 import { RASPBERRY_PI_ITEM_TAGS } from './tags/raspberry-pi'
 import { ARM_STM32_ITEM_TAGS } from './tags/arm-stm32'
 import { IOT_ITEM_TAGS } from './tags/iot'
+import { MODULE_ITEM_TAGS } from './tags/modules'
 
 /** Drone dışı derslerin madde etiketleri. */
 export const COURSE_ITEM_TAGS: ItemTag[] = [
@@ -19,7 +20,7 @@ export const COURSE_ITEM_TAGS: ItemTag[] = [
   ...OPENCV_ITEM_TAGS, ...RASPBERRY_PI_ITEM_TAGS, ...ARM_STM32_ITEM_TAGS, ...IOT_ITEM_TAGS,
 ]
 
-export const itemTags = createItemTags([...DRONE_ITEM_TAGS, ...COURSE_ITEM_TAGS], (id) => !!outcomeRegistry.get(id))
+export const itemTags = createItemTags([...DRONE_ITEM_TAGS, ...COURSE_ITEM_TAGS, ...MODULE_ITEM_TAGS], (id) => !!outcomeRegistry.get(id))
 
 /** Drone quiz maddesi: etiket varsa onu, yoksa ünite düzeyi kazanım varsayımını döner. */
 export function droneTagOrDefault(itemId: string, unit: number): ItemTag {
