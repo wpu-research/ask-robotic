@@ -4,6 +4,7 @@ import { getDb } from '@/lib/db'
 import { getCatalog } from '@/lib/catalog'
 import { staffOrgs } from '@/lib/class-access'
 import { DEGERLER, kazanimFor, type DegerKey } from '@/lib/kazanim-deger'
+import { mebForCourse, MEB_PROGRAMLARI } from '@/lib/meb-kazanim'
 import { requireUserPage } from '@/lib/teacher-page'
 import { PrintButton } from '@/components/teacher/print-button'
 import { getT } from '@/i18n/server'
@@ -32,6 +33,7 @@ export default async function KazanimMatrisi({ searchParams }: Props) {
   const counts = new Map<DegerKey, number>()
   for (const { k } of rows) if (k) counts.set(k.deger, (counts.get(k.deger) ?? 0) + 1)
 
+  const meb = mebForCourse(mod.slug)
   return (
     <div className="page og">
       <div className="og-head og-no-print">
@@ -74,6 +76,27 @@ export default async function KazanimMatrisi({ searchParams }: Props) {
           </table>
         </div>
         <p className="muted og-matrix-note">{t('teacher.matrix.note')}</p>
+      </section>
+      <section className="panel og-print" data-testid="meb-esleme">
+        <h2 className="panel-title">MEB kazanım eşlemesi (taslak)</h2>
+        {meb?.kazanimlar.length ? (
+          <div className="og-table-wrap">
+            <table className="og-table">
+              <thead><tr><th>Kod</th><th>Kazanım</th><th>Program</th><th>Durum</th></tr></thead>
+              <tbody>
+                {meb.kazanimlar.map((k) => (
+                  <tr key={k.kod}>
+                    <td><b>{k.kod}</b></td>
+                    <td>{k.metin}</td>
+                    <td>{MEB_PROGRAMLARI[k.program].ad}<div className="muted">{k.tema}</div></td>
+                    <td><a href={k.kaynak} target="_blank" rel="noopener noreferrer">kod doğrulandı ↗</a></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="muted">Bu kurs için doğrulanmış MEB kodu eşlemesi yok.</p>}
+        <p className="muted og-matrix-note">{meb?.kurs.not ? `${meb.kurs.not} ` : ''}Kodlar resmî programlardan okunmuştur; hangi kursun hangi kazanımla ilgili olduğu önerimizdir ve okul planında öğretmen tarafından doğrulanmalıdır. Tüm liste ve doğrulanmayanlar: <Link href="/okullar#meb-kodlar">Okullar sayfası</Link>.</p>
       </section>
     </div>
   )
