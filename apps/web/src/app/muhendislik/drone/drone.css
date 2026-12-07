@@ -341,3 +341,6 @@
 /* Drone Lab bağlantısı: araç gezinmesinde ve ana sayfada öne çıkar. */
 .dr-lab-link { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 28%, transparent); font-weight: 800; }
 .dr-tools-nav .dr-lab-link { order: -1; }
+.dr-unit-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.dr-unit-tabs .btn { min-height: 44px; }
+.dr-unit-tabs .dr-unit-lab { border-color: var(--primary); }

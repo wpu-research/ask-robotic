@@ -9,6 +9,7 @@ import { Icon } from '@/components/shell/icons'
 import { getLocale } from '@/i18n/server'
 import { DRONE_COURSE, DRONE_UNIT_TOTAL, levelOf, PILLAR_TEXT, UNITS, unitHref, unitOf } from '@/lib/drone/course'
 import { dronePartOf, type DronePart } from '@/lib/drone/parts'
+import { unitLab } from '@/lib/drone/lab/unit-lab'
 import { CAPSTONE } from '@/lib/drone/project'
 import { labHref, partBySlug, partText, type EngPart } from '@/lib/muhendislik/catalog'
 
@@ -34,6 +35,7 @@ export default async function Unite({ params }: { params: Promise<{ n: string }>
   const hyvex = [...new Set(parts.flatMap((p) => p.hyvex))].map(partBySlug).filter((p): p is EngPart => !!p)
   const labs = hyvex.filter((p) => p.lab)
   const steps = CAPSTONE.deliverables.filter((d) => d.afterUnit === u.n)
+  const lab = unitLab(u.n)
   const simCount = u.sims.length + (u.esofSims?.length ?? 0)
   return (
     <div className="page eng rb">
@@ -58,6 +60,10 @@ export default async function Unite({ params }: { params: Promise<{ n: string }>
         <article className="rb-art">
           <p className="rb-of">{en ? `Unit ${u.n} of ${DRONE_UNIT_TOTAL}` : `${u.n}. ünite / ${DRONE_UNIT_TOTAL}`}{lvl ? ` · ${en ? 'Level' : 'Seviye'} ${lvl.n}: ${lvl[lang]}` : ''}</p>
           <h1>{t.title}</h1>
+          <div className="dr-unit-tabs" role="tablist" aria-label={en ? 'Unit views' : 'Ünite görünümü'} data-testid="unit-tabs">
+            <span role="tab" aria-selected="true" className="btn btn-primary">{en ? 'Lesson' : 'Ders'}</span>
+            <Link role="tab" aria-selected="false" className="btn btn-ghost dr-unit-lab" href={lab.href} data-testid="unit-lab-link">{en ? 'Lab' : 'Lab'}: {lab[lang]} <Icon name="arrowRight" size={16} /></Link>
+          </div>
           <p className="dr-tags">{u.pillars.map((p) => <span key={p} className="eng-tag eng-tag-lab">{PILLAR_TEXT[p][lang]}</span>)}</p>
 
           <h2>{en ? 'By the end of this unit you can' : 'Bu ünitenin sonunda'}</h2>

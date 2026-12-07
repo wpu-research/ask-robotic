@@ -1,0 +1,21 @@
+/* Ortak Lab kabuğu (lab-shell.tsx): lab.css'teki lab-* sınıflarına ek. */
+.ls-main { min-width: 0; display: grid; gap: 8px; align-content: start; }
+.ls-panel { min-width: 0; }
+.ls-panel > * { max-width: 100%; }
+.ls-advbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.ls-adv-btn { font: inherit; font-size: .85rem; font-weight: 700; min-height: 40px; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); cursor: pointer; }
+.ls-adv-btn[aria-expanded='true'] { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); border-color: var(--primary); }
+.ls-adv-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ls-advbar small { color: var(--muted); }
+.ls-learn { margin-top: 12px; font-size: .88rem; color: var(--muted); }
+.ls-learn summary { cursor: pointer; font-weight: 700; min-height: 36px; color: var(--text); }
+.ls-learn p { margin: 6px 0; }
+.ls .lab-grid.emb .lab-steps { align-self: start; position: sticky; top: 8px; }
+.ls-panel canvas, .ls-panel svg { max-width: 100%; }
+@media (max-width: 900px) {
+  .ls .lab-grid.emb .lab-steps { position: static; }
+  .ls .lab-grid.emb[data-mtab='gorev'] .ls-main { display: none; }
+  .ls .lab-grid.emb .ls-main { grid-column: 1; grid-row: auto; order: 1; }
+  .ls .lab-grid.emb .lab-steps { order: 2; }
+  .ls .lab-grid.emb[data-mtab='panel'] .lab-steps { display: none; }
+}
