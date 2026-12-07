@@ -5,6 +5,7 @@ import { DroneSim, MACX_DRONE_PY } from './bridge'
 import type { RunRequest, WorkerMsg } from './protocol'
 import { MACX_HUNTER_PY, hunterExtra } from '../teknofest/hunter'
 import { MACX_SWARM_PY, SwarmSim } from '../teknofest/swarm'
+import { SemiSwarmSim } from '../teknofest/semi'
 
 const PYODIDE_VERSION = '0.26.4'
 const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`
@@ -73,7 +74,7 @@ self.onmessage = async (ev: MessageEvent<RunRequest>) => {
   const kind = m.kind ?? 'drone'
   // 'swarm': çok drone (SwarmSim, macx_swarm); 'hunter': tek drone + macx_hunter; yoksa klasik macx_drone
   const sim = new DroneSim({ ...m.scenario, maxLevel: m.maxLevel, expired: () => performance.now() > deadline, extra: kind === 'hunter' ? hunterExtra(m.scenario.hunter?.seed, m.scenario.hunter?.route) : undefined })
-  const swarm = kind === 'swarm' ? new SwarmSim(m.scenario.swarm?.n ?? 3, m.scenario.maxSimTime) : null
+  const swarm = kind === 'swarm' ? (m.scenario.swarm?.mode === 'semi' ? new SemiSwarmSim(m.scenario.swarm?.n ?? 3, m.scenario.maxSimTime) : new SwarmSim(m.scenario.swarm?.n ?? 3, m.scenario.maxSimTime)) : null
   let ok = true, error: string | undefined
   try {
     for (const n of ['_macx_native', '_macx_hunter_native', '_macx_swarm_native']) { try { py.unregisterJsModule(n) } catch { /* ilk çalıştırma */ } }

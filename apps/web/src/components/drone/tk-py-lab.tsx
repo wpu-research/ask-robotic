@@ -10,9 +10,12 @@ import { AREAS, QR_GRAPH } from '@/lib/drone/teknofest/swarm'
 type Lang = 'tr' | 'en'
 const COLORS = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c']
 
-export function TkPyLab({ lang, taskId }: { lang: Lang; taskId: 'hunter' | 'swarm' }) {
+export function TkPyLab({ lang, taskId }: { lang: Lang; taskId: 'hunter' | 'swarm' | 'swarm2' }) {
   const t = (tr: string, en: string) => (lang === 'en' ? en : tr)
-  const task = pyTaskById(taskId) ?? TK_PY_TASKS[0]
+  // Sürü İHA'da Görev 1 / Görev 2 seçici (yalnız bu laboratuvarın içinde)
+  const [sel, setSel] = useState(taskId)
+  useEffect(() => setSel(taskId), [taskId])
+  const task = pyTaskById(sel) ?? TK_PY_TASKS[0]
   const [code, setCode] = useState(task.starter[lang])
   const [stage, setStage] = useState<RunStage>('idle')
   const [out, setOut] = useState<string[]>([])
@@ -46,8 +49,8 @@ export function TkPyLab({ lang, taskId }: { lang: Lang; taskId: 'hunter' | 'swar
     }
     const tr = (outcome?.extra as { track?: Array<{ p: Array<[number, number, number]> }> } | undefined)?.track ?? []
     for (let i = 0; i < 3; i++) tracks.push(tr.map((s) => [s.p[i]?.[0] ?? 0, s.p[i]?.[1] ?? 0] as [number, number]))
-    for (const [id, q] of Object.entries(QR_GRAPH)) marks.push({ x: q.pos[0], y: q.pos[1], label: `QR${id}`, color: '#0f172a' })
-    marks.push({ x: AREAS.red[0], y: AREAS.red[1], label: t('kırmızı', 'red'), color: '#dc2626' }, { x: AREAS.blue[0], y: AREAS.blue[1], label: t('mavi', 'blue'), color: '#2563eb' })
+    if (task.id === 'swarm') for (const [id, q] of Object.entries(QR_GRAPH)) marks.push({ x: q.pos[0], y: q.pos[1], label: `QR${id}`, color: '#0f172a' })
+    if (task.id === 'swarm') marks.push({ x: AREAS.red[0], y: AREAS.red[1], label: t('kırmızı', 'red'), color: '#dc2626' }, { x: AREAS.blue[0], y: AREAS.blue[1], label: t('mavi', 'blue'), color: '#2563eb' })
     return { tracks, marks, box: [-20, 120, -40, 100] as const }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outcome, task, lang])
@@ -56,6 +59,12 @@ export function TkPyLab({ lang, taskId }: { lang: Lang; taskId: 'hunter' | 'swar
 
   return (
     <div className="tk-pylab" data-testid={`tk-py-${task.id}`}>
+      {sel !== 'hunter' && (
+        <p className="rb-actions" role="group" aria-label={t('Sürü İHA görevi', 'Swarm UAV task')}>
+          <button type="button" className="btn btn-ghost" aria-pressed={sel === 'swarm'} disabled={busy} onClick={() => setSel('swarm')} data-testid="tk-py-pick-swarm">{t('Görev 1: dinamik sürü', 'Task 1: dynamic swarm')}</button>
+          <button type="button" className="btn btn-ghost" aria-pressed={sel === 'swarm2'} disabled={busy} onClick={() => setSel('swarm2')} data-testid="tk-py-pick-swarm2">{t('Görev 2: yarı otonom', 'Task 2: semi-autonomous')}</button>
+        </p>
+      )}
       <h3>{task.title[lang]}</h3>
       <p>{task.brief[lang]}</p>
       <textarea className="tk-code" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} aria-label={t('Python kodu', 'Python code')} rows={18} />

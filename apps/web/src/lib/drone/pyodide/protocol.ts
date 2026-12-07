@@ -8,7 +8,7 @@ export interface RunRequest {
   maxLevel: Level
   /** 'swarm': macx_swarm (SwarmSim); 'hunter': macx_drone + macx_hunter (TEKNOFEST Avcı). Yoksa klasik macx_drone. */
   kind?: 'drone' | 'hunter' | 'swarm'
-  scenario: { wind?: [number, number]; payloadKg?: number; quad?: Partial<import('../flight3d').QuadParams>; maxSimTime: number; seed?: number; forbid?: string[]; start?: [number, number, number]; hunter?: { seed: number; route?: 'circle' | 'eight' }; swarm?: { n?: number } }
+  scenario: { wind?: [number, number]; payloadKg?: number; quad?: Partial<import('../flight3d').QuadParams>; maxSimTime: number; seed?: number; forbid?: string[]; start?: [number, number, number]; hunter?: { seed: number; route?: 'circle' | 'eight' }; swarm?: { n?: number; /** 'semi': Görev 2 (yerden başlar, SemiSwarmSim). */ mode?: 'semi' } }
   /** Worker içi gerçek zaman sınırı (ms); aşılırsa API çağrıları hata verir. */
   wallMs: number
 }

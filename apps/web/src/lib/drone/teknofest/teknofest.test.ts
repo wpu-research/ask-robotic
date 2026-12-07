@@ -5,7 +5,7 @@ import { DEG } from '../physics'
 import {
   AVCI_RULES, AvciMission, GnssFeed, HIT_AREA, LockTracker, checkFrame, idealLockBox, scoreAvci, targetScreenBox, targetState, worldToScreen, defaultCam, type Box,
 } from './avci'
-import { AREAS, G1_GRAPH_MAX, HOME, MACX_SWARM_PY, QR_GRAPH, SWARM_RULES, SwarmSim, slotOffset } from './swarm'
+import { AREAS, G1_GRAPH_MAX, HOME, MACX_SWARM_PY, QR_GRAPH, SWARM_RULES, SwarmSim, qrCommands, slotOffset } from './swarm'
 import {
   FIELD_E, FIELD_N, LISE_DEFAULTS, LISE_RULES, LiseReferee, POLE1, POLE2, SCAN_E, SCAN_N, autonomyC, classifyCrossing, expectedSequence, payloadLanding, placeTargets, resolveDrop, scoreG1, scoreG2,
 } from './lise'
@@ -465,7 +465,7 @@ describe('Sürü İHA', () => {
     for (const d of s.drones) expect(d.pos[2]).toBe(15)
     expect(() => new SwarmSim(2)).toThrow()
   })
-  it('QR grafı: Tablo 5 ağırlıkları, tavan 235 (manevra yok) ≤ G1 250; 2 birey çıkarma (30) + 2 ekleme (20)', () => {
+  it('QR grafı: Tablo 5 ağırlıkları, tavan 250 = G1 250 (manevra dahil); 2 birey çıkarma (30) + 2 ekleme (20)', () => {
     const s = new SwarmSim()
     expect(s.score().parts.reduce((a, x) => a + x.max, 0)).toBe(G1_GRAPH_MAX)
     expect(G1_GRAPH_MAX).toBeLessThanOrEqual(SWARM_RULES.pointsG1)
@@ -492,7 +492,9 @@ describe('Sürü İHA', () => {
       s.goto(q.pos[0], q.pos[1])
       const cmd = s.readQr()
       if (!cmd) throw new Error('QR okunamadı')
-      if (cmd.formation) s.setFormation(cmd.formation)
+      s.showQr()
+      if (cmd.formation) s.setFormation(cmd.formation, cmd.spacing)
+      if (cmd.maneuver) s.setManeuver(cmd.maneuver.pitch, cmd.maneuver.roll)
       if (cmd.altitude !== undefined) s.setAltitude(opt.lowAlt && cmd.id === 2 ? 8 : cmd.altitude)
       if (cmd.detach) s.detach(cmd.detach.drone, opt.wrongColor ? (cmd.detach.color === 'red' ? 'blue' : 'red') : cmd.detach.color)
       if (cmd.attach) { const a = AREAS[s.drones[cmd.attach.drone - 1].area!]; void a; s.attach(cmd.attach.drone) }
@@ -501,12 +503,13 @@ describe('Sürü İHA', () => {
     s.goto(HOME[0], HOME[1])
     s.finish()
   }
-  it('mükemmel çözüm: grafın tavanı (235), ceza yok', () => {
+  it('mükemmel çözüm: grafın tavanı (250), ceza yok', () => {
     const s = new SwarmSim()
     solve(s)
     const sc = s.score()
     expect(s.collisions).toBe(0); expect(s.altViolations).toBe(0)
-    expect(sc.total).toBe(G1_GRAPH_MAX)
+    expect(sc.total).toBe(G1_GRAPH_MAX); expect(G1_GRAPH_MAX).toBe(250)
+    expect(sc.penalty).toBe(0)
     expect(s.t).toBeLessThan(600)
   })
   it('yanlış renkli alan: birey çıkarma puanı yok', () => {
@@ -566,6 +569,101 @@ describe('Sürü İHA', () => {
     expect(() => s.attach(1)).toThrow()
     s.detach(2, 'blue')
     expect(() => s.detach(1, 'red')).toThrow()
+  })
+})
+
+describe('Sürü İHA: şartname V2 eklemeleri', () => {
+  it('QR JSON: w, komşu aralığı ve ham görev dizisi (["frm","v",8], ["mnv",0,10], ["alt",20])', () => {
+    const s = new SwarmSim()
+    s.goto(0, 30)
+    const j = JSON.parse(s.api().read_qr() as string)
+    expect(j.w).toBe(4); expect(j.spacing).toBe(8)
+    expect(j.cmds).toEqual([['frm', 'v', 8], ['mnv', 0, 10], ['alt', 20]])
+    expect(qrCommands(QR_GRAPH[2].cmd)).toEqual([['leav', 3, 'r']])
+  })
+  it('komşu aralığı QR\'daki gibi: aralık verilmezse formasyon puanı yok, verilirse tam ve gerçek mesafe 8 m', () => {
+    const s = new SwarmSim()
+    s.goto(0, 30); s.readQr()
+    s.setFormation('v')
+    expect(s.credits.has('qr1:formation')).toBe(false)
+    s.setFormation('v', 8)
+    expect(s.credits.has('qr1:formation')).toBe(true)
+    const d = (a: number, b: number) => Math.hypot(s.drones[a].pos[0] - s.drones[b].pos[0], s.drones[a].pos[1] - s.drones[b].pos[1])
+    expect(Math.abs(d(0, 1) - 8)).toBeLessThan(1)
+  })
+  it('pitch/roll manevrası: merkez sabit, yuvalar eğilir (−15° pitch okbaşı: arka İHA\'lar yükselir, öndeki alçalır); 15 puan', () => {
+    const s = new SwarmSim()
+    s.setFormation('arrow', 8)
+    s.setManeuver(-15, 0)
+    const z = s.drones.map((d) => d.pos[2])
+    expect(z[0]).toBeLessThan(s.alt + 0.2); expect(z[0]).toBeGreaterThan(s.alt - 0.2) // lider (merkez) sabit
+    expect(z[1]).toBeGreaterThan(s.alt + 0.5); expect(z[2]).toBeGreaterThan(s.alt + 0.5)
+    s.setManeuver(0, 10)
+    expect(Math.abs(s.drones[1].pos[2] - s.drones[2].pos[2])).toBeGreaterThan(0.5) // sol-sağ farklı irtifa
+    s.goto(0, 30); s.readQr()
+    s.setFormation('v', 8)
+    s.setManeuver(0, 10)
+    expect(s.score().parts.find((p) => p.id === 'qr1:maneuver')!.points).toBe(15)
+    s.setManeuver(0, 5) // yanlış açı kredi geri almaz ama yeni kredi de vermez
+    expect(() => s.setManeuver(95, 0)).toThrow()
+  })
+  it('eğim sonraki formasyon komutuna dek korunur; formasyon komutu eğimi sıfırlar', () => {
+    const s = new SwarmSim()
+    s.setFormation('v', 8); s.setManeuver(0, 10)
+    s.goto(0, 20)
+    expect(s.roll).toBeCloseTo((10 * Math.PI) / 180, 3)
+    s.setFormation('line', 6)
+    expect(s.roll).toBeCloseTo(0, 5)
+  })
+  it('İHA düşmesi −20; 2 İHA\'ya düşünce formasyon/manevra/rotasyon puanı biter, navigasyon/irtifa/birey sürer (Tablo 7)', () => {
+    const s = new SwarmSim()
+    s.goto(0, 30); s.readQr()
+    expect(s.activeCount()).toBe(3)
+    s.crash(2)
+    expect(s.crashes).toBe(1); expect(s.activeCount()).toBe(2)
+    s.setFormation('v', 8)
+    expect(s.credits.has('qr1:formation')).toBe(false)
+    s.setManeuver(0, 10)
+    expect(s.credits.has('qr1:maneuver')).toBe(false)
+    s.setAltitude(20)
+    expect(s.credits.has('qr1:altitude')).toBe(true)
+    s.goto(40, 60); s.readQr()
+    expect(s.credits.has('qr2:read')).toBe(true); expect(s.credits.has('qr2:rotation')).toBe(false)
+    expect(s.score().penalties.find((x) => x.id === 'crash')!.points).toBe(20)
+    expect(() => s.detach(2, 'red')).toThrow() // düşen İHA formasyonda değil
+  })
+  it('planlı arıza (crashes seçeneği) belirtilen anda düşürür', () => {
+    const s = new SwarmSim(3, 600, { crashes: [{ drone: 3, t: 2 }] })
+    s.wait(3)
+    expect(s.drones[2].state).toBe('crashed'); expect(s.crashes).toBe(1)
+  })
+  it('QR yer istasyonunda gösterilmezse −20 (bitişte); bağlantı QR\'dan önce kesildiyse ceza yok', () => {
+    const a = new SwarmSim(); a.goto(0, 30); a.readQr(); a.finish()
+    expect(a.score().penalties.some((x) => x.id === 'qr-display')).toBe(true)
+    const b = new SwarmSim(); b.goto(0, 30); b.readQr(); expect(b.showQr()).toBe(true); b.finish()
+    expect(b.score().penalties.some((x) => x.id === 'qr-display')).toBe(false)
+    const c = new SwarmSim(3, 600, { linkCutAt: 1 }); c.goto(0, 30); c.readQr()
+    expect(c.showQr()).toBe(false); c.finish()
+    expect(c.score().penalties.some((x) => x.id === 'qr-display')).toBe(false)
+  })
+  it('yer istasyonu bağlantısı kesilmedi bildirimi −50', () => {
+    const s = new SwarmSim(); s.reportLinkNotCut(); s.finish()
+    expect(s.score().penalties.find((x) => x.id === 'link')!.points).toBe(50)
+  })
+  it('osilasyon: yuva hatası hızla yön değiştirirse ceza (1-15); normal uçuşta yok', () => {
+    const ok = new SwarmSim(); ok.goto(40, 60); ok.goto(80, 30); ok.setAltitude(25); ok.setFormation('line', 6)
+    expect(ok.oscPenalty).toBe(0); expect(ok.integrityPenalty).toBe(0)
+    const s = new SwarmSim()
+    for (let k = 0; k < 40; k++) { s.drones[0].pos = [s.cx + (k % 2 ? 1 : -1), s.cy, s.alt]; s.drones[0].vel = [0, 0, 0]; s.tick() }
+    expect(s.oscPenalty).toBeGreaterThanOrEqual(1); expect(s.oscPenalty).toBeLessThanOrEqual(15)
+  })
+  it('formasyon bütünlüğü: bir İHA uzun süre yuvasından uzak kalırsa ceza (1-15)', () => {
+    const s = new SwarmSim()
+    s.drones[2].pos = [s.drones[2].pos[0] + 30, s.drones[2].pos[1], s.drones[2].pos[2]]
+    s.drones[2].vel = [0, 0, 0]
+    // uzak İHA yuvasına döner ama ceza için yeterince uzun kalır: kp ile yaklaşma ≥ 3 s sürer
+    s.wait(6)
+    expect(s.integrityPenalty).toBeGreaterThanOrEqual(1); expect(s.integrityPenalty).toBeLessThanOrEqual(15)
   })
 })
 

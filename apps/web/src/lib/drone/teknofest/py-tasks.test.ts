@@ -5,13 +5,14 @@ import { AVCI_DEFAULTS } from './avci'
 import { HUNTER_SEED, HUNTER_START_ENU, MACX_HUNTER_PY, evaluateHunter, hunterExtra } from './hunter'
 import { TK_PY_TASKS, pyTaskById } from './py-tasks'
 import { QR_GRAPH, SwarmSim } from './swarm'
+import { SemiSwarmSim } from './semi'
 import { targetState } from './avci'
 
 const hunter = pyTaskById('hunter')!, swarm = pyTaskById('swarm')!
 
 describe('Avcı Python görevi', () => {
   it('görev tanımı: ölçekler ve senaryo', () => {
-    expect(TK_PY_TASKS.map((t) => t.id)).toEqual(['hunter', 'swarm'])
+    expect(TK_PY_TASKS.map((t) => t.id)).toEqual(['hunter', 'swarm', 'swarm2'])
     expect(hunter.max).toBe(1250); expect(hunter.passScore).toBe(450); expect(hunter.scenario.hunter?.seed).toBe(HUNTER_SEED)
     for (const t of TK_PY_TASKS) { expect(t.starter.tr.length).toBeGreaterThan(50); expect(t.brief.en.length).toBeGreaterThan(50) }
     for (const fn of ['target_gnss', 'detect']) expect(MACX_HUNTER_PY).toContain(`def ${fn}(`)
@@ -103,14 +104,16 @@ describe('Avcı Python görevi', () => {
 })
 
 describe('Sürü Python görevi', () => {
-  it('çözüm yok: 0 puan; tam çözüm: grafın tavanı (235) ve geçer', () => {
+  it('çözüm yok: 0 puan; tam çözüm: grafın tavanı (250) ve geçer', () => {
     const none = swarm.evaluate({ trajectory: [], calls: {}, crashed: false })
     expect(none.score).toBe(0); expect(none.passed).toBe(false)
     const s = new SwarmSim()
     let id = 1
     while (id !== 0) {
       const q = QR_GRAPH[id]; s.goto(q.pos[0], q.pos[1]); const c = s.readQr()!
-      if (c.formation) s.setFormation(c.formation)
+      s.showQr()
+      if (c.formation) s.setFormation(c.formation, c.spacing)
+      if (c.maneuver) s.setManeuver(c.maneuver.pitch, c.maneuver.roll)
       if (c.altitude !== undefined) s.setAltitude(c.altitude)
       if (c.detach) s.detach(c.detach.drone, c.detach.color)
       if (c.attach) s.attach(c.attach.drone)
@@ -118,15 +121,23 @@ describe('Sürü Python görevi', () => {
     }
     s.goto(0, 0); s.finish()
     const ev = swarm.evaluate({ trajectory: [], calls: {}, crashed: false, extra: { score: s.score() } })
-    expect(ev.score).toBe(235); expect(ev.passed).toBe(true); expect(ev.penalty).toBe(0)
+    expect(ev.score).toBe(250); expect(ev.passed).toBe(true); expect(ev.penalty).toBe(0)
     expect(ev.feedback.tr).toContain('Geçtin')
   })
   it('yalnız QR okuyup dolaşan başlangıç kodu: geçmez ama puan alır', () => {
     const s = new SwarmSim()
     let id = 1
-    while (id !== 0) { const q = QR_GRAPH[id]; s.goto(q.pos[0], q.pos[1]); id = s.readQr()!.next }
+    while (id !== 0) { const q = QR_GRAPH[id]; s.goto(q.pos[0], q.pos[1]); const c = s.readQr()!; s.showQr(); id = c.next }
     s.goto(0, 0); s.finish()
     const ev = swarm.evaluate({ trajectory: [], calls: {}, crashed: false, extra: { score: s.score() } })
     expect(ev.score).toBe(50); expect(ev.passed).toBe(false)
+  })
+  it('Görev 2: kalkış + iniş sonrası kısmi puan; çözüm yok 0', () => {
+    const g2 = pyTaskById('swarm2')!
+    expect(g2.max).toBe(150); expect(g2.scenario?.swarm?.mode).toBe('semi')
+    expect(g2.evaluate({ trajectory: [], calls: {}, crashed: false }).score).toBe(0)
+    const s = new SemiSwarmSim(); s.takeoff(15); s.land(); s.finish()
+    const ev = g2.evaluate({ trajectory: [], calls: {}, crashed: false, extra: { score: s.score() } })
+    expect(ev.score).toBe(20); expect(ev.passed).toBe(false)
   })
 })
