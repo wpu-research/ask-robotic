@@ -2,7 +2,7 @@
 // Garaj: sanal montaj atölyesi. Parça seçimi + 3B önizleme (three.js yalnız istemcide, dinamik import) + uyumluluk paneli + TWR göstergesi.
 // Hesap lib/drone/garaj (DOM'suz); burada yalnız görünüm. 3B sahne: scene3d/garaj.ts, aşama: ml/projeler/stage3d.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CATALOG, CATEGORY_LABEL, PART_CATEGORIES, createBuild, serializeBuild, buildToQuadParams, type PartCategory, type Selection } from '@/lib/drone/garaj'
+import { CATALOG, CATEGORY_LABEL, PART_CATEGORIES, createBuild, serializeBuild, buildToQuadParams, saveForFlight, type PartCategory, type Selection } from '@/lib/drone/garaj'
 
 const PRESETS: Array<{ tr: string; en: string; sel: Selection }> = [
   { tr: '5" freestyle 6S', en: '5" freestyle 6S', sel: { frame: 'frame-5in-225', motor: 'motor-2207-1750', esc: 'esc-45a-305', prop: 'prop-5143', battery: 'bat-6s-1300', fc: 'fc-f7-305', rx: 'rx-elrs-24', vtx: 'vtx-analog-800' } },
@@ -123,6 +123,12 @@ export function GarajWorkshop({ lang }: { lang: 'tr' | 'en' }) {
 
           <div className="gr-actions">
             <button type="button" className="sbtn" onClick={download} disabled={!build.complete} data-testid="garaj-download">{t('DroneBuild JSON indir', 'Download DroneBuild JSON')}</button>
+            {quad && build.ok && (
+              <a className="sbtn" href="/muhendislik/drone/ucus?garaj=1" data-testid="garaj-fly"
+                onClick={() => { try { saveForFlight(build, window.localStorage) } catch { /* depolama kapalı */ } }}>
+                {t('Uçuşta dene', 'Try in flight')}
+              </a>
+            )}
             {quad && <small>{t('Fizik modeli:', 'Physics model:')} {quad.massKg.toFixed(3)} kg · {quad.maxThrustN.toFixed(1)} N/{t('motor', 'motor')}</small>}
           </div>
         </div>

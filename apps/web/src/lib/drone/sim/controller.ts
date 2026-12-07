@@ -3,7 +3,7 @@
 // torqueToMix + mixQuadX (airmode) ile dört motora gider.
 import { AttitudeCtrl, torqueToMix, type QuadParams, type QuadState, type V3 } from '../flight3d'
 import { DEG, clamp, mixQuadX } from '../physics'
-import { FPV_5IN, FPV_GAINS, FPV_RATES, expoCurve, throttleToRel, type FlightMode, type RateProfile } from './params'
+import { FPV_5IN, FPV_RATES, gainsFor, expoCurve, throttleToRel, type FlightMode, type RateProfile } from './params'
 
 export interface Sticks {
   /** 0..1 (0,5 ≈ askıda). */ throttle: number
@@ -14,11 +14,11 @@ export interface Sticks {
 export const NEUTRAL_STICKS: Sticks = { throttle: 0, roll: 0, pitch: 0, yaw: 0 }
 
 export class FlightController {
-  att = new AttitudeCtrl(FPV_GAINS)
+  att: AttitudeCtrl
   mode: FlightMode = 'angle'
   /** Son hız hedefi, rad/s (gösterge/test). */
   rateSp: V3 = [0, 0, 0]
-  constructor(public p: QuadParams = FPV_5IN, public rates: RateProfile = FPV_RATES) {}
+  constructor(public p: QuadParams = FPV_5IN, public rates: RateProfile = FPV_RATES) { this.att = new AttitudeCtrl(gainsFor(p)) }
 
   setMode(m: FlightMode) { if (m !== this.mode) { this.mode = m; this.reset() } }
   reset() { this.att.rate.forEach((r) => r.reset()) }

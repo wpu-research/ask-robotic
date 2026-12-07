@@ -23,6 +23,8 @@ export function FpvFlight({ lang }: { lang: Lang }) {
   const [hud, setHud] = useState<Hud>({ time: 0, passed: 0, total: 10, speed: 0, alt: 0, thr: 0, msg: '', best: null, crashes: 0, pad: '' })
   // canlı değerler: animasyon döngüsü yeniden kurulmadan okunur
   const api = useRef<{ setMode(m: FlightMode): void; setCam(c: CamKind): void; reset(): void } | null>(null)
+  /** Garajdan gelen drone (?garaj=1): ad, kütle, TWR; yoksa varsayılan 5" FPV. */
+  const [garaj, setGaraj] = useState<{ name: string; kg: number; twr: number } | null>(null)
   const live = useRef({ profile })
   live.current = { profile }
 
@@ -48,7 +50,17 @@ export function FpvFlight({ lang }: { lang: Lang }) {
       sc.add(pad.group)
 
       // kapılar
-      const sim = new FpvSim()
+      let quad: import('@/lib/drone/flight3d').QuadParams | undefined
+      if (new URLSearchParams(window.location.search).get('garaj') === '1') {
+        const { loadForFlight } = await import('@/lib/drone/garaj/handoff')
+        const got = loadForFlight(window.localStorage)
+        if (got) {
+          quad = got.params
+          setGaraj({ name: got.build.name, kg: quad.massKg, twr: (4 * quad.maxThrustN) / (quad.massKg * 9.81) })
+        }
+      }
+      if (disposed) return
+      const sim = new FpvSim(quad)
       const gateMats: MeshStandardMaterial[] = []
       sim.gates.forEach((g, i) => {
         const grp = new THREE.Group()
@@ -246,6 +258,13 @@ export function FpvFlight({ lang }: { lang: Lang }) {
             {t(`${hud.crashes} çarpma`, `${hud.crashes} crashes`)}{hud.best !== null && ` · ${t('en iyi', 'best')} ${nf(lang, hud.best, 2)} s`}{hud.pad && ` · 🎮 ${hud.pad}`}
           </span>
         </div>
+      )}
+      {gl === 'ok' && (
+        <p className="dr-3d-hint" data-testid="fpv-airframe">
+          {garaj
+            ? t(`Garajdaki drone uçuyor: ${nf(lang, garaj.kg * 1000, 0)} g, itki/ağırlık ${nf(lang, garaj.twr, 1)}.`, `Flying your garage build: ${nf(lang, garaj.kg * 1000, 0)} g, thrust/weight ${nf(lang, garaj.twr, 1)}.`)
+            : t('Varsayılan 5" FPV drone uçuyor. Kendi drone\'unu Garaj\'da kur, "Uçuşta dene" ile buraya getir.', 'Flying the default 5" FPV quad. Build your own in the Garage and bring it here with "Try in flight".')}
+        </p>
       )}
       <ul className="dr-fpv-help">
         <li><kbd>W</kbd>/<kbd>S</kbd> {t('gaz (tutulur, ortası askıda)', 'throttle (held, mid = hover)')}</li>

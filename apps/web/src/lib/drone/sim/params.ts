@@ -20,6 +20,18 @@ export const FPV_GAINS: AttGains = {
   rateMaxDps: 1000, torqueMax: [1.6, 1.6, 0.2], dCutoffHz: 80,
 }
 
+/**
+ * Başka bir gövde için kazançlar: hız döngüsü eylemsizlikle, tork sınırı itki × kol ile orantılı ölçeklenir
+ * (aynı kapalı döngü bant genişliği). Garajdan gelen drone'lar bununla uçar.
+ */
+export function gainsFor(p: QuadParams): AttGains {
+  const b = FPV_5IN, g = FPV_GAINS
+  const ki = (i: number) => p.inertia[i] / b.inertia[i]
+  const kt = (p.maxThrustN * p.armM) / (b.maxThrustN * b.armM)
+  const sc = (v: V3): V3 => [v[0] * ki(0), v[1] * ki(1), v[2] * ki(2)]
+  return { ...g, rateP: sc(g.rateP), rateI: sc(g.rateI), rateD: sc(g.rateD), torqueMax: [g.torqueMax[0] * kt, g.torqueMax[1] * kt, g.torqueMax[2] * kt] }
+}
+
 export type FlightMode = 'angle' | 'acro'
 
 export interface RateProfile {

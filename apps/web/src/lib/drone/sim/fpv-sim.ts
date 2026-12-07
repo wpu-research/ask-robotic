@@ -1,6 +1,6 @@
 // FPV uçuş oturumu: sabit 500 Hz fizik alt adımı (gerçek süre biriktirilir), mod kontrolcüsü, kapı parkuru, çarpışma ve
 // sıfırlama. Render katmanı yalnız advance(dt, sticks) çağırır ve durumu okur. DOM yok.
-import { altitude, quadInit, quadStep, type QuadState, type V3 } from '../flight3d'
+import { altitude, quadInit, quadStep, type QuadParams, type QuadState, type V3 } from '../flight3d'
 import { FlightController, type Sticks } from './controller'
 import { buildCourse, courseInit, courseStep, type CourseState, type Gate } from './course'
 import { FPV_5IN, PHYSICS_DT, type FlightMode } from './params'
@@ -16,8 +16,8 @@ const MAX_SUBSTEPS = 50               // kare başına (gerçek süre ≤ 0,1 s)
 
 export class FpvSim {
   gates: Gate[] = buildCourse()
-  ctl = new FlightController(FPV_5IN)
-  q: QuadState = quadInit(FPV_5IN, { quat: true })
+  ctl: FlightController
+  q: QuadState
   course: CourseState = courseInit()
   /** Tur süresi, s (ilk kalkıştan itibaren). */ time = 0
   running = false
@@ -29,6 +29,12 @@ export class FpvSim {
   private airborne = false
   events: SimEvent[] = []
 
+  /** Garajdan gelen drone ya da varsayılan 5" FPV. */
+  constructor(public p: QuadParams = FPV_5IN) {
+    this.ctl = new FlightController(p)
+    this.q = quadInit(p, { quat: true })
+  }
+
   get mode(): FlightMode { return this.ctl.mode }
   setMode(m: FlightMode) { this.ctl.setMode(m) }
   speed() { return Math.hypot(this.q.vel[0], this.q.vel[1], this.q.vel[2]) }
@@ -36,7 +42,7 @@ export class FpvSim {
 
   /** Drone'u başlangıca koyar, parkuru ve süreyi sıfırlar. */
   reset() {
-    this.q = quadInit(FPV_5IN, { quat: true })
+    this.q = quadInit(this.p, { quat: true })
     this.ctl.reset()
     this.course = courseInit()
     this.time = 0; this.running = false; this.airborne = false; this.acc = 0
@@ -67,7 +73,7 @@ export class FpvSim {
     const prevAtt: V3 = [q.att[0], q.att[1], q.att[2]]
     const hSpeed = Math.hypot(q.vel[0], q.vel[1])
     const rel = this.ctl.update(sticks, q, PHYSICS_DT)
-    quadStep(q, FPV_5IN, rel, PHYSICS_DT)
+    quadStep(q, this.p, rel, PHYSICS_DT)
     if (!this.airborne && altitude(q) > 0.05) { this.airborne = true; this.running = true }
     if (this.running) this.time += PHYSICS_DT
 
