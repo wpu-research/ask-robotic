@@ -6,8 +6,7 @@
 // worker → sayfa: { type: 'status', stage: 'loading' | 'ready' }  { type: 'motor', name, value }
 //                 { type: 'out', text, stream }  { type: 'done', ok, error? }
 /* global importScripts, loadPyodide */
-const PYODIDE_VERSION = '0.26.4'
-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`
+importScripts('/pyodide/loader.js') // Pyodide tabanı + CDN yedeği (loader.js)
 
 let pyodide = null
 let loading = null
@@ -18,8 +17,7 @@ let known = { motors: [], sensors: [] }
 function load() {
   loading ??= (async () => {
     self.postMessage({ type: 'status', stage: 'loading' })
-    importScripts(`${PYODIDE_URL}pyodide.js`)
-    pyodide = await loadPyodide({ indexURL: PYODIDE_URL })
+    pyodide = await macxPyodide.load()
     pyodide.setStdout({ batched: (text) => self.postMessage({ type: 'out', text, stream: 'stdout' }) })
     pyodide.setStderr({ batched: (text) => self.postMessage({ type: 'out', text, stream: 'stderr' }) })
     self.postMessage({ type: 'status', stage: 'ready' })

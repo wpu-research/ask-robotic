@@ -1,0 +1,5 @@
+{
+  "version": "0.26.4",
+  "cdn": "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/",
+  "extraPackages": []
+}

@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
+    "fetch:pyodide": "node scripts/fetch-pyodide.mjs",
+    "prebuild": "node scripts/fetch-pyodide.mjs",
+    "predev": "node scripts/fetch-pyodide.mjs",
     "build": "next build",
     "clean": "rimraf .next .turbo",
     "dev": "next dev",

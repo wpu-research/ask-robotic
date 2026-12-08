@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MeshStandardMaterial } from 'three'
 import type { FlightMode } from '@/lib/drone/sim/params'
+import { TouchSticks } from '@/lib/drone/sim/touch-sticks'
+import { TouchControls, useTouchDevice } from './touch-controls'
 
 type Lang = 'tr' | 'en'
 type CamKind = 'chase' | 'fpv'
@@ -21,7 +23,8 @@ export function FpvFlight({ lang, useGaraj, onProgress }: { lang: Lang; useGaraj
   const [mode, setMode] = useState<FlightMode>('angle')
   const [cam, setCam] = useState<CamKind>('chase')
   const [flown, setFlown] = useState(false) // ilk kalkıştan sonra ipucu kaybolur
-  const [touch, setTouch] = useState(false)
+  const touch = useTouchDevice()
+  const [touchSticks] = useState(() => new TouchSticks())
   const [profile, setProfile] = useState<PadProfile>('standard')
   const [hud, setHud] = useState<Hud>({ time: 0, passed: 0, total: 10, speed: 0, alt: 0, thr: 0, msg: '', best: null, crashes: 0, pad: '' })
   // canlı değerler: animasyon döngüsü yeniden kurulmadan okunur
@@ -103,16 +106,17 @@ export function FpvFlight({ lang, useGaraj, onProgress }: { lang: Lang; useGaraj
 
       // giriş
       const kb = new KeyboardSticks()
+      const ts = touchSticks
       let padUsed = false, padBase: number[] | null = null, prevBtn: boolean[] = []
       const onDown = (e: KeyboardEvent) => {
         if (!CONTROL_KEYS.has(e.code) || e.metaKey || e.ctrlKey || e.altKey) return
         e.preventDefault()
         if (!e.repeat) {
-          if (e.code === 'KeyR') { sim.reset(); kb.resetThrottle() }
+          if (e.code === 'KeyR') { sim.reset(); kb.resetThrottle(); ts.reset() }
           else if (e.code === 'KeyM') toggleMode()
           else if (e.code === 'KeyC') toggleCam()
-          else if (e.code === 'Space') { sim.reset(); kb.resetThrottle() }
-          else { padUsed = false; kb.press(e.code) }
+          else if (e.code === 'Space') { sim.reset(); kb.resetThrottle(); ts.reset() }
+          else { padUsed = false; ts.reset(); kb.press(e.code) }
         }
       }
       const onUp = (e: KeyboardEvent) => kb.release(e.code)
@@ -130,7 +134,7 @@ export function FpvFlight({ lang, useGaraj, onProgress }: { lang: Lang; useGaraj
         model.group.visible = c !== 'fpv'
       }
       const toggleCam = () => setCamKind(camKind === 'chase' ? 'fpv' : 'chase')
-      api.current = { setMode: (m) => { sim.setMode(m); setMode(m) }, setCam: setCamKind, reset: () => { sim.reset(); kb.resetThrottle() } }
+      api.current = { setMode: (m) => { sim.setMode(m); setMode(m) }, setCam: setCamKind, reset: () => { sim.reset(); kb.resetThrottle(); ts.reset() } }
 
       // kamera
       const aq = new THREE.Quaternion(), tilt = new THREE.Quaternion(), yawFix = new THREE.Quaternion()
@@ -140,7 +144,6 @@ export function FpvFlight({ lang, useGaraj, onProgress }: { lang: Lang; useGaraj
       let smoothYaw = 0, camInit = false
 
       let msg = '', msgUntil = 0, lastHud = 0, flownRef = false
-      setTouch(!!window.matchMedia?.('(pointer: coarse)').matches)
       const say = (m: string, sec = 1.6) => { msg = m; msgUntil = performance.now() + sec * 1000 }
 
       stage.onFrame = (dt) => {
@@ -155,10 +158,11 @@ export function FpvFlight({ lang, useGaraj, onProgress }: { lang: Lang; useGaraj
           const b = gp.buttons.map((x) => x.pressed)
           if (b[0] && !prevBtn[0]) toggleMode()
           if (b[3] && !prevBtn[3]) toggleCam()
-          if ((b[9] && !prevBtn[9]) || (b[8] && !prevBtn[8])) { sim.reset(); kb.resetThrottle() }
+          if ((b[9] && !prevBtn[9]) || (b[8] && !prevBtn[8])) { sim.reset(); kb.resetThrottle(); ts.reset() }
           prevBtn = b
           if (padUsed) sticks = padToSticks(gp, live.current.profile)
         } else { padBase = null; padUsed = false }
+        if (!padUsed && ts.active) sticks = ts.read(dt, { alt: sim.altitude() })
 
         const evs = sim.advance(dt, sticks)
         for (const e of evs) {
@@ -167,7 +171,7 @@ export function FpvFlight({ lang, useGaraj, onProgress }: { lang: Lang; useGaraj
           else if (e === 'crash-gate') say(t('Kapıya çarptın: sıfırlandı', 'Hit a gate: reset'), 2)
           else if (e === 'crash-ground') say(t('Sert iniş: sıfırlandı', 'Crash landing: reset'), 2)
           else if (e === 'crash-bounds') say(t('Alan dışına çıktın: sıfırlandı', 'Out of bounds: reset'), 2)
-          if (e === 'reset') kb.resetThrottle()
+          if (e === 'reset') { kb.resetThrottle(); ts.reset() }
         }
         if (paintedNext !== sim.course.next + (sim.course.finished ? 100 : 0)) { paintedNext = sim.course.next + (sim.course.finished ? 100 : 0); paint() }
 
@@ -249,7 +253,8 @@ export function FpvFlight({ lang, useGaraj, onProgress }: { lang: Lang; useGaraj
               <div><small>{t('Kip', 'Mode')}</small><b>{mode === 'angle' ? 'ANGLE' : 'ACRO'}</b></div>
             </div>
             <div className="dr-fpv-thr" aria-hidden="true"><i style={{ height: `${Math.round(hud.thr * 100)}%` }} /></div>
-            {!flown && <p className="dr-fpv-tip" data-testid="fpv-tip">{hud.pad ? t('Sol çubuğu yukarı it: kalk · sağ çubuk: yön', 'Push the left stick up: take off · right stick: direction') : touch ? t('Dokunmatik ekranda klavye ya da gamepad gerekir: bağla ve W / sol çubukla kalk', 'This needs a keyboard or gamepad: connect one, then hold W / left stick to take off') : t('W\'yi basılı tut: kalk · ok tuşları: yön · S: in', 'Hold W: take off · arrow keys: direction · S: descend')}</p>}
+            <TouchControls lang={lang} sticks={touchSticks} show={touch} />
+            {!flown && <p className="dr-fpv-tip" data-testid="fpv-tip">{touch ? t('Kalk\'a bas · sol çubuk: gaz/sapma · sağ çubuk: yön', 'Tap Take off · left: throttle/yaw · right: direction') : hud.pad ? t('Sol çubuğu yukarı it: kalk · sağ çubuk: yön', 'Push the left stick up: take off · right stick: direction') : t('W\'yi basılı tut: kalk · ok tuşları: yön · S: in', 'Hold W: take off · arrow keys: direction · S: descend')}</p>}
             {hud.msg && <p className="dr-fpv-msg" role="status">{hud.msg}</p>}
           </>
         )}

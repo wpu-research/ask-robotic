@@ -240,7 +240,7 @@ export function DroneLab({ lang, initialStage, gorev }: { lang: Lang; initialSta
             <LabScene lang={lang} assembly={a} hot={hot} bad={bad} focus={focus} test={testView} mode={sceneMode} flightParts={flyParts ?? null} flightQuad={quad ?? null}
               onApi={setSceneApi} onHud={setHud} onPlayback={setPbInfo} onTraceCam={setTraceCam} onSlot={onSlot} />
             {sceneMode === 'trace' && <TraceHud info={pbInfo} />}
-            {sceneMode === 'fly' && <FlyOverlay lang={lang} hud={hud} />}
+            {sceneMode === 'fly' && <FlyOverlay lang={lang} hud={hud} api={sceneApi} />}
             <Message m={workshop ? msg : null} />
           </div>
           {sceneMode === 'trace' && <TraceBar lang={lang} api={sceneApi} info={pbInfo} cam={traceCam} onCam={setTraceCam} />}

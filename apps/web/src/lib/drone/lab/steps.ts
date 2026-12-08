@@ -136,17 +136,17 @@ function python(ach: Record<string, boolean>): LabStep[] {
 }
 function ucus(ach: Record<string, boolean>): LabStep[] {
   return flightish(ach, [
-    ['fl-kalk', bi('Kalk: W tuşunu basılı tut', 'Take off: hold the W key'), [
-      bi('Klavye ya da gamepad gerekir.', 'A keyboard or gamepad is needed.'),
-      bi('W gazı yükseltir; Angle kipi irtifayı tutar.', 'W raises the throttle; Angle mode holds altitude.'),
-      bi('W\'yi 1-2 saniye basılı tut.', 'Hold W for 1-2 seconds.')]],
+    ['fl-kalk', bi('Kalk: Kalk düğmesine bas (ya da W tuşunu basılı tut)', 'Take off: tap Take off (or hold the W key)'), [
+      bi('Dokunmatik ekranda: ekrandaki Kalk düğmesine bas ya da sol çubuğu yukarı it. Klavyede W, gamepadde sol çubuk.', 'On a touch screen: tap Take off or push the left on-screen stick up. Keyboard: W; gamepad: left stick.'),
+      bi('Gaz yükselir; Angle kipi çubuk ortadayken irtifayı tutar.', 'Throttle rises; Angle mode holds altitude while the stick is centred.'),
+      bi('İnmek için İn düğmesine (klavyede S) bas.', 'Tap Land (S on a keyboard) to come down.')]],
     ['fl-egitim', bi('Eğitim: pist üstündeki 3 alçak kapıdan geç', 'Training: fly through the 3 low gates over the runway'), [
       bi('Mavi kapılar eğitim kapılarıdır; yeşil olan sıradaki kapıdır.', 'The blue gates are the training gates; the green one is next.'),
       bi('Alçaktan, yavaş git: kapılar geniş ve düz bir hatta. Gaz ortada irtifa sabit.', 'Fly low and slow: the gates are wide and in a straight line. Mid throttle holds altitude.'),
-      bi('Kalk, burnu hafifçe öne yatır (yukarı ok) ve 1, 2, 3 numaralı kapılardan sırayla geç.', 'Take off, pitch forward slightly (up arrow) and pass gates 1, 2, 3 in order.')]],
+      bi('Kalk, burnu hafifçe öne yatır (sağ çubuğu yukarı it ya da yukarı ok) ve 1, 2, 3 numaralı kapılardan sırayla geç.', 'Take off, pitch forward slightly (right stick up or up arrow) and pass gates 1, 2, 3 in order.')]],
     ['fl-kapi', bi('Tam parkurun ilk 3 kapısından geç', 'Fly through the first 3 gates of the full course'), [
       bi('Eğitim bitince turuncu tam parkur başlar; yeşil kapı sıradaki kapıdır.', 'After training the orange full course starts; the green gate is the next one.'),
-      bi('Ok tuşları yön verir: yukarı/aşağı burun, sağ/sol yatış, A/D dönüş.', 'Arrow keys steer: up/down pitch, left/right roll, A/D yaw.'),
+      bi('Sağ çubuk (ok tuşları) yön verir: yukarı/aşağı burun, sağ/sol yatış; sol çubuk (A/D) dönüş.', 'The right stick (arrow keys) steers: up/down pitch, left/right roll; the left stick (A/D) yaws.'),
       bi('Yavaş git; çarparsan parkur sıfırlanır.', 'Go slowly; a crash resets the course.')]],
     ['fl-bitir', bi('Parkuru bitir (ek görev)', 'Finish the course (extra)'), [
       bi('10 kapının hepsinden sırayla geç.', 'Pass all 10 gates in order.'),

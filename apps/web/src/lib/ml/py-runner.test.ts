@@ -8,17 +8,18 @@ import { ML_TEXT } from './text'
 const W = join(__dirname, '../../../public/pyodide/worker.js')
 
 describe('tarayıcıda Python (Pyodide)', () => {
-  it('worker var, Pyodide 0.26.x jsdelivr’den sabit sürümle, numpy yüklenir, run/out/done mesajları', () => {
+  it('worker var, Pyodide 0.26.x kendi sunucumuzdan (CDN yedekli) sabit sürümle, numpy yüklenir, run/out/done mesajları', () => {
     expect(existsSync(W)).toBe(true)
     const s = readFileSync(W, 'utf8')
-    expect(s).toMatch(/PYODIDE_VERSION = '0\.26\.\d+'/)
-    expect(s).toContain('https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/')
-    expect(s).toContain("loadPackage('numpy')")
+    expect(s).toContain("importScripts('/pyodide/loader.js')")
+    expect(s).toContain("macxPyodide.load(['numpy'])")
+    const cfg = JSON.parse(readFileSync(join(__dirname, '../../../pyodide.config.json'), 'utf8'))
+    expect(JSON.stringify(cfg)).toMatch(/0\.26\.\d+/)
     for (const k of ["m.type !== 'run'", "type: 'out'", "type: 'done'", 'FS.writeFile', "globals.get('dict')", 'runPythonAsync']) expect(s).toContain(k)
   })
   it('matplotlib yalnız kod içe aktarınca yüklenir; şekiller PNG, yazılan dosyalar sayfaya gönderilir', () => {
     const s = readFileSync(W, 'utf8')
-    for (const k of ["loadPackage('matplotlib')", "matplotlib.use('Agg')", '_plt.show = _mx_flush', "type: 'figure'", "type: 'files'", 'registerJsModule', 'FS.readFile']) expect(s).toContain(k)
+    for (const k of ["macxPyodide.loadPackages(py, ['matplotlib'])", "matplotlib.use('Agg')", '_plt.show = _mx_flush', "type: 'figure'", "type: 'files'", 'registerJsModule', 'FS.readFile']) expect(s).toContain(k)
     // içe aktarma denetimi: worker'daki düzenli ifade satır başındaki (girintili de olabilir) import'u yakalar, yorumu değil
     const m = /const usesMpl = \(code\) => (\/.+\/m)\.test\(code\)/.exec(s)
     expect(m).not.toBeNull()

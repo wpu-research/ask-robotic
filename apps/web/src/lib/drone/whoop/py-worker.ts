@@ -1,10 +1,9 @@
-// Whoop "Python'dan kontrol" worker'ı: Pyodide (drone Python çalıştırıcısıyla aynı sürüm ve CDN) kullanıcı kodunu bir kez
+// Whoop "Python'dan kontrol" worker'ı: Pyodide (drone Python çalıştırıcısıyla aynı sürüm ve kaynak) kullanıcı kodunu bir kez
 // yükler, sonra her gözlem için control(obs) çağırır. Kalıcıdır (her çağrıda yeniden yüklenmez); Pyodide yalnız ilk
 // çalıştırmada indirilir. Mesajlar py-client.ts ile aynıdır.
+import { loadPyodideFromBases } from '../../pyodide-config'
 import { WHOOP_PY_HARNESS } from './python'
 
-const PYODIDE_VERSION = '0.26.4'
-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`
 
 export type WhoopWorkerIn = { type: 'init'; code: string } | { type: 'call'; id: number; obs: string }
 export type WhoopWorkerOut =
@@ -37,8 +36,7 @@ function trimError(e: unknown): string {
 function load(): Promise<PyApi> {
   if (py) return py
   py = (async () => {
-    const mod = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${PYODIDE_URL}pyodide.mjs`)
-    const api = (await mod.loadPyodide({ indexURL: PYODIDE_URL })) as PyApi
+    const api = await loadPyodideFromBases<PyApi>()
     const push = (stream: 'stdout' | 'stderr') => (text: string) => { if (++lines <= 100) post({ type: 'out', text, stream }) }
     api.setStdout({ batched: push('stdout') }); api.setStderr({ batched: push('stderr') })
     return api

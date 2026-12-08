@@ -7,8 +7,7 @@
 //                            { type: 'out', id, text, stream: 'stdout' | 'stderr' }
 //                            { type: 'done', id, ok, error?, ms, image?: ArrayBuffer }
 /* global importScripts, loadPyodide */
-const PYODIDE_VERSION = '0.26.4'
-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`
+importScripts('/pyodide/loader.js') // Pyodide tabanı + CDN yedeği (loader.js)
 
 let ready = null
 let current = null
@@ -17,10 +16,8 @@ function load() {
   if (ready) return ready
   ready = (async () => {
     self.postMessage({ type: 'progress', stage: 'loading-runtime' })
-    importScripts(PYODIDE_URL + 'pyodide.js')
-    const py = await loadPyodide({ indexURL: PYODIDE_URL })
     self.postMessage({ type: 'progress', stage: 'loading-cv' })
-    await py.loadPackage(['numpy', 'opencv-python'])
+    const py = await macxPyodide.load(['numpy', 'opencv-python'])
     py.setStdout({ batched: (s) => self.postMessage({ type: 'out', id: current, text: s + '\n', stream: 'stdout' }) })
     py.setStderr({ batched: (s) => self.postMessage({ type: 'out', id: current, text: s + '\n', stream: 'stderr' }) })
     py.FS.mkdirTree('/home/pyodide')

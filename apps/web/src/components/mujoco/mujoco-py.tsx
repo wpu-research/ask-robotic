@@ -2,8 +2,9 @@
 // MuRoKo Python sekmesi: kod gerçek Python'dur (Pyodide, public/pyodide/muroko-worker.js). `motor()`, `sensor()`, `await bekle()`.
 // Worker'a ~30 Hz sensör durumu gönderilir; bekleme benzetim saatine bağlıdır, duvar saatine değil.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { pyodideWorkerUrl } from '@/lib/pyodide-config'
 
-const WORKER_URL = '/pyodide/muroko-worker.js'
+const WORKER_URL = pyodideWorkerUrl('muroko-worker.js')
 
 export interface PyBridge {
   /** Her karede çağrılır: benzetim zamanı ve sensör değerleri. */

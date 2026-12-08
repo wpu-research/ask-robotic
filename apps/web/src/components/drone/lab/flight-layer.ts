@@ -14,6 +14,7 @@ import type { Selection } from '@/lib/drone/garaj'
 import type { Sample } from '@/lib/drone/pyodide/bridge'
 import { FpvSim } from '@/lib/drone/sim/fpv-sim'
 import { CONTROL_KEYS, KeyboardSticks, padToSticks, type PadProfile } from '@/lib/drone/sim/input'
+import { TouchSticks } from '@/lib/drone/sim/touch-sticks'
 import type { FlightMode } from '@/lib/drone/sim/params'
 import {
   CAMERA_FLIGHT_S, FIELD, advancePlayback, angleDiff, chaseOffset, easeInOut, isTypingTarget, sampleTrace, togglePlayback, traceEnd, type Playback, type SceneMode,
@@ -41,6 +42,7 @@ export interface LayerEnv {
   /** Flight kipinde gizlenecek atölye nesneleri (kapalı oda zemini). */ hideInFlight: THREE.Object3D[]
   lang: 'tr' | 'en'
   events: LayerEvents
+  /** Dokunmatik çubuklar (arayüz besler, katman okur); verilmezse katman kendi örneğini kullanır. */ touch?: TouchSticks
 }
 export interface FlightLayer {
   readonly mode: SceneMode
@@ -198,6 +200,7 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
 
   // ---- kumandayla uçuş
   const kb = new KeyboardSticks()
+  const touch = env.touch ?? new TouchSticks()
   let padProfile: PadProfile = 'standard'
   let padUsed = false, padBase: number[] | null = null, prevBtn: boolean[] = []
   let flyCam: FlyCam = 'chase'
@@ -217,7 +220,7 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
     if (model) model.group.visible = c !== 'fpv'
     camInit = false
   }
-  const resetFlyInner = () => { sim?.reset(); kb.resetThrottle() }
+  const resetFlyInner = () => { sim?.reset(); kb.resetThrottle(); touch.reset() }
   const onKeyDown = (e: KeyboardEvent) => {
     if (mode !== 'fly' || !CONTROL_KEYS.has(e.code) || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target as HTMLElement | null)) return
     e.preventDefault()
@@ -225,7 +228,7 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
     if (e.code === 'KeyR' || e.code === 'Space') resetFlyInner()
     else if (e.code === 'KeyM') toggleMode()
     else if (e.code === 'KeyC') setFlyCamInner(flyCam === 'chase' ? 'fpv' : 'chase')
-    else { padUsed = false; kb.press(e.code) }
+    else { padUsed = false; touch.reset(); kb.press(e.code) }
   }
   const onKeyUp = (e: KeyboardEvent) => kb.release(e.code)
   const onBlur = () => kb.clear()
@@ -379,6 +382,7 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
       prevBtn = b
       if (padUsed) sticks = padToSticks(gp, padProfile)
     } else { padBase = null; padUsed = false }
+    if (!padUsed && introT <= 0 && touch.active) sticks = touch.read(dt, { alt: sim!.altitude() })
     const s = sim!
     // geçiş sırasında kumanda kilitli değil; yalnız kamera animasyonu sürer
     const bestBefore = s.bestTime
@@ -390,7 +394,7 @@ export function createFlightLayer(env: LayerEnv): FlightLayer {
       else if (e === 'crash-gate') say(t('Kapıya çarptın: sıfırlandı', 'Hit a gate: reset'), 2)
       else if (e === 'crash-ground') say(t('Sert iniş: sıfırlandı', 'Crash landing: reset'), 2)
       else if (e === 'crash-bounds') say(t('Alan dışına çıktın: sıfırlandı', 'Out of bounds: reset'), 2)
-      if (e === 'reset') kb.resetThrottle()
+      if (e === 'reset') { kb.resetThrottle(); touch.reset() }
     }
     const key = s.course.next + (s.course.finished ? 100 : 0)
     if (paintedNext !== key) { paintedNext = key; paintGates() }

@@ -1,14 +1,13 @@
 // Drone Akademisi Python çalıştırıcısı: Pyodide + DroneSim aynı Web Worker'da (modül worker). Python `macx_drone` içe aktarınca
 // köprünün SENKRON işlevlerini çağırır; fizik (flight3d quadStep) aynı iş parçacığında adımlanır. Pyodide, mevcut ML
-// çalıştırıcısı gibi sabit sürümle jsdelivr'den yüklenir; her çalıştırma yeni bir DroneSim ve boş ad alanı kullanır.
+// çalıştırıcısı gibi sabit sürümle kendi alanımızdan (yedek: jsdelivr) yüklenir; her çalıştırma yeni bir DroneSim ve boş ad alanı kullanır.
+import { loadPyodideFromBases } from '../../pyodide-config'
 import { DroneSim, MACX_DRONE_PY } from './bridge'
 import type { RunRequest, WorkerMsg } from './protocol'
 import { MACX_HUNTER_PY, hunterExtra } from '../teknofest/hunter'
 import { MACX_SWARM_PY, SwarmSim } from '../teknofest/swarm'
 import { SemiSwarmSim } from '../teknofest/semi'
 
-const PYODIDE_VERSION = '0.26.4'
-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`
 const MAX_LINES = 400
 
 interface PyApi {
@@ -37,9 +36,7 @@ function load(): Promise<PyApi> {
   if (ready) return ready
   ready = (async () => {
     post({ type: 'progress', stage: 'loading-runtime' })
-    // Modül worker'da importScripts yok: CDN'deki ES modülü dinamik içe aktarılır (paketleyici dokunmasın)
-    const mod = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${PYODIDE_URL}pyodide.mjs`)
-    const py = (await mod.loadPyodide({ indexURL: PYODIDE_URL })) as PyApi
+    const py = await loadPyodideFromBases<PyApi>()
     py.setStdout({ batched: (s) => push('stdout', s) })
     py.setStderr({ batched: (s) => push('stderr', s) })
     py.FS.mkdirTree('/home/pyodide')

@@ -17,6 +17,8 @@ credentials*.json
 *.db
 *.sqlite
 node_modules/
+# Pyodide: build/dev sırasında indirilir (apps/web/scripts/fetch-pyodide.mjs)
+apps/web/public/pyodide/v*/
 .next/
 .venv/
 venv/

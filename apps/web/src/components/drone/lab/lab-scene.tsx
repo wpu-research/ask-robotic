@@ -11,6 +11,7 @@ import type { Selection } from '@/lib/drone/garaj'
 import type { Sample } from '@/lib/drone/pyodide/bridge'
 import type { PadProfile } from '@/lib/drone/sim/input'
 import type { FlightMode } from '@/lib/drone/sim/params'
+import { TouchSticks } from '@/lib/drone/sim/touch-sticks'
 import { FIELD, easeInOut, type SceneMode } from '@/lib/drone/lab/flight'
 import type { FlightLayer, FlyCam, FlyHud, PlaybackInfo, TraceCam } from './flight-layer'
 import { EXPECTED_SPIN, SLOT_MOTOR, accepts, isHeld, slotBlocker, renderSelection, type Assembly, type Held, type SlotId } from '@/lib/drone/lab/assembly'
@@ -50,6 +51,8 @@ export interface LabSceneApi {
   setFlyMode(m: FlightMode): void
   setPadProfile(p: PadProfile): void
   resetFly(): void
+  /** Dokunmatik sanal çubuklar: arayüz (TouchControls) besler, uçuş katmanı okur. */
+  readonly touch: TouchSticks
 }
 
 export const DRAG_MIME = 'application/x-drone-lab-part'
@@ -65,6 +68,7 @@ export function LabScene(props: LabSceneProps) {
   const drag = useRef<{ over: boolean }>({ over: false })
   const [dropOn, setDropOn] = useState(false)
   const cmdQ = useRef<{ trace?: [readonly Sample[], ReadonlyArray<[number, number, number]>]; speed?: number; traceCam?: TraceCam; flyCam?: FlyCam; flyMode?: FlightMode; profile?: PadProfile }>({})
+  const [touchSticks] = useState(() => new TouchSticks())
   const api = useRef<LabSceneApi>({
     loadTrace: (t, m) => { cmdQ.current.trace = [t, m]; ctl.current?.layer()?.loadTrace(t, m) },
     togglePlay: () => ctl.current?.layer()?.togglePlay(),
@@ -76,6 +80,7 @@ export function LabScene(props: LabSceneProps) {
     setFlyMode: (m) => { cmdQ.current.flyMode = m; ctl.current?.layer()?.setFlyMode(m) },
     setPadProfile: (p) => { cmdQ.current.profile = p; ctl.current?.layer()?.setPadProfile(p) },
     resetFly: () => ctl.current?.layer()?.resetFly(),
+    touch: touchSticks,
   }).current
   useEffect(() => { live.current.onApi?.(api); return () => live.current.onApi?.(null) }, [api])
   const slotScreen = useRef<((x: number, y: number, held: Held) => SlotId | null) | null>(null)
@@ -178,7 +183,7 @@ export function LabScene(props: LabSceneProps) {
         import('./flight-layer').then((m) => {
           if (disposed) return
           layer = m.createFlightLayer({
-            stage, look, hideInFlight: [floorPlane], lang: live.current.lang,
+            stage, look, hideInFlight: [floorPlane], lang: live.current.lang, touch: touchSticks,
             events: { onHud: (h) => live.current.onHud?.(h), onPlayback: (pb) => live.current.onPlayback?.(pb), onTraceCam: (c) => live.current.onTraceCam?.(c) },
           })
           const q = cmdQ.current

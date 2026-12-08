@@ -1,0 +1,21 @@
+/* Dokunmatik uçuş kumandası: sahnenin alt köşelerinde iki çubuk, ortada Kalk / İn. Hedefler en az 44 px. */
+.dr-touch { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 clamp(8px, 2vw, 20px) clamp(8px, 2vh, 18px); pointer-events: none; }
+.dr-tpad { --pad: clamp(112px, min(34vw, 40vh), 176px); position: relative; width: var(--pad); height: var(--pad); border-radius: 50%; background: rgba(15, 23, 42, .28); border: 2px solid rgba(248, 250, 252, .55); touch-action: none; user-select: none; -webkit-user-select: none; pointer-events: auto; flex: none; }
+.dr-tpad[data-down] { background: rgba(15, 23, 42, .42); border-color: #fff; }
+.dr-tpad-ring { position: absolute; inset: 26%; border-radius: 50%; border: 1px dashed rgba(248, 250, 252, .45); }
+.dr-tpad-knob { position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; margin: -20% 0 0 -20%; border-radius: 50%; background: rgba(248, 250, 252, .92); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); pointer-events: none; will-change: transform; }
+.dr-tpad.l .dr-tpad-knob { background: rgba(147, 197, 253, .95); }
+.dr-touch-mid { display: flex; flex-direction: column; gap: 10px; align-items: stretch; justify-content: flex-end; min-width: 76px; flex: 0 1 140px; pointer-events: none; }
+.dr-touch-btn { pointer-events: auto; min-height: 56px; min-width: 76px; padding: 0 14px; border: 0; border-radius: 14px; font: inherit; font-size: 1.05rem; font-weight: 800; color: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); touch-action: manipulation; cursor: pointer; }
+.dr-touch-btn.up { background: #16a34a; }
+.dr-touch-btn.down { background: #475569; }
+.dr-touch-btn:active { filter: brightness(.9); transform: translateY(1px); }
+.dr-touch-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .dr-touch-mid { flex-direction: row; flex: 0 1 auto; align-self: flex-end; margin-bottom: 6px; }
+}
+/* dokunmatikte gaz göstergesi pad ile çakışmasın; ipucu üstte dursun */
+:has(> .dr-touch) > .dr-fpv-thr { display: none; }
+:has(> .dr-touch) > .dr-fpv-tip, :has(> .dr-touch) > .lab-flytip { top: auto; bottom: calc(clamp(112px, min(34vw, 40vh), 176px) + 24px); transform: translateX(-50%); }
+/* dokunmatikte çubuk düğmeleri ve seçiciler 44 px */
+html[data-touch-ui] .dr-3d-bar button, html[data-touch-ui] .dr-3d-bar select, html[data-touch-ui] .dr-3d-bar .dr-btn { min-height: 44px; }

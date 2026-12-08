@@ -6,6 +6,12 @@ RUN corepack enable && corepack prepare pnpm@10.32.1 --activate
 
 FROM base AS builder
 WORKDIR /app
+# Pyodide (kendi alanımızdan sunulur; okul ağı CDN'i engelleyebilir): ayrı katman, kaynak değişince yeniden inmez
+COPY apps/web/scripts/fetch-pyodide.mjs /app/apps/web/scripts/fetch-pyodide.mjs
+COPY apps/web/pyodide.config.json /app/apps/web/pyodide.config.json
+COPY apps/web/src /app/apps/web/src
+COPY apps/web/public/pyodide/*.js /app/apps/web/public/pyodide/
+RUN node apps/web/scripts/fetch-pyodide.mjs --strict
 COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @ask/db build && pnpm --filter @ask/sim build

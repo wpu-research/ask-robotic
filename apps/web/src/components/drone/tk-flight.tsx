@@ -4,6 +4,8 @@
 // three.js yalnız istemcide, dinamik import ile yüklenir; kaldırılınca her şey serbest bırakılır.
 import { useEffect, useRef, useState } from 'react'
 import type { FlightMode } from '@/lib/drone/sim/params'
+import { TouchSticks } from '@/lib/drone/sim/touch-sticks'
+import { TouchControls, useTouchDevice } from './touch-controls'
 import type { TkMode } from '@/lib/drone/teknofest/sim'
 import type { CourseId } from '@/lib/drone/teknofest/sampiyona'
 import type { Category, ScoreResult } from '@/lib/drone/teknofest/lise'
@@ -26,6 +28,8 @@ export function TkFlight({ lang, mode, course = 'kare', category = 'lise', seed 
   const [fm, setFm] = useState<FlightMode>('angle')
   const [cam, setCam] = useState<CamKind>(mode === 'avci' ? 'fpv' : 'chase')
   const [profile, setProfile] = useState<PadProfile>('standard')
+  const touch = useTouchDevice()
+  const [touchSticks] = useState(() => new TouchSticks())
   const [result, setResult] = useState<ScoreResult | null>(null)
   const [hud, setHud] = useState<Hud>({ time: 0, speed: 0, alt: 0, msg: '', crashes: 0, rows: [], lock: 0, pad: '' })
   const api = useRef<{ setMode(m: FlightMode): void; setCam(c: CamKind): void; reset(): void; drop(): void } | null>(null)
@@ -140,8 +144,9 @@ export function TkFlight({ lang, mode, course = 'kare', category = 'lise', seed 
 
       // giriş
       const kb = new KeyboardSticks()
+      const ts = touchSticks
       let padUsed = false, padBase: number[] | null = null, prevBtn: boolean[] = []
-      const doReset = () => { sim.reset(); kb.resetThrottle(); setResult(null) }
+      const doReset = () => { sim.reset(); kb.resetThrottle(); ts.reset(); setResult(null) }
       const doDrop = () => { if (sim.drop().length) say(t('Yük bırakıldı', 'Payload released'), 1.2) }
       const onDown = (e: KeyboardEvent) => {
         const ours = CONTROL_KEYS.has(e.code) || e.code === 'KeyB'
@@ -152,7 +157,7 @@ export function TkFlight({ lang, mode, course = 'kare', category = 'lise', seed 
           else if (e.code === 'KeyM') toggleMode()
           else if (e.code === 'KeyC') toggleCam()
           else if (e.code === 'KeyB') doDrop()
-          else { padUsed = false; kb.press(e.code) }
+          else { padUsed = false; ts.reset(); kb.press(e.code) }
         }
       }
       const onUp = (e: KeyboardEvent) => kb.release(e.code)
@@ -211,13 +216,14 @@ export function TkFlight({ lang, mode, course = 'kare', category = 'lise', seed 
           prevBtn = b
           if (padUsed) sticks = padToSticks(gp, live.current.profile)
         } else { padBase = null; padUsed = false }
+        if (!padUsed && ts.active) sticks = ts.read(dt, { alt: sim.altitude() })
 
         if (mode === 'avci' && Math.abs(camera.aspect - lastAspect) > 1e-3) { lastAspect = camera.aspect; sim.avci!.cam.aspect = camera.aspect; applyCam() }
         const evs = sim.advance(dt, sticks)
         for (const e of evs) {
           const m = MSG[e]
           if (m) say(t(m[0], m[1]), m[2])
-          if (e === 'reset') { kb.resetThrottle(); setResult(null) }
+          if (e === 'reset') { kb.resetThrottle(); ts.reset(); setResult(null) }
           if ((e === 'finish' || e === 'timeout' || e === 'hit') || (e === 'landed')) { const s = sim.score(); if (s) setResult(s) }
           if (e === 'pass') say(t(`Kapı ${sim.race!.next - 1}/${sim.gates.length}`, `Gate ${sim.race!.next - 1}/${sim.gates.length}`), 0.7)
         }
@@ -343,6 +349,7 @@ export function TkFlight({ lang, mode, course = 'kare', category = 'lise', seed 
             </div>
             {mode === 'avci' && <div className="tk-lockbar" data-testid="tk-lockbar"><i style={{ width: `${Math.round(hud.lock * 100)}%` }} /></div>}
             {hud.msg && <p className="dr-fpv-msg" role="status">{hud.msg}</p>}
+            <TouchControls lang={lang} sticks={touchSticks} show={touch} />
           </>
         )}
       </div>

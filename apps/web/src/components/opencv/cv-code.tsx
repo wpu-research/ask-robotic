@@ -3,6 +3,7 @@
 // çalışır (Pyodide 0.26 + opencv-python 4.9, public/pyodide/cv-worker.js). Girdi: seçilen örnek görüntü ya da yüklenen
 // fotoğraf 'girdi.png' olarak yazılır; kod 'cikti.png' yazarsa altta gösterilir. Worker yalnız ilk tıklamada oluşturulur.
 import { useEffect, useRef, useState } from 'react'
+import { pyodideWorkerUrl } from '@/lib/pyodide-config'
 import { CodeBlock } from '@/components/robotik/code-block'
 import type { KursCode } from '@/lib/kurs/types'
 import { sample, SAMPLE_IDS, SAMPLE_TEXT, type SampleId } from '@/lib/opencv/samples'
@@ -12,7 +13,7 @@ const TIMEOUT_MS = 90_000
 type State = 'idle' | 'loading-runtime' | 'loading-cv' | 'running' | 'done' | 'error' | 'timeout'
 
 let shared: Worker | null = null
-function getWorker() { shared ??= new Worker('/pyodide/cv-worker.js'); return shared }
+function getWorker() { shared ??= new Worker(pyodideWorkerUrl('cv-worker.js')); return shared }
 
 async function pngBytes(id: SampleId | 'own', own: ImageData | null): Promise<ArrayBuffer> {
   const im = id === 'own' && own ? own : (() => { const s = sample(id as SampleId); return new ImageData(new Uint8ClampedArray(s.data), s.w, s.h) })()

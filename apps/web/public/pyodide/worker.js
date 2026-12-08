@@ -11,8 +11,7 @@
 // matplotlib yalnız kod onu içe aktarıyorsa ve ilk kez gerektiğinde yüklenir (Agg arka ucu). plt.show() ve çalıştırmanın sonunda
 // açık kalan şekiller PNG olarak sayfaya gönderilir; sayfa bunları <img> olarak gösterir.
 /* global importScripts, loadPyodide */
-const PYODIDE_VERSION = '0.26.4'
-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`
+importScripts('/pyodide/loader.js') // Pyodide tabanı + CDN yedeği (loader.js)
 
 let ready = null
 let current = null
@@ -60,10 +59,8 @@ function load() {
   if (ready) return ready
   ready = (async () => {
     self.postMessage({ type: 'progress', stage: 'loading-runtime' })
-    importScripts(PYODIDE_URL + 'pyodide.js')
-    const py = await loadPyodide({ indexURL: PYODIDE_URL })
     self.postMessage({ type: 'progress', stage: 'loading-numpy' })
-    await py.loadPackage('numpy')
+    const py = await macxPyodide.load(['numpy'])
     py.setStdout({ batched: (s) => push('stdout', s) })
     py.setStderr({ batched: (s) => push('stderr', s) })
     py.FS.mkdirTree('/home/pyodide')
@@ -86,7 +83,7 @@ function loadMpl(py) {
   if (mplReady) return mplReady
   mplReady = (async () => {
     self.postMessage({ type: 'progress', stage: 'loading-matplotlib' })
-    await py.loadPackage('matplotlib')
+    await macxPyodide.loadPackages(py, ['matplotlib'])
     py.registerJsModule('_mx', { figure: (b64) => { flush(); self.postMessage({ type: 'figure', id: current, png: String(b64) }) } })
     await py.runPythonAsync(MPL_SETUP)
     self.postMessage({ type: 'progress', stage: 'running' })

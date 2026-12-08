@@ -5,12 +5,13 @@
 // Kod matplotlib içe aktarırsa worker onu ilk kez gerektiğinde yükler; şekiller PNG olarak gelir ve çıktının altında gösterilir.
 // Kodun yazdığı dosyalar (ör. egitim_gecmisi.csv) indirme bağlantısı olur.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { pyodideWorkerUrl } from '@/lib/pyodide-config'
 import { useLocale } from '@/i18n/client'
 import type { Bi, CodeLine, Lang } from '@/lib/ml/core'
 import { ML_TEXT } from '@/lib/ml/text'
 
 const TIMEOUT_MS = 60_000
-const WORKER_URL = '/pyodide/worker.js'
+const WORKER_URL = pyodideWorkerUrl('worker.js')
 
 type Line = { text: string; stream: 'stdout' | 'stderr' | 'info' }
 type State = 'idle' | 'loading-runtime' | 'loading-numpy' | 'loading-matplotlib' | 'running' | 'done' | 'error' | 'stopped' | 'timeout'
