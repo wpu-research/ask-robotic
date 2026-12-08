@@ -65,8 +65,7 @@ describe('onay bandı ve gezinme', () => {
   it('onay bandı sunucuda çizilmez (karar okunana kadar gizli)', () => {
     expect(renderToString(<ConsentBanner />)).toBe('')
   })
-  it('onay metni taslak olduğunu, 16 yaş uyarısını ve silme hakkını söyler', () => {
-    expect(CONSENT_TEXT.draft).toMatch(/taslak/i)
+  it('onay metni 16 yaş uyarısını ve silme hakkını söyler', () => {
     expect(CONSENT_TEXT.minor).toMatch(/16 yaşından küçük/)
     expect(CONSENT_TEXT.body).toMatch(/Verilerimi sil/)
     expect(CONSENT_TEXT.body).toMatch(/e-posta ya da IP adresi kaydedilmez/)

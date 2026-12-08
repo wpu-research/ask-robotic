@@ -315,4 +315,12 @@ h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -.01em; }
 /* Dokunmatik / dar ekran: küçük düğmeler de 44 px dokunma hedefi. */
 @media (max-width: 760px), (pointer: coarse) {
   .btn-small, .btn-sm { min-height: 44px; min-width: 44px; }
+  .topbar .icon-btn { width: 44px; height: 44px; }
+  .topbar .locale-switch { height: 48px; }
+  .topbar .locale-switch button { height: 44px; min-width: 44px; }
+  .locale-switch { height: 48px; }
+  .locale-switch button { height: 44px; min-width: 44px; }
 }
+
+/* Metin içi bağlantılar yalnız renkle ayrılmaz: alt çizgi (erişilebilirlik, link-in-text-block) */
+main p a:not([class]), main li a:not([class]), main td a:not([class]) { text-decoration: underline; text-underline-offset: 2px; }

@@ -28,7 +28,7 @@ export const shell: typeof Tr = {
   foot: {
     desc: "Macademia's robotics and engineering programme: from block coding to Arduino, from sensors to AI and drones. Everything runs in the browser, no kit needed.",
     support: 'Support',
-    corporate: 'For institutions',
+    corporate: 'For schools',
     level: 'Level check',
     credits: 'Photo credits',
     copy: "© 2026 Macademia. MacademiaX is Macademia's robotics and engineering programme.",
@@ -79,7 +79,7 @@ export const shell: typeof Tr = {
     dashboard: 'My dashboard',
     today: 'Study today',
     topics: 'Topics',
-    schools: 'Schools / Teachers',
+    schools: 'For schools',
     blocks: 'Block coding',
     lab: 'Arduino lab',
     arena: 'Robot arena',

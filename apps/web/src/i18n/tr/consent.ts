@@ -2,12 +2,14 @@
 // notice: bant ve ayar kutusundaki onay metni; CONSENT_TEXT bu nesnenin kendisidir (learn.test.tsx Türkçesini denetler).
 export const consent = {
   notice: {
-    title: 'Öğrenme verisi (taslak, pilot)',
+    title: 'Öğrenme verisi',
     body: 'Hangi derslere baktığını, mini testlerde neyi doğru yaptığını ve ekranda geçirdiğin süreyi kaydedip İlerlemem sayfasında beceri haritası çıkarabiliriz. Ad, e-posta ya da IP adresi kaydedilmez; yalnızca bu cihazda rastgele üretilen anonim bir kimlik kullanılır. Kaydı istediğin zaman "Verilerimi sil" ile hem bu cihazdan hem sunucudan silebilirsin.',
     minor: '16 yaşından küçükseniz kayıt için ebeveyn ya da yasal vasinin onayı gerekir. Onayı vermeden önce bir yetişkinle birlikte okuyun.',
-    draft: 'Bu metin pilot için hazırlanmış bir taslaktır; hukuki KVKK aydınlatma metninin yerini tutmaz.',
     ack: '16 yaşından büyüğüm ya da ebeveynim/vasim bu kaydı onayladı.',
   },
+  short: 'Hangi derslere baktığını ve test sonuçlarını bu cihazda kaydedip beceri haritası çıkarabiliriz. Ad, e-posta ya da IP kaydedilmez. Kabul ederek 16 yaşından büyük olduğunu ya da ebeveyn/vasi onayı olduğunu onaylarsın.',
+  accept: 'Kabul',
+  settings: 'Ayarlar',
   bannerLabel: 'Veri kaydı onayı',
   local: 'Yalnız bu cihazda tut',
   sync: 'Tut ve anonim olarak sunucuya da gönder',

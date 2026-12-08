@@ -91,7 +91,7 @@ export const NAV: NavGroup[] = [
       { href: '/ilerleme', label: 'İlerlemem', key: 'shell.nav.progress', icon: 'ilerleme' },
       { href: '/parcalar', label: 'Parçalar', key: 'shell.nav.parts', icon: 'parcalar' },
       { href: '/programlar', label: 'Yollar (programlar)', key: 'shell.nav.paths', icon: 'book' },
-      { href: '/okullar', label: 'Okullar / Öğretmen', key: 'shell.nav.schools', icon: 'book' },
+      { href: '/okullar', label: 'Okullar için', key: 'shell.nav.schools', icon: 'book' },
       { href: '/fiyatlar', label: 'Fiyatlar', key: 'shell.nav.pricing', icon: 'spark' },
     ],
   },

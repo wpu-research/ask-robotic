@@ -3,12 +3,14 @@ import type { consent as Tr } from '../tr/consent'
 
 export const consent: typeof Tr = {
   notice: {
-    title: 'Learning data (draft, pilot)',
+    title: 'Learning data',
     body: 'We can record which lessons you look at, what you get right in mini tests and how much time you spend on screen, and use this to build a skill map on the My progress page. Your name, email or IP address are not recorded; only an anonymous ID generated randomly on this device is used. You can delete the record at any time, both from this device and from the server, with "Delete my data".',
     minor: 'If you are under 16, recording requires the consent of a parent or legal guardian. Read this together with an adult before giving consent.',
-    draft: 'This text is a draft prepared for the pilot; it does not replace a legal privacy notice under Turkish data protection law (KVKK).',
     ack: 'I am over 16, or my parent/guardian has approved this recording.',
   },
+  short: 'We can record which lessons you view and your test results on this device to build a skill map. No name, email or IP is recorded. By accepting you confirm you are over 16 or have a parent/guardian\'s approval.',
+  accept: 'Accept',
+  settings: 'Settings',
   bannerLabel: 'Data recording consent',
   local: 'Keep on this device only',
   sync: 'Keep, and also send anonymously to the server',

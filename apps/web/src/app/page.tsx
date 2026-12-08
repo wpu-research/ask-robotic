@@ -11,6 +11,7 @@ import { getLocale, getT } from '@/i18n/server'
 import { InstructorCard } from '@/components/egitmen/instructor-card'
 import { DilkurLanding } from '@/components/dilkur/dilkur-landing'
 import { getBrand } from '@/lib/brand-server'
+import { SITE_URL } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,6 +28,7 @@ export default async function Home() {
   const user = authEnabled() ? await getCurrentUser().catch(() => null) : null
   // Sayfanın sonunda kurucu kartı (eğitmen profiline bağlanır)
   const brand = await getBrand()
+  const t = await getT()
   const founder = brand.founderCard ? <div className="page home-founder"><InstructorCard slug="murat-arslan" labelKey="instructor.founder" /></div> : null
   // İş ortağı alan adında ziyaretçi okullara yönelik tanıtımı görür (giriş yapınca panel herkeste aynı)
   if (brand.id === 'dilkur' && !user && authEnabled()) {
@@ -34,5 +36,22 @@ export default async function Home() {
     return <DilkurLanding lessons={lessons} locale={await getLocale()} />
   }
   if (user || !authEnabled()) return <><Dashboard catalog={catalog} league={user ? <LeagueCard /> : null} />{founder}</>
-  return <><Landing catalog={catalog} parts={allComponents.length} locale={await getLocale()} />{founder}</>
+  // Kök sayfa: kurum yapılandırılmış verisi (arama motorları ve paylaşım için)
+  const orgLd = {
+    '@context': 'https://schema.org',
+    '@type': ['Organization', 'EducationalOrganization'],
+    name: 'MacademiaX',
+    alternateName: 'Macademia',
+    url: SITE_URL,
+    logo: `${SITE_URL}/icon.svg`,
+    image: `${SITE_URL}/og-default.png`,
+    description: t('landing.metaDescription'),
+    parentOrganization: { '@type': 'Organization', name: 'Macademia', url: 'https://www.macademia.com.tr/' },
+    areaServed: 'TR',
+    knowsAbout: ['Robotik', 'Mühendislik', 'Arduino', 'Yapay zekâ', 'Drone'],
+  }
+  return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd).replace(/</g, '\\u003c') }} />
+    <Landing catalog={catalog} parts={allComponents.length} locale={await getLocale()} />{founder}
+  </>
 }

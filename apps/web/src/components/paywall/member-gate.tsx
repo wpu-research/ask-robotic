@@ -3,13 +3,16 @@
 // `useMemberGate(guest, next)`: `capture` etkileşim alanına yayılır, `guard(fn)` düğme eylemlerini sarar, `dialog` bir yere çizilir.
 // Ücretsiz üyelik duyurusu ("İlk 1000 üye ücretsiz") FreeBadge ile her yerde aynı metni gösterir.
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type SyntheticEvent } from 'react'
 import { Mascot } from '@/components/lesson-v2/mascot'
 import { useT } from '@/i18n/client'
 
 /** Kayıt kampanyası rozeti. Metin sunucuda hazırlanır (lib/membership.ts welcomeNoticeText: "İlk 1000 kayda 6 ay Premium ücretsiz — kalan: N"); kontenjan dolunca `text` boştur ve rozet çizilmez. */
 export function FreeBadge({ text, className = '' }: { text?: string | null; className?: string }) {
-  if (!text) return null
+  const pathname = usePathname()
+  // Okul akışında (/okullar, /ogretmen/*) bireysel Premium kampanyası gösterilmez; okul hesapları zaten misafir değildir
+  if (!text || pathname?.startsWith('/okullar') || pathname?.startsWith('/ogretmen')) return null
   return <span className={`free-badge ${className}`.trim()} data-testid="free-badge"><span aria-hidden="true">🎁</span> {text}</span>
 }
 

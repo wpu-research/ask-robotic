@@ -8,7 +8,7 @@
 .pr-toggle { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--v2-card-2); gap: 4px; margin-top: 8px; }
 .pr-toggle button { position: relative; border: 0; background: transparent; color: var(--v2-ink-2); font: inherit; font-weight: 800; padding: 10px 22px; border-radius: 999px; cursor: pointer; }
 .pr-toggle button[aria-pressed='true'] { background: var(--surface); color: var(--v2-ink); box-shadow: var(--shadow-sm); }
-.pr-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--v2-ok); color: #fff; font-size: .72rem; font-weight: 800; vertical-align: middle; }
+.pr-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--v2-ok-deep); color: #fff; font-size: .72rem; font-weight: 800; vertical-align: middle; }
 .pr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
 .pr-card { display: grid; gap: 14px; align-content: start; padding: 26px; border-radius: var(--v2-radius); border: 2px solid var(--v2-line); background: var(--surface); box-shadow: 0 4px 0 var(--v2-line); }
 .pr-card.featured { border-color: var(--v2-accent); box-shadow: 0 4px 0 var(--v2-accent); }

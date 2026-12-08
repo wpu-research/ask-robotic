@@ -19,7 +19,7 @@ export const onboarding = {
   ageNote: 'Yaşa uygun dersleri seçmek için soruyoruz; başka bir amaçla kullanılmaz.',
   agePlaceholder: 'Yaş',
   interestsTitleChild: 'Çocuğunuz en çok neyi merak ediyor?',
-  interestsTitle: 'Sen en çok neyi merak ediyor?',
+  interestsTitle: 'Sen en çok neyi merak ediyorsun?',
   interestsNote: 'Birden fazla seçebilirsin.',
   interest: {
     kodlama: 'Kodlama',

@@ -206,7 +206,7 @@ function Feed({ catalog }: { catalog: CatalogModule[] }) {
   )
 }
 
-export function Dashboard({ catalog: catalogTr, league }: { catalog: CatalogModule[]; /** Sınıf ligi kartı (sunucu bileşeni; giriş açıkken). */ league?: ReactNode }) {
+export function Dashboard({ catalog: catalogTr, league, assignments }: { catalog: CatalogModule[]; /** Ödevlerim özeti (sunucu bileşeni). */ assignments?: ReactNode; /** Sınıf ligi kartı (sunucu bileşeni; giriş açıkken). */ league?: ReactNode }) {
   const t = useT()
   const locale = useLocale()
   // Modül/hafta adları ve ders başlıkları dile göre (lib/catalog-en.ts); alt kartlar (devam, plan, rozet, akış) bunu kullanır
@@ -225,6 +225,7 @@ export function Dashboard({ catalog: catalogTr, league }: { catalog: CatalogModu
       </header>
 
       <HomeHero catalog={catalog} />
+      {assignments}
       <TodayCard />
       {league}
 

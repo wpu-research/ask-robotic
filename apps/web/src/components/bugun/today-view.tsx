@@ -2,7 +2,8 @@
 // "Bugün çalış" (B1): vadesi gelen tekrarlar, zayıf kazanımlar, sıradaki ünite + "Kazanımlarım". Görev listesi ilk yüklemede dondurulur
 // (cevap verdikçe vade değişir; liste kaybolmasın). Misafir: yerel; giriş yapmış: sunucu durumu (pullLearning).
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFormat, useLocale } from '@/i18n/client'
 import type { CheckResponse } from '@/lib/learning/api-types'
 import { pullLearning, recordAttempt, useLearnerState } from '@/lib/learning/browser'
@@ -13,6 +14,8 @@ import { outcomeRegistry } from '@/lib/learning/outcomes/index'
 import type { Outcome } from '@/lib/learning/outcomes'
 import { selectToday, type TodayTask } from '@/lib/learning/selector'
 import { currentR } from '@/lib/learning/review'
+import { shouldSendToBasla } from '@/lib/profile-gate'
+import { useProfile } from '@/lib/profile'
 import { useSession } from '@/lib/session'
 import type { LearnerState } from '@/lib/learning/types'
 import { Coach } from './coach'
@@ -95,9 +98,14 @@ const doneKey = () => `bugun:done:${new Date().toISOString().slice(0, 10)}`
 const loadDone = (): string[] => { try { return JSON.parse(localStorage.getItem(doneKey()) ?? '[]') as string[] } catch { return [] } }
 
 /** coach: AI koç açık mı (sunucuda anahtar var mı); yoksa düğme hiç çizilmez. */
-export function TodayView({ bank, units, coach = false }: { bank: Record<string, BankItem>; units: Record<number, string>; coach?: boolean }) {
+export function TodayView({ bank, units, coach = false, assignments }: { bank: Record<string, BankItem>; units: Record<number, string>; coach?: boolean; /** Ödevlerim kartı (sunucu bileşeni) */ assignments?: ReactNode }) {
   const l = useLocale() as Lang
   const session = useSession()
+  const profile = useProfile()
+  const router = useRouter()
+  // Giriş yok + profil yok: ileri düzey ilk öneri yerine sihirbaza (yaşa uygun başlangıç)
+  const toBasla = shouldSendToBasla(session.status, profile)
+  useEffect(() => { if (toBasla) router.replace('/basla') }, [toBasla, router])
   const state = useLearnerState()
   const [ready, setReady] = useState(false)
   const frozen = useRef<Task[] | null>(null)
@@ -143,6 +151,7 @@ export function TodayView({ bank, units, coach = false }: { bank: Record<string,
           {tx(TX.guest, l)} <Link href="/giris?next=/bugun" className="bg-link">{tx(TX.login, l)}</Link>
         </p>
       )}
+      {assignments}
       <section aria-labelledby="bg-gorev">
         <h2 id="bg-gorev" className="bg-h2">{tx(TX.title, l)}{tasks.length > 0 && <span className="bg-count">{tasks.length - left} / {tasks.length} {tx(TX.progress, l)}</span>}</h2>
         {ready && tasks.filter((t) => t.kind !== 'next').length === 0 && (

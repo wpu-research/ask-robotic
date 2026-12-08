@@ -27,7 +27,7 @@ export const shell = {
   foot: {
     desc: "Macademia'nın robotik ve mühendislik programı: bloklarla kodlamadan Arduino'ya, sensörlerden yapay zekâya ve drone'lara. Her şey tarayıcıda, kit gerekmez.",
     support: 'Destek',
-    corporate: 'Kurumlar İçin',
+    corporate: 'Okullar için',
     level: 'Seviye Tespiti',
     credits: 'Fotoğraf kaynakları',
     copy: "© 2026 Macademia. MacademiaX, Macademia'nın robotik ve mühendislik programıdır.",
@@ -78,7 +78,7 @@ export const shell = {
     dashboard: 'Panelim',
     today: 'Bugün çalış',
     topics: 'Konular',
-    schools: 'Okullar / Öğretmen',
+    schools: 'Okullar için',
     blocks: 'Bloklarla kodlama',
     lab: 'Arduino lab',
     arena: 'Robotik arena',

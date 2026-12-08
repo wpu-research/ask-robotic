@@ -17,6 +17,7 @@ import { Poppins } from 'next/font/google'
 
 import { getBrand } from '@/lib/brand-server'
 import { BrandProvider } from '@/components/shell/brand-context'
+import { AnalyticsTracker } from '@/components/shell/analytics-tracker'
 
 // Macademia ile aynı yazı tipi; Türkçe karakterler için latin-ext.
 const poppins = Poppins({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '600', '700', '800'], variable: '--font-sans', display: 'swap' })
@@ -25,11 +26,16 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getT()
   const brand = await getBrand()
   const name = brand[await getLocale()].title
+  // Varsayılan paylaşım görseli (sayfa kendi görselini verirse o geçerli olur)
+  const ogImage = brand.id === 'dilkur' ? '/brand/dilkur/hero.jpg' : '/og-default.png'
   return {
     metadataBase: new URL(brand.siteUrl),
     title: { default: name, template: `%s · ${name}` },
     description: brand.id === 'macademiax' ? t('common.metaDescription') : brand[await getLocale()].footDesc,
-    openGraph: { type: 'website', siteName: name, url: brand.siteUrl, locale: 'tr_TR' },
+    // './' her sayfada kendi adresine çözülür (metadataBase = SITE_URL): canonical ve og:url sayfaya özel
+    alternates: { canonical: './' },
+    openGraph: { type: 'website', siteName: name, url: './', locale: 'tr_TR', images: [{ url: ogImage, width: 1200, height: 630, alt: name }] },
+    twitter: { card: 'summary_large_image', images: [ogImage] },
     // Simgeler markaya göre (dosya tabanlı app/icon.* her markada aynısını basacağı için public/ altında)
     icons: brand.logo
       ? { icon: [{ url: brand.logo.icon, type: 'image/png' }], apple: brand.logo.icon }
@@ -51,6 +57,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <BrandProvider id={brand.id}>
           <AppShell authOn={authEnabled()} robiOn={tutorEnabled()} ttsOn={ttsEnabled()}>{children}</AppShell>
           <ConsentBanner />
+          <AnalyticsTracker />
           </BrandProvider>
         </I18nProvider>
       </body>

@@ -32,3 +32,7 @@
 @media (max-width: 560px) { .sc-form .dk-grid2 { grid-template-columns: minmax(0, 1fr); } .sc-meb-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 .sc-section > *, .dm-preview > *, .dm-frame > * { min-width: 0; }
 .dm-frame .og-table-wrap { max-width: 100%; }
+
+/* Demo: x/16 hücre kontrastı >= 4,5:1 (#92400e / #fdf0d5), kaydırılabilir tablo odaklanabilir */
+.og-cell.dm-part { color: #92400e; }
+.og-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

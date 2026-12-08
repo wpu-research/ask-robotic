@@ -22,7 +22,7 @@ export function DemoHeatmap({ rows = DEMO_OGRENCILER, cols = DEMO_KAZANIMLAR.len
         {(['baslangic', 'gelisiyor', 'ustalasti'] as const).map((l) => <span key={l}><i style={{ background: levelColor(l) }} />{LEVEL_TR[l]}</span>)}
         <span><i style={{ background: 'var(--surface-2)' }} />Kanıt yok</span>
       </div>
-      <div className="og-table-wrap">
+      <div className="og-table-wrap" tabIndex={0} role="region" aria-label="Kazanım ısı haritası tablosu (kaydırılabilir)">
         <table className="og-table">
           <thead><tr><th>Öğrenci</th>{kz.map((k) => <th key={k.id} className="rot">{k.baslik}<div className="dm-code">{k.meb}</div></th>)}</tr></thead>
           <tbody>
@@ -41,14 +41,14 @@ export function DemoHeatmap({ rows = DEMO_OGRENCILER, cols = DEMO_KAZANIMLAR.len
 
 export function DemoProgress() {
   return (
-    <div className="og-table-wrap">
+    <div className="og-table-wrap" tabIndex={0} role="region" aria-label="İlerleme tablosu (kaydırılabilir)">
       <table className="og-table">
         <thead><tr><th>Öğrenci</th><th>Biten ders</th><th>Çalıştığı gün</th><th>XP</th><th>Durum</th></tr></thead>
         <tbody>
           {DEMO_OGRENCILER.map((o) => (
             <tr key={o.id}>
               <td>{o.ad}</td>
-              <td><span className={`og-cell ${o.biten >= o.hedef ? 'full' : o.biten > 0 ? 'part' : ''}`}>{o.biten}/{o.hedef}</span></td>
+              <td><span className={`og-cell ${o.biten >= o.hedef ? 'full' : o.biten > 0 ? 'part dm-part' : ''}`}>{o.biten}/{o.hedef}</span></td>
               <td>{o.gun}</td><td>{o.xp}</td>
               <td>{o.takildi ? <span className="og-tag">{o.takildi}</span> : <span className="muted">Akışta</span>}</td>
             </tr>

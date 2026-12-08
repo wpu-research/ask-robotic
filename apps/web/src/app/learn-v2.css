@@ -382,6 +382,7 @@
 /* Misafir kapısı ("üye ol" penceresi), misafir şeridi ve "İlk 1000 üye ücretsiz" rozeti */
 .free-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-weight: 800; font-size: .82rem; white-space: nowrap; }
 .guest-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 0; padding: 6px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: .88rem; }
+.guest-bar .free-badge { white-space: normal; text-align: center; max-width: 100%; }
 .guest-bar a { font-weight: 800; min-height: 32px; display: inline-flex; align-items: center; }
 .v2-player > .guest-bar { flex: 0 0 auto; }
 .mg-back { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; background: rgba(20, 12, 8, .55); }
