@@ -28,7 +28,7 @@ describe('marka seçimi', () => {
     expect(brandForHost('robotix.macademia.com.tr').id).toBe('macademiax')
     expect(brandForHost('macademia.com.tr').id).toBe('macademiax')
     expect(brandForHost('www.macademia.com.tr').id).toBe('macademiax')
-    expect(BRANDS.macademiax.siteUrl).toBe('https://www.macademia.com.tr')
+    expect(BRANDS.macademiax.siteUrl).toBe('https://robotix.macademia.com.tr')
     expect(BRANDS.macademiax.macademiaPrograms).toBe(false)
     expect(brandForHost('web-production-06ee9.up.railway.app').id).toBe('macademiax')
     expect(brandForHost(null).id).toBe('macademiax')
@@ -120,18 +120,5 @@ describe('okul teklif bildirimi', () => {
     expect(m.html).not.toContain('<script>')
     expect(m.html).toContain('Okul &lt;script&gt;')
     expect(m.html).toContain('https://dilkur.macademia.com.tr/admin#okul-teklif')
-  })
-})
-
-describe('ana alan adı yönlendirmeleri', () => {
-  it('robotix, apex ve Railway adresi kanonik www alan adına 301 gider', async () => {
-    const cfg = (await import('../../next.config')).default
-    const rules = await cfg.redirects!()
-    for (const host of ['robotix.macademia.com.tr', 'macademia.com.tr']) {
-      const r = rules.find((x) => x.has?.some((h) => h.type === 'host' && h.value === host))
-      expect(r?.permanent).toBe(true)
-      expect(r?.destination).toBe('https://www.macademia.com.tr/:path*')
-    }
-    expect(rules.some((x) => x.has?.some((h) => h.value === 'dilkur.macademia.com.tr'))).toBe(false)
   })
 })

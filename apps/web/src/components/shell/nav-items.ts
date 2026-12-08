@@ -5,7 +5,7 @@ export interface NavItem { href: string; /** Türkçe ad (testler ve dil bağım
 export interface NavGroup { title: string; key: MessageKey; items: NavItem[]; /** Atölyeler panelindeki alt başlık ve renk tonu. */ desc?: MessageKey; tone?: 'primary' | 'middle' | 'high' | 'advanced' | 'learning' }
 
 /** Eski Macademia ana sitesi (TUS/HMGS/YDS/matematik); 2026-12-08'den beri akademi alt alanında. */
-export const MACADEMIA_URL = 'https://akademi.macademia.com.tr/'
+export const MACADEMIA_URL = 'https://www.macademia.com.tr/'
 
 /**
  * Üst menü: Anasayfa · Hakkımızda · Yöntemimiz · Eğitimler ▾ · Okullar için · İletişim. Hakkımızda ve Yöntemimiz ana sayfanın bölümleri,
