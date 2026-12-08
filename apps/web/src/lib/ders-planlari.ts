@@ -164,3 +164,90 @@ export function buildPlan(course: PlanCourse, minutes: SessionMinutes): CoursePl
   })
   return { slug: course.slug, title: course.title, minutes, weeks, unitCount: course.units.length, inClassUnits: inClass }
 }
+
+// ---- Dönem çekirdeği: kademe başına "14 hafta × 40 dk" ----
+// Amaç: öğretmen "bu dönem ne yaparım?" sorusuna tek tıkla cevap bulsun. Her kademede 13 öğretim haftası = en çok 13 öğe;
+// HAFTA BAŞINA TEK DERS, ve yalnız `durationMin` ≤ CORE_MAX_LESSON_MIN olan dersler girer (kalan ~5 dk sınıf geçişi/kurulum).
+// Böylece hiçbir öğe ev çalışmasına taşmaz. Çekirdek dışındaki dersler "zenginleştirme" sayılır (hızlı sınıf, kulüp, ikinci dönem).
+// Seçim kuralları (gerekçe her kademenin `rationale` alanında):
+//  1) Ön koşul sırası: kurs içi sıra korunur, baştan ardışık alınır; atlanan tek tür ders "Proje" derslerdir
+//     (uygulama dersi, sonraki dersin ön koşulu değildir). Kurslar kolaydan zora dizilir.
+//  2) Kazanım kapsamı: kazanım eşlemesi (lib/meb-kazanim.ts KURS_ESLEME) ile uyumlu kurslar seçilir.
+//  3) Güvenlik payı: tek ders tahtada/ekranda 40 dk'yı doldurmaz.
+export const CORE_MAX_LESSON_MIN = 35
+
+export type KademeKey = 'ilkokul-1-2' | 'ilkokul-3-4' | 'ortaokul-5-6' | 'ortaokul-7-8' | 'lise'
+export interface CoreSegment { course: string; /** [hafta, ders] (1 tabanlı). */ picks: ReadonlyArray<readonly [number, number]> }
+export interface CoreKademe { key: KademeKey; label: string; grades: string; segments: CoreSegment[]; rationale: string }
+
+const run = (week: number, lessons: number[]): Array<readonly [number, number]> => lessons.map((l) => [week, l] as const)
+
+export const CORE_KADEMELER: readonly CoreKademe[] = [
+  {
+    key: 'ilkokul-1-2', label: '1-2. sınıf', grades: '1-2. sınıf (5-7 yaş)',
+    segments: [{ course: 'scratchjr', picks: [...run(1, [1, 2]), ...run(2, [1, 2]), ...run(3, [1, 2]), ...run(4, [1, 2]), ...run(5, [1])] }],
+    rationale: 'Bu yaşta tek kurs var (Blokla Kodlamaya İlk Adım). Sıra, tekrar, olay, sahne kavramları sırayla verilir; 9 ders çekirdek, haftanın 5. dersi olan final projesi (40 dk) sığmadığı için zenginleştirmede. İçerik yaklaşık yarım dönemliktir: kalan haftalar tekrar ve proje için ayrılır. MEB BTY programı 5. sınıftan başladığı için bu kademede kazanım eşlemesi yoktur.',
+  },
+  {
+    key: 'ilkokul-3-4', label: '3-4. sınıf', grades: '3-4. sınıf (8-10 yaş)',
+    segments: [
+      { course: 'scratch', picks: [...run(1, [1, 2]), ...run(2, [1, 2]), ...run(3, [1, 2]), ...run(4, [1, 2]), ...run(5, [1])] },
+      { course: 'mikro-kart', picks: [...run(1, [1, 2]), ...run(2, [1, 3])] },
+    ],
+    rationale: 'Önce blokla kodlama (Scratch: animasyon, olay, hikâye, ilk oyun), sonra ilk fiziksel kart (Mikro Kart: LED, düğme). Algoritma ve olay kavramı kart derslerinin ön koşuludur. Scratch 9 ders, Mikro Kart 4 ders; Scratch 5. hafta 2. ders ve sonrası ile Mikro Kart 3-6. haftalar zenginleştirmedir.',
+  },
+  {
+    key: 'ortaokul-5-6', label: '5-6. sınıf', grades: '5-6. sınıf (BTY dersi)',
+    segments: [
+      { course: 'oyun-atolyesi', picks: [...run(1, [1, 2, 3, 4]), ...run(2, [1, 2, 3, 4])] },
+      { course: 'mikro-kart', picks: [...run(1, [1, 2, 3, 4]), ...run(2, [1])] },
+    ],
+    rationale: 'MEB BTY 5-6 kazanımları (algoritmik düşünme, hata ayıklama, blok tabanlı yazılım) Oyun Atölyesi ile örtüşür; 8 ders çekirdek. Fen 5-6 elektrik kazanımlarına yakın olan Mikro Kart 5 ders ile eklenir. BTY\'nin yapay zekâ teması (5. tema) için 5-6. sınıf kursu henüz yok; bu boşluk bilinerek çekirdekte bırakıldı. Oyun Atölyesi 3-6. haftalar (harita, düşman, platform) ve Mikro Kart 2. haftadan sonrası zenginleştirmedir.',
+  },
+  {
+    key: 'ortaokul-7-8', label: '7-8. sınıf', grades: '7-8. sınıf (12-14 yaş)',
+    segments: [{ course: 'arduino-temelleri', picks: [...run(1, [1, 2, 3, 4]), ...run(2, [1, 2, 3, 4]), ...run(3, [1, 2, 3, 4]), ...run(4, [1])] }],
+    rationale: 'Elektrik ve devre kazanımları (Fen 8. sınıf elektrik: akım, gerilim, Ohm yasası; MEB eşlemesi kurs bazında) ile ilk metin tabanlı program (Blink) tek kursta toplanır. Ön koşul sırası: mikrodenetleyici, Ohm yasası, ilk program, girdi, analog okuma, PWM. Her hafta sonundaki proje dersleri (30-35 dk) ve 4. haftadan sonrası zenginleştirmedir; ikinci dönemde Sensörler ve Projeler kursuna geçilir.',
+  },
+  {
+    key: 'lise', label: 'Lise', grades: 'Lise (14-18 yaş)',
+    segments: [
+      { course: 'arduino-temelleri', picks: run(1, [1, 2, 3]) },
+      { course: 'robotik', picks: [...run(1, [1, 2, 3, 4]), ...run(2, [1, 2, 3, 4]), ...run(3, [1, 2])] },
+    ],
+    rationale: 'Bilgisayar Bilimi Kur 2 (eğitsel robot: motor, sensör, kontrol) kazanımlarına doğrudan bağlanan Robotik kursu çekirdektir; Arduino Temelleri 1. hafta (3 ders) donanım ön koşulu için yalnız girişte alınır (Arduino\'yu daha önce görmüş sınıf bu 3 haftayı atlayıp Robotik 3. haftayı sürdürebilir). Drone, Makine öğrenmesi, Robot kolu ve YZ Mühendisliği zenginleştirmedir; bunların ünite süreleri 40 dk\'ya sığmadığı için çekirdeğe girmedi.',
+  },
+]
+
+export const DEFAULT_KADEME: KademeKey = 'ortaokul-5-6'
+export const kademeOf = (key: string | undefined): CoreKademe => CORE_KADEMELER.find((k) => k.key === key) ?? CORE_KADEMELER.find((k) => k.key === DEFAULT_KADEME)!
+
+export interface EnrichmentGroup { course: string; title: string; items: Array<{ week: number; lesson: number; title: string; minutes: number }> }
+export interface CoreResolved { course: PlanCourse; enrichment: EnrichmentGroup[]; missing: string[] }
+
+/** Çekirdek seçimini katalogla birleştirir: sıralı PlanCourse (öğe başına bir ders) + çekirdek dışı (zenginleştirme) dersler. */
+export function resolveCore(kademe: CoreKademe, catalog: CatalogModule[]): CoreResolved {
+  const units: PlanUnitSrc[] = []
+  const enrichment: EnrichmentGroup[] = []
+  const missing: string[] = []
+  for (const seg of kademe.segments) {
+    const mod = catalog.find((m) => m.slug === seg.course)
+    if (!mod) { missing.push(seg.course); continue }
+    for (const [wp, lp] of seg.picks) {
+      const week = mod.weeks.find((w) => w.position === wp)
+      const lesson = week?.lessons.find((l) => l.position === lp)
+      if (!week || !lesson) { missing.push(`${seg.course} ${wp}.${lp}`); continue }
+      units.push({
+        n: units.length + 1, title: lesson.title, goals: [`${mod.title}, ${week.title}: ${lesson.title}`],
+        activity: `${mod.title} · ${week.title}: “${lesson.title}” dersini platformda birlikte yapın (öğrenci hızıyla ${lesson.durationMin} dk).`,
+        href: `/moduller/${mod.slug}`, quizItems: 0, assign: { weekId: week.id },
+      })
+    }
+    const taken = new Set(seg.picks.map(([w, l]) => `${w}.${l}`))
+    enrichment.push({
+      course: mod.slug, title: mod.title,
+      items: mod.weeks.flatMap((w) => w.lessons.filter((l) => !taken.has(`${w.position}.${l.position}`)).map((l) => ({ week: w.position, lesson: l.position, title: l.title, minutes: l.durationMin }))),
+    })
+  }
+  return { course: { slug: `cekirdek-${kademe.key}`, title: `${kademe.label} dönem çekirdeği`, kind: 'modul', units }, enrichment, missing }
+}

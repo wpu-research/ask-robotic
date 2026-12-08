@@ -143,6 +143,7 @@ export default async function Okullar() {
       <section className="sc-hero sc-end" id="pilot">
         <h2>{t('schools.pilotTitle')}</h2>
         <p className="sc-lead">{t('schools.pilotLead')}</p>
+        <p className="sc-lead"><Link href="/ogretmen/kilavuz">Öğretmen kılavuzunu inceleyin</Link></p>
         <a className="v2-btn accent" href={contactHref}>{t('schools.pilotCta')}</a>
       </section>
 

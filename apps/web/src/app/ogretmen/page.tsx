@@ -43,6 +43,7 @@ export default async function Ogretmen() {
         <span style={{ display: 'flex', gap: 8 }}>
           <Link className="btn btn-ghost" href="/ogretmen/kazanim">{t('teacher.matrix.link')}</Link>
           <Link className="btn btn-ghost" href="/ogretmen/ders-planlari">Ders planları</Link>
+          <Link className="btn btn-ghost" href="/ogretmen/kilavuz">Öğretmen kılavuzu</Link>
           <Link className="btn btn-ghost" href="/ogretmen/rapor">Okul raporu</Link>
           <Link className="btn btn-ghost" href="/ogretmen/sezonlar">{t('season.title')}</Link>
           <Link className="btn btn-ghost" href="/ogretmen/okul">{t('teacher.schoolSettings')}</Link>

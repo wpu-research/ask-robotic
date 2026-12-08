@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CatalogModule } from './catalog'
-import { buildPlan, CODE_PLAN_COURSES, distribute, moduleCourse, PLAN_WEEKS, splitMinutes } from './ders-planlari'
+import { buildPlan, CODE_PLAN_COURSES, CORE_KADEMELER, CORE_MAX_LESSON_MIN, distribute, moduleCourse, PLAN_WEEKS, resolveCore, splitMinutes } from './ders-planlari'
 import { assignmentTarget } from './assignments'
 import { unitTarget } from './course-targets'
 
@@ -57,4 +57,35 @@ describe('DB modül planı', () => {
     expect(l.homework.assign).toEqual({ weekId: 12 })
     expect(l.activity.text).toContain('Hafta projesi: Robot')
   })
+})
+
+describe('dönem çekirdeği', () => {
+  // Katalog yerine paketin kendi içeriğinden (sıra ve süre aynı).
+  const fromContent = async (): Promise<CatalogModule[]> => {
+    const { allModules } = await import('@ask/db')
+    let id = 1
+    return allModules.map((m, i) => ({
+      id: i + 1, slug: m.slug, title: m.title, position: m.position, track: m.track, kind: 'kod', minAge: m.minAge ?? null, tagline: '', audience: '',
+      weeks: m.weeks.map((w, wi) => ({ id: id++, position: wi + 1, title: w.title, project: null, lessons: w.lessons.map((l, li) => ({ id: id++, title: l.title, durationMin: l.durationMin, kind: 'metin', position: li + 1 })) })),
+    })) as unknown as CatalogModule[]
+  }
+  for (const k of CORE_KADEMELER) {
+    it(`${k.key}: ≤13 öğe, her ders ≤${CORE_MAX_LESSON_MIN} dk, ev çalışması yok, ödev hedefi var`, async () => {
+      const r = resolveCore(k, await fromContent())
+      expect(r.missing).toEqual([])
+      expect(r.course.units.length).toBeGreaterThan(0)
+      expect(r.course.units.length).toBeLessThanOrEqual(PLAN_WEEKS - 1)
+      expect(k.rationale.length).toBeGreaterThan(40)
+      const cat = await fromContent()
+      for (const seg of k.segments) for (const [w, l] of seg.picks) {
+        const lesson = cat.find((m) => m.slug === seg.course)!.weeks[w - 1].lessons[l - 1]
+        expect(lesson.durationMin, `${seg.course} ${w}.${l}`).toBeLessThanOrEqual(CORE_MAX_LESSON_MIN)
+      }
+      const plan = buildPlan(r.course, 40)
+      expect(plan.weeks).toHaveLength(PLAN_WEEKS)
+      expect(plan.weeks.every((w) => w.takeHome.length === 0 && w.lessons.length <= 1)).toBe(true)
+      expect(plan.inClassUnits).toBe(r.course.units.length)
+      expect(r.enrichment.length).toBe(k.segments.length)
+    })
+  }
 })

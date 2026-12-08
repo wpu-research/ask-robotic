@@ -5,7 +5,7 @@
 //  2) EŞLEME (KURS_ESLEME): hangi kursun hangi kazanımla ilgili olduğu bizim önerimizdir (durum: 'taslak').
 //     Resmi onay değildir; okul öğretmeni kendi planında doğrular. "Karşılar" demeyiz, "ilgili" deriz.
 // Doğrulanamayanlar `DOGRULANMADI` listesinde kodsuz durur; ekranda "doğrulanmadı" yazılır.
-// Kontrol tarihi: 2026-12-08.
+// Kontrol tarihi: 2026-12-08. BTY 7–8 resmi kaynakta yok (yalnız 5–6 yayımlı); FB 7 yalnız Elektriklenme (FB.7.6) alındı.
 
 export type MebProgram = 'bty56' | 'fen' | 'bb'
 
@@ -73,6 +73,11 @@ export const MEB_KAZANIMLARI: readonly MebKazanim[] = [
   K('fen', 'FB.8.6.3', '8. sınıf 6. Ünite: Elektriğin Yolculuğu', '(özet) Potansiyel farkı (gerilimi) işlemsel olarak tanımlama, voltmetreyle ölçme, volt birimi', fenUnite(440)),
   K('fen', 'FB.8.6.4', '8. sınıf 6. Ünite: Elektriğin Yolculuğu', '(özet) Devre elemanında gerilim ile akım arasındaki örüntüyü bulma ve genelleme', fenUnite(440)),
 
+  // Fen Bilimleri 7. sınıf: devre/akım/gerilim ünitesi yoktur; elektrikle ilgili tek ünite Elektriklenme (kontrol: 2026-12-08)
+  K('fen', 'FB.7.6.1', '7. sınıf 6. Ünite: Elektriklenme', 'Elektriklenme ile ilgili bilgi toplayabilme', fenUnite(433)),
+  K('fen', 'FB.7.6.2', '7. sınıf 6. Ünite: Elektriklenme', 'Elektriklenme çeşitlerini belirlemeye yönelik deney yapabilme', fenUnite(433)),
+  K('fen', 'FB.7.6.3', '7. sınıf 6. Ünite: Elektriklenme', 'Cisimlerin elektrik yüklerini sınıflandırabilme', fenUnite(433)),
+
   // Bilgisayar Bilimi (2018, Kur 1 / Kur 2)
   K('bb', '1.2.3.3', 'Kur 1 · 1.2.3 Problem Çözme Yaklaşımları', 'Verilen problemi çözmek üzere farklı algoritmalar tasarlar.'),
   K('bb', '1.2.3.5', 'Kur 1 · 1.2.3 Problem Çözme Yaklaşımları', 'Algoritmanın hatalarını giderir.'),
@@ -107,16 +112,16 @@ export const KURS_ESLEME: readonly KursEsleme[] = [
   { kurs: 'scratch', ad: 'Scratch ile kodlama', durum: 'taslak', kodlar: ['BTY.5.6.1', 'BTY.5.6.2', 'BTY.5.6.3', 'BTY.5.6.4', 'BTY.6.6.1', 'BTY.6.6.2'] },
   { kurs: 'oyun-atolyesi', ad: 'Oyun Atölyesi', durum: 'taslak', kodlar: ['BTY.5.6.1', 'BTY.5.6.2', 'BTY.5.6.4', 'BTY.6.6.1', 'BTY.6.6.2'] },
   { kurs: 'mikro-kart', ad: 'Mikro Kart', durum: 'taslak', kodlar: ['BTY.5.6.1', 'BTY.5.6.2', 'FB.5.6.1', 'FB.5.6.2', 'FB.5.6.3'] },
-  { kurs: 'arduino-temelleri', ad: 'Arduino Temelleri', durum: 'taslak', kodlar: ['FB.5.6.2', 'FB.6.6.2', 'FB.6.6.3', 'FB.8.6.1', 'FB.8.6.2', 'FB.8.6.3', 'FB.8.6.4'] },
+  { kurs: 'arduino-temelleri', ad: 'Arduino Temelleri', durum: 'taslak', kodlar: ['FB.5.6.2', 'FB.6.6.2', 'FB.6.6.3', 'FB.8.6.1', 'FB.8.6.2', 'FB.8.6.3', 'FB.8.6.4'], not: '7. sınıf Fen programında devre, akım ya da gerilim ünitesi yoktur (yalnız FB.7.6 Elektriklenme, yük kavramı); bu yüzden 7. sınıf için eşleme yapılmadı. 7–8. sınıf BTY kazanımları doğrulanmadı.' },
   { kurs: 'sensorler-ve-projeler', ad: 'Sensörler ve Projeler', durum: 'taslak', kodlar: ['FB.8.6.2', 'FB.8.6.3', '2.1.5.4', '2.1.5.5', '2.1.7.4', '2.1.7.14', '2.1.8.1'] },
   { kurs: 'robotik', ad: 'Robotik', durum: 'taslak', kodlar: ['2.1.4.4', '2.1.4.5', '2.1.5.4', '2.1.5.5', '2.1.6.13', '2.1.7.4', '2.1.7.14', '2.1.8.1'], not: 'Kodlar lise (Bilgisayar Bilimi Kur 2) içindir; 7–8. sınıf için doğrulanmış kod yok.' },
   { kurs: 'ai-muhendisligi', ad: 'Yapay Zekâ Mühendisliği', durum: 'taslak', kodlar: ['BTY.5.1.4', 'BTY.5.5.1', 'BTY.5.5.2', 'BTY.6.5.1', 'BTY.6.5.2', 'BTY.6.5.3', '1.3.3.7'], not: 'BTY kodları 5–6. sınıf yapay zekâ temasıdır; lise düzeyi için resmi yapay zekâ programı doğrulanmadı.' },
   { kurs: 'drone', ad: 'Drone Akademisi', durum: 'taslak', kodlar: ['1.2.3.3', '1.2.3.5', '1.3.1.1', '1.3.2.2', '2.1.5.4', '2.1.8.1'] },
 ]
 
-export interface DogrulanmayanKalem { ad: string; neden: string }
+export interface DogrulanmayanKalem { ad: string; neden: string; /** Kontrol edilen resmi sayfa (varsa). */ kaynak?: string }
 export const DOGRULANMADI: readonly DogrulanmayanKalem[] = [
-  { ad: 'Bilişim Teknolojileri ve Yazılım, 7–8. sınıf', neden: 'Güncel (Maarif Modeli) 7–8 programı kodları doğrulanmadı; eski 2018 programı var, karıştırmamak için eklenmedi.' },
+  { ad: 'Bilişim Teknolojileri ve Yazılım, 7–8. sınıf (BTY.7.x, BTY.8.x)', neden: 'Doğrulanmadı: 2026-12-08 kontrolünde resmi Maarif Modeli sayfası ve program PDF\'i yalnızca 5–6. sınıf kodlarını (BTY.5.x, BTY.6.x) içeriyor; 7. sınıf sayfası "Kayıt Bulunamadı" veriyor. Eski 2018 programı karıştırmamak için eklenmedi. 7–8. sınıf yayımlanınca eklenecek.', kaynak: 'https://tymm.meb.gov.tr/ogretim-programlari/bilisim-teknolojileri-ve-yazilim-dersi' },
   { ad: 'Robotik Kodlama ve Yapay Zekâ Uygulamaları (ortaokul seçmeli)', neden: 'Kazanım kodları resmi belgeden okunmadı.' },
   { ad: 'Teknoloji ve Tasarım (7–8. sınıf)', neden: 'Kazanım kodları resmi belgeden okunmadı.' },
   { ad: 'Ortaöğretim Bilgisayar Bilimi, Maarif Modeli sürümü', neden: 'Yalnızca 2018 programı okundu; yeni sürüm varsa kodlar değişebilir.' },
