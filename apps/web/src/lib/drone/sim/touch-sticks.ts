@@ -47,17 +47,21 @@ export class TouchSticks {
   private l: StickVec | null = null
   private r: StickVec | null = null
   phase: TouchPhase = 'idle'
+  /** Kalk/İn basıldığında parmak sol çubuktaysa: çubuğun o anki dikeyi. Çubuk bundan belirgin oynayana ya da bırakılana dek komut geçerli kalır. */
+  private cmdY: number | null = null
   /** Parmak çubuktayken ya da Kalk/İn sürerken/askıdayken true: giriş klavyeden önceliklidir. */
   get active() { return this.l !== null || this.r !== null || this.phase !== 'idle' }
   setLeft(v: StickVec | null) { this.l = v }
   setRight(v: StickVec | null) { this.r = v }
-  takeoff() { this.phase = 'takeoff' }
-  land() { this.phase = 'land' }
+  takeoff() { this.phase = 'takeoff'; this.cmdY = this.l ? this.l.y : null }
+  land() { this.phase = 'land'; this.cmdY = this.l ? this.l.y : null }
   /** Sıfırlama / başka girişe geçiş: her şeyi bırak. */
-  reset() { this.l = null; this.r = null; this.phase = 'idle' }
+  reset() { this.l = null; this.r = null; this.phase = 'idle'; this.cmdY = null }
   read(dt: number, ctx: { alt: number }): Sticks {
     void dt
-    const st = stepThrottle(this.phase, this.l ? this.l.y : null, ctx.alt)
+    // Kalk/İn'e basıldığında parmak sol çubukta kaldıysa (merkezde bile) komut çubuk tarafından ezilmesin (ara sıra etkisiz İn)
+    if (this.cmdY !== null && (!this.l || Math.abs(this.l.y - this.cmdY) > 0.25)) this.cmdY = null
+    const st = stepThrottle(this.phase, this.l && this.cmdY === null ? this.l.y : null, ctx.alt)
     this.phase = st.phase
     return { throttle: st.throttle, yaw: this.l ? clamp(this.l.x, -1, 1) : 0, pitch: this.r ? clamp(this.r.y, -1, 1) : 0, roll: this.r ? clamp(this.r.x, -1, 1) : 0 }
   }

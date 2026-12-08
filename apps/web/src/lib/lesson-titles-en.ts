@@ -254,6 +254,11 @@ export const LESSON_TITLES_EN: Record<string, string> = {
   "oyun-atolyesi:6:3": "Full game 2: Maze escape",
   "oyun-atolyesi:6:4": "Polish and debugging: fix a broken game",
   "oyun-atolyesi:6:5": "Final: Your own game",
+  // yapay-zeka-tanis
+  "yapay-zeka-tanis:1:1": "Rule or example?",
+  "yapay-zeka-tanis:1:2": "Nearest neighbour: look at the similar ones",
+  "yapay-zeka-tanis:1:3": "Good data, good model; bad data, bad model",
+  "yapay-zeka-tanis:1:4": "Project: My own small classifier and responsible use",
 }
 
 /** Dersin kaynak anahtarı: "modül-slug:hafta:ders" (sıralar 1'den başlar). */

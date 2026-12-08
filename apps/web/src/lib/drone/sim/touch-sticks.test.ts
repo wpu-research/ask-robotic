@@ -75,4 +75,12 @@ describe('TouchSticks', () => {
     expect(t.active).toBe(false)
   })
   it('reset her şeyi bırakır', () => { const t = new TouchSticks(); t.setLeft({ x: 1, y: 1 }); t.takeoff(); t.reset(); expect(t.active).toBe(false) })
+  it('parmak sol çubuktayken İn etkisiz kalmaz', () => {
+    const t = new TouchSticks()
+    t.setLeft({ x: 0, y: 0 }); t.read(0.016, { alt: 2 })
+    t.land()
+    expect(t.read(0.016, { alt: 2 }).throttle).toBe(LAND_THROTTLE)
+    t.setLeft({ x: 0, y: 0.6 }) // çubuk belirgin oynarsa çubuk geri alır
+    expect(t.read(0.016, { alt: 2 }).throttle).toBeCloseTo(0.8)
+  })
 })

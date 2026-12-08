@@ -105,7 +105,7 @@ describe('seed', () => {
     const before = await count()
     await seedContent(db)
     expect(await count()).toEqual(before)
-    expect(before).toEqual([8, 56, 241])
+    expect(before).toEqual([9, 57, 245])
   })
   it('içerik değişince günceller', async () => {
     const changed = structuredClone(allModules)

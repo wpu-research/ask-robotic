@@ -355,6 +355,12 @@ export const SKILLS: readonly Skill[] = [
   { id: 'sh-debug', label: 'Hata bulma (Sahne Atölyesi)', area: 'Sahne Atölyesi', description: 'Çalışmayan blok dizilerindeki yaygın hataları bulur: bağlı olmayan blok, döngü dışı, yanlış başlık, eksik sıfırlama.' },
   { id: 'sh-plan', label: 'Planlama ve test', area: 'Sahne Atölyesi', description: 'Projeyi önce planlar, en küçük çalışan halden başlar, küçük adımlarla dener ve test arkadaşından geri bildirim alır.' },
   { id: 'sh-safety', label: 'Çevrimiçi güvenlik', area: 'Sahne Atölyesi', description: 'Proje ve notlarına kişisel bilgi (gerçek ad, okul, adres, fotoğraf) yazmaz.' },
+  { id: 'yz-kural-ornek', label: 'Kuraldan mı, örnekten mi?', area: 'Yapay zekâ (tanış)', description: 'Bir işin elle yazılmış kurallarla mı, örneklerden öğrenerek mi yapıldığını ayırt eder.' },
+  { id: 'yz-etiketli-veri', label: 'Etiketli veri', area: 'Yapay zekâ (tanış)', description: 'Örnek, etiket ve eğitim ile test verisinin ne olduğunu ve neden ayrı tutulduğunu bilir.' },
+  { id: 'yz-komsu', label: 'En yakın komşu fikri', area: 'Yapay zekâ (tanış)', description: 'Yeni bir örneğin en benzer örneklerine bakılarak sınıflandığını ve k sayısının etkisini açıklar.' },
+  { id: 'yz-veri-kalitesi', label: 'Veri kalitesi ve önyargı', area: 'Yapay zekâ (tanış)', description: 'Eksik, dengesiz ya da yanlış etiketli verinin modeli yanıltacağını fark eder.' },
+  { id: 'yz-hata-turleri', label: 'Hata türleri ve eşik', area: 'Yapay zekâ (tanış)', description: 'Modelin iki farklı hata yapabildiğini ve eşiğin bu hataları nasıl değiştirdiğini açıklar.' },
+  { id: 'yz-sorumlu', label: 'Sorumlu kullanım', area: 'Yapay zekâ (tanış)', description: 'Yapay zekâ çıktısını sorgular, kişisel veriyi korur ve son kararın insanda kaldığını bilir.' },
 ]
 
 export const SKILL_IDS: ReadonlySet<string> = new Set(SKILLS.map((s) => s.id))
@@ -420,6 +426,10 @@ export const LESSON_SKILLS: Readonly<Record<string, readonly string[]>> = {
 'oyun-atolyesi:6:3': ['oyun-degisken', 'oyun-kosul', 'oyun-harita', 'oyun-zorluk', 'oyun-hata'],
 'oyun-atolyesi:6:4': ['oyun-hata', 'oyun-olay', 'oyun-zorluk'],
 'oyun-atolyesi:6:5': ['oyun-olay', 'oyun-tasarim', 'oyun-iskelet', 'oyun-zorluk'],
+  'yapay-zeka-tanis:1:1': ['yz-kural-ornek', 'yz-sorumlu'],
+  'yapay-zeka-tanis:1:2': ['yz-etiketli-veri', 'yz-komsu', 'yz-kural-ornek'],
+  'yapay-zeka-tanis:1:3': ['yz-veri-kalitesi', 'yz-etiketli-veri', 'yz-hata-turleri'],
+  'yapay-zeka-tanis:1:4': ['yz-sorumlu', 'yz-veri-kalitesi', 'yz-hata-turleri', 'yz-komsu'],
   'arduino-temelleri:2:1': ['digital-in', 'digital-out', 'circuit-wiring', 'prog-debug', 'elec-ohm'],
   'arduino-temelleri:2:2': ['prog-conditions', 'prog-logic', 'digital-in', 'digital-out', 'prog-debug'],
   'arduino-temelleri:2:3': ['input-debounce', 'digital-in', 'digital-out', 'prog-timing', 'prog-debug', 'prog-state', 'prog-conditions'],

@@ -14,6 +14,7 @@ import * as MIKRO_1 from './mikro-1'
 import * as MIKRO_2 from './mikro-2'
 import * as OYUN_1 from './oyun-1'
 import * as OYUN_2 from './oyun-2'
+import * as YZ_1 from './yz-1'
 
 export const MODULE_ITEM_TAGS: ItemTag[] = [
   ...SCRATCHJR_1.ITEM_TAGS,
@@ -30,4 +31,5 @@ export const MODULE_ITEM_TAGS: ItemTag[] = [
   ...MIKRO_2.ITEM_TAGS,
   ...OYUN_1.ITEM_TAGS,
   ...OYUN_2.ITEM_TAGS,
+  ...YZ_1.ITEM_TAGS,
 ]

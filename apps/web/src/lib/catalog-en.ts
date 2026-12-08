@@ -147,6 +147,16 @@ export const MODULES_EN: Record<string, ModuleEn> = {
       ['Project: complete games', 'My final game'],
     ],
   },
+  'yapay-zeka-tanis': {
+    title: 'Meet AI',
+    tagline: 'How does a machine learn from examples? Labels, nearest neighbours, data quality and responsible use, all on screen.',
+    audience: 'Ages 10 and up, complete beginners',
+    ages: 'Ages 10+',
+    callout: 'Every activity runs in the browser, using the platform\'s own Machine learning scenes. No kit, installation or code reading is needed.',
+    weeks: [
+      ['How does a machine learn from examples?', 'My own small classifier'],
+    ],
+  },
 }
 
 /** Modülün dile göre adı. */

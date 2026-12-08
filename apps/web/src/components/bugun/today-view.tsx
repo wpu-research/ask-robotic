@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFormat, useLocale } from '@/i18n/client'
 import type { CheckResponse } from '@/lib/learning/api-types'
+import { parseNumber } from '@/lib/quiz'
 import { pullLearning, recordAttempt, useLearnerState } from '@/lib/learning/browser'
 import { explainWrong } from '@/lib/learning/feedback'
 import { droneTagOrDefault } from '@/lib/learning/items/index'
@@ -22,8 +23,8 @@ import { Coach } from './coach'
 import './bugun.css'
 
 /** Cevap anahtarı ve açıklama burada YOK: /api/learning/check sunucuda değerlendirir. */
-export interface BankItem { q: string; options: string[]; unit: number }
-interface Verdict { correct: boolean; answer: number; why: string }
+export interface BankItem { q: string; options: string[]; unit: number; /** Sayısal soru: şık yok, sayı girilir. */ numeric?: { unit?: string } }
+interface Verdict { correct: boolean; answer: number; why: string; unit?: string }
 type Lang = 'tr' | 'en'
 
 const TX = {
@@ -55,6 +56,11 @@ const TX = {
   course: { drone: { tr: 'Drone mühendisliği', en: 'Drone engineering' } } as Record<string, { tr: string; en: string }>,
   level: { tr: 'Seviye', en: 'Level' },
   q: { tr: 'soru', en: 'questions' },
+  typeNumber: { tr: 'Sayıyı yaz', en: 'Type the number' },
+  badNumber: { tr: 'Bir sayı yaz (örneğin 4,5).', en: 'Type a number (for example 4.5).' },
+  check: { tr: 'Kontrol et', en: 'Check' },
+  yourAnswer: { tr: 'Cevabın', en: 'Your answer' },
+  rightAnswer: { tr: 'Doğru cevap', en: 'Correct answer' },
   retriesDue: { tr: 'tekrar seni bekliyor', en: 'reviews waiting for you' },
 } as const
 const tx = (k: { tr: string; en: string }, l: Lang) => k[l]
@@ -210,33 +216,50 @@ function Question({ itemId, item, l, picked, onPick }: { itemId: string; item: B
   const [failed, setFailed] = useState(false)
   const tag = useMemo(() => droneTagOrDefault(itemId, item.unit), [itemId, item.unit])
   // Doğruluğu sunucu söyler (cevap anahtarı pakette yok). Denetlenemezse kayıt yazılmaz, öğrenci yeniden dener.
+  const [text, setText] = useState('')
+  const [bad, setBad] = useState(false)
+  const numeric = !!item.numeric
   const answer = async (k: number) => {
     if (busy) return
     setBusy(true); setFailed(false)
     try {
-      const res = await fetch('/api/learning/check', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ itemId, chosen: k, lang: l }) })
+      const res = await fetch('/api/learning/check', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(numeric ? { itemId, value: k, lang: l } : { itemId, chosen: k, lang: l }) })
       if (!res.ok) throw new Error('check')
       const v = (await res.json()) as CheckResponse
       setVerdict(v)
       onPick(k)
-      recordAttempt({ itemId, outcomeIds: tag.outcomeIds, correct: v.correct, chosen: k, distractor: tag.distractors?.[k]?.id, ms: Math.min(Date.now() - t0.current, 3_600_000), source: 'bugun' })
+      recordAttempt({ itemId, outcomeIds: tag.outcomeIds, correct: v.correct, ...(numeric ? { value: k } : { chosen: k, distractor: tag.distractors?.[k]?.id }), ms: Math.min(Date.now() - t0.current, 3_600_000), source: 'bugun' })
     } catch { setFailed(true) } finally { setBusy(false) }
   }
   const ok = verdict?.correct === true
-  const fb = verdict && picked !== undefined && !ok ? explainWrong({ tag, chosen: picked, fallbackWhy: verdict.why, lang: l, registry: outcomeRegistry }) : null
+  const submitNumber = () => { const n = parseNumber(text); if (n === null) { setBad(true); return } setBad(false); void answer(n) }
+  const fb = verdict && picked !== undefined && !ok && !numeric ? explainWrong({ tag, chosen: picked, fallbackWhy: verdict.why, lang: l, registry: outcomeRegistry }) : null
   return (
     <div className="bg-q">
       <p className="bg-qtext">{item.q}</p>
+      {numeric ? (
+        <form className="bg-num" onSubmit={(e) => { e.preventDefault(); submitNumber() }}>
+          <label htmlFor={`bn-${itemId}`} className="sr-only">{tx(TX.yourAnswer, l)}</label>
+          <input id={`bn-${itemId}`} className="bg-input" inputMode="decimal" autoComplete="off" disabled={picked !== undefined || busy} placeholder={tx(TX.typeNumber, l)}
+            value={picked !== undefined ? (l === 'en' ? String(picked) : String(picked).replace('.', ',')) : text} aria-invalid={bad} aria-describedby={bad ? `be-${itemId}` : undefined}
+            onChange={(e) => { setText(e.target.value); setBad(false) }} />
+          {item.numeric?.unit && <span className="bg-unit">{item.numeric.unit}</span>}
+          <button type="submit" className="bg-btn" disabled={picked !== undefined || busy || !text.trim()}>{tx(TX.check, l)}</button>
+          {bad && <p id={`be-${itemId}`} className="bg-note" role="alert">{tx(TX.badNumber, l)}</p>}
+        </form>
+      ) : (
       <div className="bg-opts" role="group" aria-label={item.q}>
         {item.options.map((o, k) => {
           const st = !verdict || picked === undefined ? '' : k === verdict.answer ? 'ok' : k === picked ? 'bad' : 'dim'
           return <button key={k} type="button" className={`bg-opt ${st}`} disabled={picked !== undefined || busy} onClick={() => void answer(k)}><b>{'ABCD'[k]}</b> {o}</button>
         })}
       </div>
+      )}
       {failed && <p className="bg-note" role="alert">{tx(TX.checkFail, l)}</p>}
       {verdict && picked !== undefined && (
         <div className={`bg-why ${ok ? 'ok' : 'bad'}`} role="status">
           <b>{ok ? tx(TX.correct, l) : tx(TX.notQuite, l)}</b>
+          {numeric && !ok && <>{tx(TX.rightAnswer, l)}: {String(verdict.answer)}{verdict.unit ? ` ${verdict.unit}` : ''}. </>}
           {fb?.tagged ? `${fb.misconception ?? ''} ${fb.why}` : verdict.why}
           {fb?.href && <> <Link href={fb.href} className="bg-link">{tx(TX.learnMore, l)}</Link></>}
         </div>
