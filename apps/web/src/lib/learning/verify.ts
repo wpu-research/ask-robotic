@@ -19,6 +19,14 @@ export interface EvaluatedEvent {
 
 export function evaluateEvent(e: AttemptEvent, resolve: KeyResolver): EvaluatedEvent {
   const key: ItemKey | undefined = resolve(e.itemId)
+  if (key?.numeric) {
+    // Sayısal madde: istemcinin `correct`/`chosen` beyanı yok sayılır; yalnız `value` sunucuda toleransla değerlendirilir
+    const { distractor: _d, chosen: _c, ...rest } = e
+    void _d; void _c
+    if (typeof e.value !== 'number' || !Number.isFinite(e.value)) return { event: { ...rest, correct: false }, verified: false, project: false }
+    const correct = Math.abs(e.value - key.answer) <= key.numeric.tolerance + 1e-9
+    return { event: { ...rest, outcomeIds: key.tag.outcomeIds, correct }, verified: true, project: true }
+  }
   if (key) {
     if (e.chosen === undefined || e.chosen < 0 || e.chosen >= key.optionCount) return { event: { ...e, correct: false }, verified: false, project: false }
     const { distractors, outcomeIds } = key.tag

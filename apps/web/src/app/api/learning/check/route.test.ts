@@ -18,6 +18,17 @@ describe('POST /api/learning/check', () => {
     expect(wrong).toMatchObject({ correct: false, answer: key.answer })
     expect(typeof wrong.why).toBe('string')
   })
+  it('modül maddesi ve sayısal madde (value) değerlendirilir; chosen+value birlikte 400', async () => {
+    const { allModules } = await import('@ask/db')
+    const qs = allModules.flatMap((m) => m.weeks.flatMap((w) => w.lessons.flatMap((l) => l.quiz ?? [])))
+    const mc = qs.find((q) => q.kind !== 'numeric')!
+    const nu = qs.find((q) => q.kind === 'numeric')!
+    expect((await (await POST(req({ itemId: mc.id, chosen: mc.answer }))).json()).correct).toBe(true)
+    expect((await (await POST(req({ itemId: nu.id, value: nu.answer }))).json()).correct).toBe(true)
+    expect((await (await POST(req({ itemId: nu.id, value: nu.answer + (nu.tolerance ?? 0) + 5 }))).json()).correct).toBe(false)
+    expect((await POST(req({ itemId: nu.id, chosen: 0 }))).status).toBe(404)
+    expect((await POST(req({ itemId: nu.id, chosen: 0, value: 1 }))).status).toBe(400)
+  })
   it('istemci correct alanı kabul edilmez (strict)', async () => {
     expect((await POST(req({ itemId: 'drone.u01.q1', chosen: 0, correct: true }))).status).toBe(400)
   })

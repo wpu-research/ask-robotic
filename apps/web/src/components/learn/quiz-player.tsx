@@ -25,7 +25,7 @@ function recordLearning(q: QuizQuestion, ok: boolean, value: number) {
       const tag = itemTags.get(q.id)
       if (!tag) return
       const numeric = q.kind === 'numeric'
-      recordAttempt({ itemId: q.id, outcomeIds: tag.outcomeIds, correct: ok, chosen: numeric ? undefined : value, distractor: numeric || ok ? undefined : tag.distractors?.[value]?.id, source: 'ders-quiz' })
+      recordAttempt({ itemId: q.id, outcomeIds: tag.outcomeIds, correct: ok, ...(numeric ? { value } : { chosen: value }), distractor: numeric || ok ? undefined : tag.distractors?.[value]?.id, source: 'ders-quiz' })
     })
     .catch(() => { /* öğrenme kaydı hiçbir zaman testi bozmaz */ })
 }

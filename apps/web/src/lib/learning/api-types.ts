@@ -12,6 +12,7 @@ export const attemptSchema = z.object({
   correct: z.boolean(),
   confidence: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   chosen: z.number().int().min(0).max(9).optional(),
+  value: z.number().finite().min(-1e12).max(1e12).optional(),
   distractor: id.optional(),
   ms: z.number().int().min(0).max(3_600_000).optional(),
   source: z.string().regex(ID_RE),
@@ -30,8 +31,11 @@ export type SyncResponse =
 /** POST /api/learning/check: sunucu cevap anahtarıyla değerlendirir (anahtar istemci paketinde bulunmaz). */
 export const checkRequestSchema = z.object({
   itemId: id,
-  chosen: z.number().int().min(0).max(9),
+  chosen: z.number().int().min(0).max(9).optional(),
+  /** Sayısal madde için girilen sayı; `chosen` ile birlikte gönderilmez. */
+  value: z.number().finite().min(-1e12).max(1e12).optional(),
   lang: z.enum(['tr', 'en']).optional(),
-}).strict()
+}).strict().refine((r) => (r.chosen === undefined) !== (r.value === undefined), { message: 'chosen ya da value' })
 export type CheckRequest = z.infer<typeof checkRequestSchema>
-export type CheckResponse = { correct: boolean; answer: number; why: string }
+/** Sayısal maddede `answer` doğru sayıdır; `unit` varsa birimi. */
+export type CheckResponse = { correct: boolean; answer: number; why: string; unit?: string }

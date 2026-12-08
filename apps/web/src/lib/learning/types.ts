@@ -23,6 +23,8 @@ export interface AttemptEvent {
   confidence?: Confidence
   /** Seçilen şık sırası (çoktan seçmeli). */
   chosen?: number
+  /** Sayısal sorularda girilen sayı (`chosen` yerine); doğruluk sunucuda `tolerance` ile hesaplanır. */
+  value?: number
   /** Seçilen çeldiricinin yanlış-kavram etiketi. */
   distractor?: string
   /** Cevaplama süresi, ms. */
