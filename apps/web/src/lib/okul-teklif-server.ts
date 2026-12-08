@@ -1,10 +1,42 @@
 // Okul teklif talepleri: kayıt, admin listesi ve CSV.
-import { schoolLeads, sql, type Db } from '@ask/db'
+import { eq, schoolLeads, sql, type Db } from '@ask/db'
+import { z } from 'zod'
 import { LEVELS, type LeadInput } from './okul-teklif'
 import { escapeHtml, type MailContent } from './mail/templates'
 
-export async function storeLead(db: Db, input: LeadInput, brand: string) {
-  await db.insert(schoolLeads).values({ ...input, brand })
+/** Talebi kaydeder, kimliğini döner (bildirim sonucunu işaretlemek için). */
+export async function storeLead(db: Db, input: LeadInput, brand: string): Promise<string> {
+  const id = crypto.randomUUID()
+  await db.insert(schoolLeads).values({ ...input, brand, id })
+  return id
+}
+
+export const LEAD_STATUSES = [
+  { id: 'yeni', tr: 'Yeni' }, { id: 'arandi', tr: 'Arandı' }, { id: 'demo', tr: 'Demo' },
+  { id: 'pilot', tr: 'Pilot' }, { id: 'kazanildi', tr: 'Kazanıldı' }, { id: 'kaybedildi', tr: 'Kaybedildi' },
+] as const
+const STATUS_IDS = LEAD_STATUSES.map((s) => s.id) as [string, ...string[]]
+
+const optText = (max: number) => z.string().trim().max(max).nullish().transform((v) => (v ? v : null))
+export const leadUpdateSchema = z.object({
+  status: z.enum(STATUS_IDS),
+  owner: optText(80),
+  nextStep: optText(200),
+  // YYYY-MM-DD (İstanbul günü sonu) ya da boş
+  nextStepAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish().transform((v) => (v ? new Date(`${v}T23:59:59+03:00`) : null)),
+  adminNote: optText(2000),
+})
+export type LeadUpdate = z.infer<typeof leadUpdateSchema>
+
+/** Admin takip alanlarını günceller; kayıt yoksa false. */
+export async function updateLead(db: Db, id: string, input: LeadUpdate): Promise<boolean> {
+  const r = await db.update(schoolLeads).set({ ...input, updatedAt: new Date() }).where(eq(schoolLeads.id, id)).returning({ id: schoolLeads.id })
+  return r.length > 0
+}
+
+/** Bildirim e-postası gitmedi olarak işaretler (SMTP yok ya da hata). */
+export async function markNotifyFailed(db: Db, id: string): Promise<void> {
+  await db.update(schoolLeads).set({ notifyFailed: true }).where(eq(schoolLeads.id, id))
 }
 
 export type LeadRow = typeof schoolLeads.$inferSelect

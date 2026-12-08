@@ -120,6 +120,20 @@
       "when": 1796679895260,
       "tag": "0016_ogrenme_dogrulama",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796692119185,
+      "tag": "0018_okul_davet",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796700000000,
+      "tag": "0019_olcum_teklif_takibi",
+      "breakpoints": true
     }
   ]
 }

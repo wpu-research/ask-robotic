@@ -1,6 +1,7 @@
 import { eq, users } from '@ask/db'
 import { getDb } from '@/lib/db'
 import { createSchool, validateClassInput } from '@/lib/classroom'
+import { teacherVerifyGuard } from '@/lib/auth/teacher-verify'
 import { bad, currentUserId, readJson } from '@/lib/teacher-page'
 
 export const dynamic = 'force-dynamic'
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   const userId = await currentUserId()
   if (!userId) return bad('Giriş yapmalısın', 401)
+  const blocked = await teacherVerifyGuard(getDb(), userId)
+  if (blocked) return blocked
   const body = await readJson(req)
   if (!body) return bad('JSON bekleniyor', 415)
   const schoolName = typeof body.schoolName === 'string' ? body.schoolName.trim() : ''

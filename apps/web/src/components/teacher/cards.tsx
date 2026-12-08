@@ -86,13 +86,24 @@ export function BulkAddForm({ classId, className }: { classId: string; className
 export interface RosterRow { id: string; name: string; username: string | null; loginMode: string; lastActive: string | null }
 
 /** Öğrenci listesi + öğrenci başına "Yeni kart". `selectable` ise toplu kart üretimi (kartlar sayfası). */
-export function RosterTable({ classId, className, rows, selectable = false }: { classId: string; className: string; rows: RosterRow[]; selectable?: boolean }) {
+export function RosterTable({ classId, className, rows, selectable = false, manageTargets }: { classId: string; className: string; rows: RosterRow[]; selectable?: boolean; manageTargets?: { id: string; name: string }[] }) {
   const t = useT()
   const locale = useLocale()
   const [cards, setCards] = useState<LoginCard[]>([])
   const [sel, setSel] = useState<Set<string>>(() => new Set(rows.filter((r) => r.loginMode !== 'email').map((r) => r.id)))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const router = useRouter()
+  async function act(sid: string, method: 'PATCH' | 'DELETE', body: unknown) {
+    setBusy(true); setError('')
+    const r = await sendJson(`/api/ogretmen/sinif/${classId}/ogrenci/${sid}`, body, method)
+    setBusy(false)
+    if (!r.ok) { setError(localizeError(t, r.error)); return }
+    setEditing(null)
+    router.refresh()
+  }
   async function regen(ids: string[]) {
     if (!ids.length) return
     if (!window.confirm(t('teacher.cards.confirmRegen', { n: ids.length }))) return
@@ -126,11 +137,27 @@ export function RosterTable({ classId, className, rows, selectable = false }: { 
             {rows.map((r) => (
               <tr key={r.id}>
                 {selectable && <td>{r.loginMode !== 'email' && <input type="checkbox" checked={sel.has(r.id)} onChange={() => toggle(r.id)} aria-label={t('teacher.cards.selectName', { name: r.name })} />}</td>}
-                <td>{r.name}</td>
+                <td>{editing === r.id
+                  ? <form style={{ display: 'flex', gap: 6 }} onSubmit={(e) => { e.preventDefault(); act(r.id, 'PATCH', { name: draft }) }}>
+                      <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={80} required aria-label={t('teacher.cards.name')} />
+                      <button className="og-link-btn" disabled={busy}>{t('teacher.manage.save')}</button>
+                      <button type="button" className="og-link-btn" onClick={() => setEditing(null)}>{t('teacher.manage.cancel')}</button>
+                    </form>
+                  : r.name}</td>
                 <td className="og-code">{r.username ?? '—'}</td>
                 <td>{r.loginMode === 'email' ? t('teacher.cards.email') : t('teacher.cards.qrCard')}</td>
                 <td>{r.lastActive ? new Date(r.lastActive).toLocaleString(intlTag(locale), { dateStyle: 'short', timeStyle: 'short' }) : '—'}</td>
-                <td>{r.loginMode !== 'email' && <button type="button" className="og-link-btn" disabled={busy} onClick={() => regen([r.id])}>{t('teacher.cards.newCard')}</button>}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  {r.loginMode !== 'email' && <button type="button" className="og-link-btn" disabled={busy} onClick={() => regen([r.id])}>{t('teacher.cards.newCard')}</button>}
+                  {manageTargets && <>
+                    {r.loginMode !== 'email' && <> <button type="button" className="og-link-btn" disabled={busy} onClick={() => { setEditing(r.id); setDraft(r.name) }}>{t('teacher.manage.edit')}</button></>}
+                    {manageTargets.length > 0 && <> <select aria-label={t('teacher.manage.moveTo')} value="" disabled={busy} onChange={(e) => e.target.value && act(r.id, 'PATCH', { classId: e.target.value })}>
+                      <option value="">{t('teacher.manage.move')}</option>
+                      {manageTargets.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select></>}
+                    {' '}<button type="button" className="og-link-btn" disabled={busy} onClick={() => { if (window.confirm(t('teacher.manage.removeConfirm', { name: r.name }))) act(r.id, 'DELETE', {}) }}>{t('teacher.manage.remove')}</button>
+                  </>}
+                </td>
               </tr>
             ))}
           </tbody>

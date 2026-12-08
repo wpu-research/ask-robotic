@@ -4,6 +4,7 @@ import { addStudents, SeatLimitError } from '@/lib/classroom'
 import { qrLoginUrl } from '@/lib/auth/qr'
 import { qrSvg, requestOrigin, type LoginCard } from '@/lib/qr-svg'
 import { MAX_ROSTER, parseRoster } from '@/lib/roster'
+import { teacherVerifyGuard } from '@/lib/auth/teacher-verify'
 import { bad, currentUserId, readJson } from '@/lib/teacher-page'
 
 export const dynamic = 'force-dynamic'
@@ -12,8 +13,11 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const db = getDb()
-  const g = await requireClassStaff(db, await currentUserId(), id)
+  const uid = await currentUserId()
+  const g = await requireClassStaff(db, uid, id)
   if (!g.ok) return guardResponse(g)
+  const blocked = await teacherVerifyGuard(db, uid!)
+  if (blocked) return blocked
   const body = await readJson(req)
   if (!body || typeof body.text !== 'string') return bad('Öğrenci listesi bekleniyor')
   const names = parseRoster(body.text)

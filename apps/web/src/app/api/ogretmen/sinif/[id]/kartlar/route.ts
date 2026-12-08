@@ -3,6 +3,7 @@ import { guardResponse, isUuid, requireClassStaff } from '@/lib/class-access'
 import { regenerateStudentCard } from '@/lib/classroom'
 import { qrLoginUrl } from '@/lib/auth/qr'
 import { qrSvg, requestOrigin, type LoginCard } from '@/lib/qr-svg'
+import { teacherVerifyGuard } from '@/lib/auth/teacher-verify'
 import { bad, currentUserId, readJson } from '@/lib/teacher-page'
 
 export const dynamic = 'force-dynamic'
@@ -11,8 +12,11 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const db = getDb()
-  const g = await requireClassStaff(db, await currentUserId(), id)
+  const uid = await currentUserId()
+  const g = await requireClassStaff(db, uid, id)
   if (!g.ok) return guardResponse(g)
+  const blocked = await teacherVerifyGuard(db, uid!)
+  if (blocked) return blocked
   const body = await readJson(req)
   const ids = Array.isArray(body?.userIds) ? body.userIds.filter((x): x is string => typeof x === 'string' && isUuid(x)) : []
   if (!ids.length || ids.length > 200) return bad('1-200 öğrenci seç')

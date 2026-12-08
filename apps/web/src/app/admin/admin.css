@@ -15,3 +15,8 @@
 .ad-edit input { flex: 1 1 140px; }
 .ad-edit p { margin: 8px 0 0; }
 .ad-pass { user-select: all; padding: 2px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); font-size: 1.05em; }
+.ad-lead-edit { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-width: 220px; }
+.ad-lead-edit input, .ad-lead-edit select { min-height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; flex: 1 1 120px; }
+.ad-funnel { display: grid; gap: 10px; }
+.ad-funnel-row { display: grid; grid-template-columns: 180px 1fr 120px; gap: 10px; align-items: center; }
+.ad-funnel-bar { height: 14px; border-radius: 7px; background: var(--v2-accent); min-width: 2px; }

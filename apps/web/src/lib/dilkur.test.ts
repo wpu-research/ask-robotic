@@ -92,7 +92,7 @@ describe('okul teklif formu', () => {
   it('CSV ve kademe adları', () => {
     expect(levelNames(['anaokulu', 'lise'])).toBe('Anaokulu, Lise (9-12)')
     expect(LEVELS).toHaveLength(4)
-    const row: LeadRow = { id: 'x', brand: 'dilkur', school: 'Okul; "A"', city: 'Aksaray', levels: ['ilkokul'], students: 120, contactName: 'Ali', contactRole: null, phone: '0546', email: 'a@b.co', note: null, consentKvkk: true, createdAt: new Date('2026-10-24T09:00:00Z') }
+    const row: LeadRow = { id: 'x', brand: 'dilkur', school: 'Okul; "A"', city: 'Aksaray', levels: ['ilkokul'], students: 120, contactName: 'Ali', contactRole: null, phone: '0546', email: 'a@b.co', note: null, consentKvkk: true, createdAt: new Date('2026-10-24T09:00:00Z'), status: 'yeni', owner: null, nextStep: null, nextStepAt: null, adminNote: null, notifyFailed: false, updatedAt: null }
     const csv = leadsCsv([row])
     expect(csv.startsWith('﻿Tarih;Kaynak;Okul')).toBe(true)
     expect(csv).toContain('"Okul; ""A"""')

@@ -4,9 +4,11 @@ import { and, asc, classes, eq, inArray, organizationMembers, sql, users } from 
 import { getDb } from '@/lib/db'
 import { ADMIN_ROLES, staffOrgs } from '@/lib/class-access'
 import { freeSeats } from '@/lib/classroom'
+import { listInvites } from '@/lib/org-staff'
 import { parseOrgSettings } from '@/lib/org-settings'
 import { requireUserPage } from '@/lib/teacher-page'
 import { NewClassForm, SettingsToggles } from '@/components/teacher/forms'
+import { InviteManager, RemoveStaffButton } from '@/components/teacher/staff'
 import { getT } from '@/i18n/server'
 import '../../ogretmen.css'
 
@@ -28,13 +30,14 @@ export default async function Okul() {
   }
   const ids = orgs.map((o) => o.org.id)
   const [staff, counts] = await Promise.all([
-    db.select({ orgId: organizationMembers.organizationId, role: organizationMembers.role, name: users.name, email: users.email })
+    db.select({ orgId: organizationMembers.organizationId, userId: users.id, role: organizationMembers.role, name: users.name, email: users.email })
       .from(organizationMembers).innerJoin(users, eq(users.id, organizationMembers.userId))
       .where(and(inArray(organizationMembers.organizationId, ids), sql`${organizationMembers.role} in ('owner', 'admin', 'teacher')`))
       .orderBy(asc(users.name)),
     db.select({ orgId: classes.organizationId, n: sql<number>`count(*)::int` }).from(classes).where(inArray(classes.organizationId, ids)).groupBy(classes.organizationId),
   ])
   const seats = await Promise.all(ids.map((id) => freeSeats(db, id)))
+  const invites = await Promise.all(orgs.map((o) => (ADMIN_ROLES.includes(o.role) ? listInvites(db, o.org.id) : Promise.resolve([]))))
   return (
     <div className="page og">
       <div className="og-head">
@@ -52,12 +55,13 @@ export default async function Okul() {
               <h3 className="panel-title">{t('teacher.school.teachers')}</h3>
               <ul className="og-list">
                 {staff.filter((s) => s.orgId === org.id).map((s, i) => (
-                  <li key={i}><span><b>{s.name}</b>{s.email && <span className="muted"> · {s.email}</span>}</span><span className="chip">{roleLabel(s.role)}</span></li>
+                  <li key={i}><span><b>{s.name}</b>{s.email && <span className="muted"> · {s.email}</span>}</span><span style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span className="chip">{roleLabel(s.role)}</span>{ADMIN_ROLES.includes(role) && s.role !== 'owner' && s.userId !== user.id && (s.role === 'teacher' || role === 'owner') && <RemoveStaffButton orgId={org.id} userId={s.userId} name={s.name} />}</span></li>
                 ))}
               </ul>
               <p className="muted">{t('teacher.school.classes', { n: counts.find((c) => c.orgId === org.id)?.n ?? 0 })} · {seats[k] === null ? t('teacher.school.noLicense') : t('teacher.school.freeSeats', { n: seats[k] ?? 0 })}</p>
             </div>
           </div>
+          {ADMIN_ROLES.includes(role) && <div className="panel"><h3 className="panel-title">{t('teacher.manage.inviteTitle')}</h3><InviteManager orgId={org.id} pending={invites[k].map((i) => ({ id: i.id, expiresAt: i.expiresAt.toISOString() }))} /></div>}
           <div className="panel"><h3 className="panel-title">{t('teacher.newClass')}</h3><NewClassForm orgId={org.id} /></div>
         </section>
       ))}

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { headers } from 'next/headers'
 import { getDb } from '@/lib/db'
 import { getCatalog } from '@/lib/catalog'
+import { and, asc, classes, eq } from '@ask/db'
 import { classStudents, listAssignments } from '@/lib/classroom'
 import { pickCatalog } from '@/lib/course-targets'
 import { loadOutcomeHeatmap } from '@/lib/class-outcomes'
@@ -15,6 +16,7 @@ import { ROBOT_PROFILES } from '@/lib/mikro/robot'
 import { qrSvg, originFromHeaders } from '@/lib/qr-svg'
 import { requireClassPage } from '@/lib/teacher-page'
 import { BulkAddForm, RosterTable } from '@/components/teacher/cards'
+import { ArchiveButton } from '@/components/teacher/staff'
 import { AssignForm, DeleteAssignmentButton, PlanForm, UnitAssignForm } from '@/components/teacher/assign-form'
 import { AutoRefresh } from '@/components/teacher/auto-refresh'
 import { intlTag, type TFunction } from '@/i18n'
@@ -55,12 +57,16 @@ export default async function Sinif({ params, searchParams }: Props) {
           <p className="v2-eyebrow"><Link href="/ogretmen">{t('teacher.myClasses')}</Link></p>
           <h1>{cls.name}{cls.gradeLevel != null && <span className="muted" style={{ fontSize: '1rem', marginLeft: 8 }}>{cls.gradeLevel === 0 ? t('teacher.kindergarten') : t('teacher.grade', { n: cls.gradeLevel })}</span>}</h1>
         </div>
-        <span className="chip">{t('teacher.class.classCode')} <b className="og-code">{cls.joinCode}</b></span>
+        <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          {cls.archived && <span className="chip">{t('teacher.manage.archivedNote')}</span>}
+          <ArchiveButton classId={id} archived={cls.archived} />
+          <span className="chip">{t('teacher.class.classCode')} <b className="og-code">{cls.joinCode}</b></span>
+        </span>
       </div>
       <nav className="og-tabs" aria-label={t('teacher.class.sections')}>
         {TABS.map((x) => <Link key={x.id} href={`/ogretmen/sinif/${id}?sekme=${x.id}`} aria-current={x.id === tab ? 'page' : undefined}>{t(`teacher.class.tabs.${x.id}`)}</Link>)}
       </nav>
-      {tab === 'ogrenciler' && <Students classId={id} className={cls.name} joinCode={cls.joinCode} tx={tx} />}
+      {tab === 'ogrenciler' && <Students classId={id} orgId={cls.organizationId} className={cls.name} joinCode={cls.joinCode} tx={tx} />}
       {tab === 'odevler' && <Assignments classId={id} tx={tx} />}
       {tab === 'ilerleme' && <ProgressTab classId={id} tx={tx} />}
       {tab === 'beceriler' && <SkillsTab classId={id} tx={tx} />}
@@ -71,10 +77,12 @@ export default async function Sinif({ params, searchParams }: Props) {
   )
 }
 
-async function Students({ classId, className, joinCode, tx: { t } }: { classId: string; className: string; joinCode: string; tx: I18n }) {
+async function Students({ classId, orgId, className, joinCode, tx: { t } }: { classId: string; orgId: string; className: string; joinCode: string; tx: I18n }) {
   const db = getDb()
   const students = await classStudents(db, classId)
   const last = await lastActivity(db, students.map((s) => s.id))
+  const targets = await db.select({ id: classes.id, name: classes.name }).from(classes)
+    .where(and(eq(classes.organizationId, orgId), eq(classes.archived, false))).orderBy(asc(classes.name))
   const joinUrl = `${originFromHeaders(await headers())}/sinif/katil?kod=${joinCode}`
   const svg = await qrSvg(joinUrl)
   return (
@@ -85,7 +93,7 @@ async function Students({ classId, className, joinCode, tx: { t } }: { classId: 
           <Link className="btn btn-ghost btn-sm" href={`/ogretmen/sinif/${classId}/kartlar`}>{t('teacher.class.qrPage')}</Link>
         </div>
         <div style={{ marginTop: 12 }}>
-          <RosterTable classId={classId} className={className}
+          <RosterTable classId={classId} className={className} manageTargets={targets.filter((c) => c.id !== classId)}
             rows={students.map((s) => ({ id: s.id, name: s.name, username: s.username, loginMode: s.loginMode, lastActive: last[s.id]?.toISOString() ?? null }))} />
         </div>
       </section>

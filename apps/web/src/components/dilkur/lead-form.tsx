@@ -1,9 +1,10 @@
 'use client'
 // Okul teklif formu (Dilkur ana sayfası #teklif). /api/okul-teklif'e gönderir; marka sunucuda alan adından çözülür.
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocale } from '@/i18n/client'
 import { LEVELS, type LevelId } from '@/lib/okul-teklif'
+import { post } from '@/components/shell/analytics-tracker'
 
 export function LeadForm() {
   const en = useLocale() === 'en'
@@ -12,6 +13,16 @@ export function LeadForm() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
+
+  // Huni: form ekranda göründüğünde bir kez "teklif formu açıldı" sayılır (çerezsiz, kimliksiz)
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    const el = formRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { post('quote_open', location.pathname); io.disconnect() } }, { threshold: 0.3 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [done])
 
   const toggle = (id: LevelId) => setLevels((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
 
@@ -45,7 +56,7 @@ export function LeadForm() {
   }
 
   return (
-    <form className="dk-form" onSubmit={submit} noValidate data-testid="lead-form">
+    <form ref={formRef} className="dk-form" onSubmit={submit} noValidate data-testid="lead-form">
       <div className="dk-grid2">
         <label>{en ? 'School name' : 'Okul adı'} *<input name="school" required minLength={2} maxLength={160} autoComplete="organization" /></label>
         <label>{en ? 'City / district' : 'İl / ilçe'} *<input name="city" required minLength={2} maxLength={80} autoComplete="address-level2" /></label>

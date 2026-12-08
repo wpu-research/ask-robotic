@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
-  bigint, boolean, check, doublePrecision, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid,
+  bigint, boolean, check, date, doublePrecision, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
 import type { Concept, LessonStep, LessonTextEn, QuizQuestion } from '../content/types'
 
@@ -163,6 +163,19 @@ export const organizationMembers = pgTable('organization_members', {
   role: orgRole('role').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex('organization_members_pk').on(t.organizationId, t.userId), index('organization_members_user').on(t.userId)])
+
+// Öğretmen daveti: tek kullanımlık, süreli. Ham kod yalnız davet bağlantısında vardır; DB'de SHA-256 özeti saklanır.
+export const organizationInvites = pgTable('organization_invites', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  role: orgRole('role').notNull().default('teacher'),
+  tokenHash: text('token_hash').notNull().unique(),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  usedBy: uuid('used_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('organization_invites_org').on(t.organizationId)])
 
 export const classes = pgTable('classes', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -385,10 +398,30 @@ export const schoolLeads = pgTable('school_leads', {
   note: text('note'),
   consentKvkk: boolean('consent_kvkk').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  // Satış takibi (admin): yeni | arandi | demo | pilot | kazanildi | kaybedildi
+  status: text('status').notNull().default('yeni'),
+  owner: text('owner'),
+  nextStep: text('next_step'),
+  nextStepAt: timestamp('next_step_at', { withTimezone: true }),
+  adminNote: text('admin_note'),
+  // Bildirim e-postası gitmediyse (SMTP yok / hata) true; admin listede "bildirim gitmedi" görünür
+  notifyFailed: boolean('notify_failed').notNull().default(false),
+  updatedAt: timestamp('updated_at', { withTimezone: true }),
 }, (t) => [
   index('school_leads_brand_created').on(t.brand, t.createdAt),
   check('school_leads_kvkk', sql`${t.consentKvkk}`),
+  check('school_leads_status', sql`${t.status} IN ('yeni','arandi','demo','pilot','kazanildi','kaybedildi')`),
 ])
+
+// Çerezsiz ölçüm (/api/event): kişisel veri yok; kimlik, IP, çerez, tam adres yok. Gün + yol + tür + kaynak türü başına sayaç.
+// kind: view | quote_open | quote_sent. source: direct | search | social | internal | other.
+export const analyticsDaily = pgTable('analytics_daily', {
+  day: date('day').notNull(),
+  path: text('path').notNull(),
+  kind: text('kind').notNull(),
+  source: text('source').notNull(),
+  count: integer('count').notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.day, t.path, t.kind, t.source] })])
 
 // ESOF 323 çevrimiçi sınavı (/sinav). Oturum: öğretmenin açtığı sınav (öğrenciler `code` ile girer). Sorular ve 25 proje
 // kodda tanımlıdır (apps/web/src/lib/sinav); burada yalnız kimlikleri, cevaplar ve puanlar saklanır.

@@ -202,3 +202,38 @@ export function EditUserForm({ user, self }: { user: EditableUser; self: boolean
     </details>
   )
 }
+
+/** Pilot okul lisansı: okul, koltuk, başlangıç-bitiş (yalnız admin; sunucu yine doğrular). */
+export function LicenseForm({ schools }: { schools: { id: string; name: string }[] }) {
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<Msg>(null)
+  const today = new Date().toISOString().slice(0, 10)
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    setBusy(true)
+    setMsg(null)
+    const r = await send('/api/admin/lisans', 'POST', {
+      organizationId: f.get('organizationId'), seats: Number(f.get('seats')),
+      startsAt: new Date(`${f.get('startsAt')}T00:00:00+03:00`).toISOString(),
+      endsAt: new Date(`${f.get('endsAt')}T23:59:59+03:00`).toISOString(),
+    })
+    setMsg(r.ok ? { ok: true, text: 'Lisans oluşturuldu' } : { ok: false, text: r.json?.error ?? 'Lisans oluşturulamadı' })
+    setBusy(false)
+    if (r.ok) router.refresh()
+  }
+  return (
+    <form className="ad-form" onSubmit={submit}>
+      <select name="organizationId" aria-label="Okul" required defaultValue="">
+        <option value="" disabled>Okul seç…</option>
+        {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+      </select>
+      <input name="seats" type="number" min={1} max={5000} placeholder="Koltuk" aria-label="Koltuk sayısı" required />
+      <input name="startsAt" type="date" defaultValue={today} aria-label="Başlangıç" required />
+      <input name="endsAt" type="date" aria-label="Bitiş" required />
+      <button className="v2-btn accent" disabled={busy}>Lisans oluştur</button>
+      {msg && <p role="status" className={`pr-msg${msg.ok ? ' ok' : ''}`}>{msg.text}</p>}
+    </form>
+  )
+}
