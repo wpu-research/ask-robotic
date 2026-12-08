@@ -15,7 +15,7 @@ export const landing = {
     how: {
       eyebrow: 'Nasıl çalışır',
       title: 'Her derste aynı dört adım',
-      lead: 'Macademia’nın öğrenme motoruyla aynı mantık: önce nerede olduğunu ölçeriz, sonra yolu ona göre kurarız.',
+      lead: 'Önce nerede olduğunu ölçeriz, sonra yolu ona göre kurarız.',
       link: 'Yöntemimizin ayrıntıları →',
       steps: [
         { title: 'Seviye tespiti', text: 'Yaşını, ilgini ve bildiklerini söylersin; Mac sana uygun başlangıcı önerir.' },
@@ -60,8 +60,8 @@ export const landing = {
     about: {
       eyebrow: 'Neden MacademiaX',
       title1: 'Bir robotik dersi için kurduk,', title2: 'her yaşa taşıyoruz.',
-      p1: "MacademiaX, Macademia'nın robotik ve mühendislik programıdır. Üniversitedeki robotik dersinin laboratuvarı olarak başladı; bugün 5 yaşındaki bir çocuğun ilk bloğundan mühendislik öğrencisinin drone projesine kadar aynı platformda çalışıyor.",
-      p2: 'Ölçme anlayışı Macademia ile aynıdır: önce nerede olduğunu ölçeriz, sonra planı ona göre kurarız.',
+      p1: "MacademiaX, Macademia'nın robotik ve mühendislik platformudur. Üniversitedeki robotik dersinin laboratuvarı olarak başladı; bugün 5 yaşındaki bir çocuğun ilk bloğundan mühendislik öğrencisinin drone projesine kadar aynı platformda çalışıyor.",
+      p2: 'Ölçme anlayışımız basit: önce nerede olduğunu ölçeriz, sonra planı ona göre kurarız.',
     },
     final: { eyebrow: 'Başla', login: 'Öğrenci Girişi' },
   },

@@ -2,7 +2,7 @@ import type { shell as Tr } from '../tr/shell'
 
 export const shell: typeof Tr = {
   brandAria: 'MacademiaX home',
-  topbarText: "Macademia's robotics and engineering programme · free level check and a personal learning path",
+  topbarText: 'Robotics and engineering · free level check and a personal learning path',
   shortLinks: 'Quick links',
   contactUs: 'Contact us',
   studentLogin: 'Student login',
@@ -12,7 +12,7 @@ export const shell: typeof Tr = {
     about: 'About us',
     method: 'Our method',
     programs: 'Programmes',
-    corporate: 'For institutions',
+    corporate: 'For schools',
     contact: 'Contact',
     cta: 'Free level check',
   },

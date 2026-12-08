@@ -1,7 +1,7 @@
 // shell ad alanı (Türkçe kaynak): üst çubuk, kenar çubuğu, menüler, komut paleti, hesap menüsü. İngilizcesi: ../en/shell.ts
 export const shell = {
   brandAria: 'MacademiaX ana sayfa',
-  topbarText: "Macademia'nın robotik ve mühendislik programı · ücretsiz seviye tespiti ve kişisel öğrenme yolu",
+  topbarText: 'Robotik ve mühendislik · ücretsiz seviye tespiti ve kişisel öğrenme yolu',
   shortLinks: 'Kısa bağlantılar',
   contactUs: 'Size Ulaşalım',
   studentLogin: 'Öğrenci Girişi',
@@ -11,7 +11,7 @@ export const shell = {
     about: 'Hakkımızda',
     method: 'Yöntemimiz',
     programs: 'Eğitimler',
-    corporate: 'Kurumsal Eğitimler',
+    corporate: 'Okullar için',
     contact: 'İletişim',
     cta: 'Ücretsiz Seviye Tespit',
   },

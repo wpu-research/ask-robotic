@@ -16,7 +16,7 @@ export const landing: typeof Tr = {
     how: {
       eyebrow: 'How it works',
       title: 'The same four steps in every lesson',
-      lead: "The same logic as Macademia's learning engine: first we measure where you are, then we build the path around it.",
+      lead: 'First we measure where you are, then we build the path around it.',
       link: 'More about our method →',
       steps: [
         { title: 'Level check', text: 'Tell us your age, interests and what you already know; Mac suggests the right starting point.' },
@@ -61,8 +61,8 @@ export const landing: typeof Tr = {
     about: {
       eyebrow: 'Why MacademiaX',
       title1: 'We built it for one robotics course,', title2: 'now we bring it to every age.',
-      p1: "MacademiaX is Macademia's robotics and engineering programme. It started as the lab for a university robotics course; today the same platform runs from a 5-year-old's first block to an engineering student's drone project.",
-      p2: 'Its measuring approach is the same as Macademia’s: first we measure where you are, then we build the plan around it.',
+      p1: "MacademiaX is Macademia's robotics and engineering platform. It started as the lab for a university robotics course; today the same platform runs from a 5-year-old's first block to an engineering student's drone project.",
+      p2: 'Our approach is simple: first we measure where you are, then we build the plan around it.',
     },
     final: { eyebrow: 'Get started', login: 'Student login' },
   },

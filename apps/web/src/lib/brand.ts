@@ -2,6 +2,7 @@
 // Dersler, laboratuvar, hesaplar ve öğretmen paneli ortaktır; değişen logo, renk (html[data-brand] → app/brand-*.css),
 // üst menünün dış bağlantıları, alt bilgi ve ana sayfadır. Saf veri; sunucu tarafı çözüm lib/brand-server.ts'te.
 import type { Locale } from '@/i18n'
+import { SITE_URL } from '@/lib/site'
 
 export type BrandId = 'macademiax' | 'dilkur'
 
@@ -26,15 +27,14 @@ export interface Brand {
   contact?: { phone: string; phoneHref: string; whatsapp: string; email: string; address: string; social: Array<{ label: string; href: string }> }
 }
 
-const MACADEMIA_URL = 'https://www.macademia.com.tr/'
 const DILKUR_URL = 'https://www.dilkurakademi.com/'
 
 export const BRANDS: Record<BrandId, Brand> = {
   macademiax: {
-    id: 'macademiax', siteUrl: 'https://robotix.macademia.com.tr',
+    id: 'macademiax', siteUrl: SITE_URL,
     tr: { name: 'MacademiaX', title: 'MacademiaX', topbar: '', footDesc: '', copy: '', kidsGroup: '', adultsGroup: '' },
     en: { name: 'MacademiaX', title: 'MacademiaX', topbar: '', footDesc: '', copy: '', kidsGroup: '', adultsGroup: '' },
-    aboutHref: `${MACADEMIA_URL}#hakkimizda`, contactHref: `${MACADEMIA_URL}#iletisim`,
+    aboutHref: '/#hakkimizda', contactHref: '/okullar#teklif',
     macademiaPrograms: false, founderCard: true, poweredBy: false,
   },
   dilkur: {
@@ -68,7 +68,7 @@ export const BRANDS: Record<BrandId, Brand> = {
   },
 }
 
-/** Alan adından marka: dilkur.* → Dilkur, geri kalanı MacademiaX. `override` (BRAND ortam değişkeni) yerel geliştirme içindir. */
+/** Alan adından marka: dilkur.* → Dilkur; macademia.com.tr, www ve robotix dahil geri kalanı MacademiaX. `override` (BRAND ortam değişkeni) yerel geliştirme içindir. */
 export function brandForHost(host: string | null | undefined, override?: string): Brand {
   if (override && override in BRANDS) return BRANDS[override as BrandId]
   const h = (host ?? '').toLowerCase().split(':')[0]

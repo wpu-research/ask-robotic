@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ThemeToggle } from '../theme-toggle'
 import { CommandPalette } from './command-palette'
 import { Icon } from './icons'
-import { MACADEMIA_URL, NAV } from './nav-items'
+import { NAV } from './nav-items'
+import { SITE_URL } from '@/lib/site'
 import { MainNav, StreakPill } from './top-nav'
 import { Brand, FooterBrand } from './brand'
 import { useBrand } from './brand-context'
@@ -70,7 +71,7 @@ export function AppShell({ children, authOn, robiOn = false, ttsOn = false }: { 
           <nav className="topbar-links" aria-label={t('shell.shortLinks')}>
             {partner && brand.contact
               ? <><a href={brand.contact.phoneHref} className="tb-hide-sm">{brand.contact.phone}</a><a href={brand.contact.whatsapp} className="tb-hide-sm" rel="noopener">WhatsApp</a></>
-              : <a href={`${MACADEMIA_URL}#iletisim`} className="tb-hide-sm">{t('shell.contactUs')}</a>}
+              : <a href={brand.contactHref} className="tb-hide-sm">{t('shell.contactUs')}</a>}
             <StreakPill />
             <LocaleSwitcher />
             <ThemeToggle />
@@ -135,7 +136,7 @@ export function AppShell({ children, authOn, robiOn = false, ttsOn = false }: { 
             <div>
               <h4>{t('shell.foot.support')}</h4>
               <a href={brand.aboutHref}>{t('shell.mnav.about')}</a>
-              {!partner && <a href={`${MACADEMIA_URL}#yontem`}>{t('shell.mnav.method')}</a>}
+              {!partner && <a href="/#yontem">{t('shell.mnav.method')}</a>}
               <Link href={partner ? '/#teklif' : '/okullar'}>{t('shell.foot.corporate')}</Link>
               <a href={brand.contactHref}>{t('shell.mnav.contact')}</a>
               <Link href="/basla">{t('shell.foot.level')}</Link>
@@ -148,8 +149,8 @@ export function AppShell({ children, authOn, robiOn = false, ttsOn = false }: { 
           <div className="bottom">
             <span>{partner ? bt.copy : t('shell.foot.copy')}</span>
             {partner
-              ? <span className="foot-powered">{locale === 'en' ? 'Powered by ' : ''}<a href={MACADEMIA_URL}>Macademia</a>{locale === 'en' ? '' : ' altyapısıyla'}</span>
-              : <a href={MACADEMIA_URL}>macademia.com.tr</a>}
+              ? <span className="foot-powered">{locale === 'en' ? 'Powered by ' : ''}<a href={SITE_URL}>Macademia</a>{locale === 'en' ? '' : ' altyapısıyla'}</span>
+              : <a href="/">macademia.com.tr</a>}
           </div>
         </div>
       </footer>

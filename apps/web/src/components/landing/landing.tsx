@@ -11,7 +11,6 @@ import { CAREERS, careerHours } from '@/lib/kariyer'
 import { WorkshopCards } from '@/components/kids/workshop-cards'
 import { WORKSHOPS } from '@/components/kids/workshops'
 import { AgeLadder } from '@/components/kids/age-ladder'
-import { MACADEMIA_URL } from '@/components/shell/nav-items'
 import '@/app/landing.css'
 
 /** "Bugünün planı" kartındaki örnek ustalık değerleri (belirsizlik aralığıyla; Macademia'daki "TUS örneği" gibi örnek olarak işaretli). */
@@ -62,7 +61,7 @@ export function Landing({ catalog, parts, locale }: { catalog: CatalogModule[]; 
         <div className="wrap">
           <div className="section-head">
             <div><p className="eyebrow">{X.how.eyebrow}</p><h2>{X.how.title}</h2></div>
-            <p>{X.how.lead} <a className="mx-link" href={`${MACADEMIA_URL}#yontem`}>{X.how.link}</a></p>
+            <p>{X.how.lead} <a className="mx-link" href="/#yontem">{X.how.link}</a></p>
           </div>
           <div className="steps">
             {X.how.steps.map((s) => <div key={s.title} className="step"><h3>{s.title}</h3><p>{s.text}</p></div>)}

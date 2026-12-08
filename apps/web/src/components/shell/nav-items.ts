@@ -4,22 +4,22 @@ import type { IconName } from './icons'
 export interface NavItem { href: string; /** Türkçe ad (testler ve dil bağımsız tüketiciler); arayüz `key` ile çevirir. */ label: string; key: MessageKey; icon: IconName; soon?: boolean; /** Üstteki öğenin alt bağlantısı. */ sub?: boolean; /** Öne çıkan ders. */ featured?: boolean; /** Alt çubukta (mobil) görünür. */ tab?: boolean }
 export interface NavGroup { title: string; key: MessageKey; items: NavItem[]; /** Atölyeler panelindeki alt başlık ve renk tonu. */ desc?: MessageKey; tone?: 'primary' | 'middle' | 'high' | 'advanced' | 'learning' }
 
-/** Macademia ana sitesi: MacademiaX onun robotik ve mühendislik programıdır. */
-export const MACADEMIA_URL = 'https://www.macademia.com.tr/'
+/** Eski Macademia ana sitesi (TUS/HMGS/YDS/matematik); 2026-12-08'den beri akademi alt alanında. */
+export const MACADEMIA_URL = 'https://akademi.macademia.com.tr/'
 
 /**
- * Üst menü, macademia.online ile aynı sırada: Anasayfa · Hakkımızda · Yöntemimiz · Eğitimler ▾ · Kurumsal Eğitimler · İletişim.
- * Hakkımızda, Yöntemimiz ve İletişim Macademia'nın kendi bölümleridir; Kurumsal Eğitimler MacademiaX'in okul sayfasıdır.
+ * Üst menü: Anasayfa · Hakkımızda · Yöntemimiz · Eğitimler ▾ · Okullar için · İletişim. Hakkımızda ve Yöntemimiz ana sayfanın bölümleri,
+ * İletişim okul teklif formudur. "Okullar için" /okullar sayfasıdır.
  * `drop`: Eğitimler mega menüsünün yeri.
  */
 export interface MainLink { key: MessageKey; href: string; external?: boolean; drop?: boolean }
 export const MAIN_NAV: MainLink[] = [
   { key: 'shell.mnav.home', href: '/' },
-  { key: 'shell.mnav.about', href: `${MACADEMIA_URL}#hakkimizda`, external: true },
-  { key: 'shell.mnav.method', href: `${MACADEMIA_URL}#yontem`, external: true },
+  { key: 'shell.mnav.about', href: '/#hakkimizda' },
+  { key: 'shell.mnav.method', href: '/#yontem' },
   { key: 'shell.mnav.programs', href: '/konular', drop: true },
   { key: 'shell.mnav.corporate', href: '/okullar' },
-  { key: 'shell.mnav.contact', href: `${MACADEMIA_URL}#iletisim`, external: true },
+  { key: 'shell.mnav.contact', href: '/okullar#teklif' },
 ]
 
 /** Eğitimler mega menüsünün son sütunu: Macademia'nın diğer programları. */

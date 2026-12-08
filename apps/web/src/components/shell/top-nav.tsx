@@ -10,8 +10,8 @@ import { isActive, MACADEMIA_PROGRAMS, MAIN_NAV, NAV } from './nav-items'
 const Chevron = () => <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
 
 /**
- * Ana menü (macademia.online ile birebir): Anasayfa · Hakkımızda · Yöntemimiz · Eğitimler ▾ · Kurumsal Eğitimler · İletişim
- * + "Ücretsiz Seviye Tespit". Eğitimler mega menüsü: Çocuklar için, Büyükler için, Öğrenme ve Macademia'nın diğer programları.
+ * Ana menü: Anasayfa · Hakkımızda · Yöntemimiz · Eğitimler ▾ · İletişim
+ * + "Ücretsiz Seviye Tespit" (/basla: robotik başlangıç seviyesi, yaş ve ilgiyle). Eğitimler mega menüsü: Çocuklar için, Büyükler için, Öğrenme ve Macademia'nın diğer programları.
  * Geniş ekranda üzerine gelince, dar ekranda dokununca açılır. `open`: dar ekranda menünün açık olup olmadığı (hamburger).
  */
 export function MainNav({ pathname, open, actions }: { pathname: string; open: boolean; actions?: React.ReactNode }) {
@@ -19,7 +19,7 @@ export function MainNav({ pathname, open, actions }: { pathname: string; open: b
   const brand = useBrand()
   // Hakkımızda ve İletişim markanın kendi adresine gider; Yöntemimiz yalnız Macademia'da var
   const mainNav = MAIN_NAV.filter((it) => brand.id === 'macademiax' || it.key !== 'shell.mnav.method')
-    .map((it) => (it.key === 'shell.mnav.about' ? { ...it, href: brand.aboutHref } : it.key === 'shell.mnav.contact' ? { ...it, href: brand.contactHref, external: /^https?:/.test(brand.contactHref) } : it))
+    .map((it) => (it.key === 'shell.mnav.about' ? { ...it, href: brand.aboutHref, external: /^https?:/.test(brand.aboutHref) } : it.key === 'shell.mnav.contact' ? { ...it, href: brand.contactHref, external: /^https?:/.test(brand.contactHref) } : it))
   const [mega, setMega] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => { setMega(false) }, [pathname])
