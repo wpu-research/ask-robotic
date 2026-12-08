@@ -1,6 +1,6 @@
 import { getDb } from '@/lib/db'
 import { getCurrentUser } from '@/lib/auth/current'
-import { isJson } from '@/lib/auth/http'
+import { ipOf, isJson } from '@/lib/auth/http'
 import { rateLimited } from '@/lib/auth/rate-limit'
 import { streamTutor, tutorEnabled, tutorErrorInfo, type TutorResult } from '@/lib/tutor/claude'
 import { GUEST_DAILY, GUEST_IP_DAILY, refundDaily, takeDaily, USER_DAILY } from '@/lib/tutor/limits'
@@ -16,7 +16,6 @@ import { TUTOR_SYSTEM } from '@/lib/tutor/prompt'
 // Ayrıntı: lib/tutor/*. Adım verisi her zaman DB'den yüklenir; istemciden yalnız kimlik ve öğrencinin durumu gelir.
 export const dynamic = 'force-dynamic'
 
-const ipOf = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown'
 const json = (body: unknown, status: number, headers?: Record<string, string>) => Response.json(body, { status, headers })
 
 export async function POST(req: Request) {
@@ -38,7 +37,7 @@ export async function POST(req: Request) {
   if (!user && !deviceId) return json({ error: 'Cihaz kimliği gerekli' }, 400)
   const who = user ? `u|${user.id}` : `d|${deviceId}`
   const ip = ipOf(req)
-  if (rateLimited(`tutor|${who}`, 8, 60_000) || rateLimited(`tutor-ip|${ip}`, 40, 60_000)) {
+  if (rateLimited(`tutor|${who}`, 8, 60_000) || rateLimited(`tutor-ip|${ip}`, 600, 60_000)) {
     return json({ error: 'too_fast' }, 429, { 'retry-after': '20' })
   }
 

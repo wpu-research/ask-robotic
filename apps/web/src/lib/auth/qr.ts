@@ -3,7 +3,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { sql, users, type Db } from '@ask/db'
 import { z } from 'zod'
-import { rateLimited } from './rate-limit'
+import { rateExceeded, rateHit, rateLimited } from './rate-limit'
 import type { AuthResult } from './service'
 import { createSession } from './session'
 
@@ -11,7 +11,7 @@ export const hashQrSecret = (secret: string) => createHash('sha256').update(secr
 
 /** Yeni kart kodu: `secret` karta/QR'a basılır (bir kez gösterilir), `hash` users.loginSecretHash'e yazılır. */
 export function createQrCredentials(): { secret: string; hash: string } {
-  // 10 karakter (60 bit): karta elle de yazılabilsin; tahmin, kullanıcı başı hız sınırıyla (10 / 15 dk) olanaksız
+  // 10 karakter (60 bit): karta elle de yazılabilsin; tahmin, kullanıcı başı başarısız deneme sınırıyla (10 / 15 dk) olanaksız
   const secret = randomBytes(8).toString('base64url').slice(0, 10)
   return { secret, hash: hashQrSecret(secret) }
 }
@@ -30,13 +30,22 @@ const qrInput = z.object({
 // Kullanıcı yokken de aynı karşılaştırma yapılır
 const DUMMY = hashQrSecret('yok')
 
-export const QR_LIMIT = { perIp: 30, perUser: 10, windowMs: 15 * 60 * 1000 }
+// Okul ağı tek NAT/IP arkasındadır: yüzlerce öğrenci aynı IP'den girer. Bu yüzden başarılı girişler sayılmaz.
+//  - perUserFail: kullanıcı (kart) başına BAŞARISIZ deneme; kod tahminini engelleyen asıl sınır
+//  - perIpFail:   IP başına BAŞARISIZ deneme (yüksek; sınıfça yanlış kart okutma payı)
+//  - ipCeiling:   IP başına TÜM denemeler için emniyet tavanı (başarılılar dahil)
+export const QR_LIMIT = { perUserFail: 10, perIpFail: 200, ipCeiling: 600, windowMs: 15 * 60 * 1000 }
 
 export async function loginWithQr(db: Db, input: unknown, ip: string, now = Date.now()): Promise<AuthResult> {
   const parsed = qrInput.safeParse(input)
   if (!parsed.success) return { ok: false, code: 'invalid_input', message: 'QR kod okunamadı' }
   const username = parsed.data.u.toLowerCase()
-  if (rateLimited(`qr-ip|${ip}`, QR_LIMIT.perIp, QR_LIMIT.windowMs, now) || rateLimited(`qr-u|${username}`, QR_LIMIT.perUser, QR_LIMIT.windowMs, now)) {
+  const { windowMs } = QR_LIMIT
+  const tooMany =
+    rateLimited(`qr-ceil|${ip}`, QR_LIMIT.ipCeiling, windowMs, now) ||
+    rateExceeded(`qr-ipfail|${ip}`, QR_LIMIT.perIpFail, windowMs, now) ||
+    rateExceeded(`qr-ufail|${username}`, QR_LIMIT.perUserFail, windowMs, now)
+  if (tooMany) {
     return { ok: false, code: 'rate_limited', message: 'Çok fazla deneme. Biraz bekleyip öğretmenine haber ver.' }
   }
   const [user] = await db.select().from(users).where(sql`lower(${users.username}) = ${username}`).limit(1)
@@ -45,6 +54,8 @@ export async function loginWithQr(db: Db, input: unknown, ip: string, now = Date
   const match = expected.length === actual.length && timingSafeEqual(expected, actual)
   // Yalnız öğrenci hesapları kartla girer (öğretmen/veli hesabı kart kaybıyla ele geçmesin)
   if (!user || !user.loginSecretHash || !match || user.role !== 'student') {
+    rateHit(`qr-ufail|${username}`, windowMs, now)
+    rateHit(`qr-ipfail|${ip}`, windowMs, now)
     return { ok: false, code: 'bad_credentials', message: 'Bu QR kart geçerli değil. Öğretmeninden yeni kart iste.' }
   }
   const { token, expiresAt } = await createSession(db, user.id)

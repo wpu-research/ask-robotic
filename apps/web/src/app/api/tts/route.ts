@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { isJson } from '@/lib/auth/http'
+import { ipOf, isJson } from '@/lib/auth/http'
 import { rateLimited } from '@/lib/auth/rate-limit'
 import { DEVICE_RE } from '@/lib/tutor/request'
 import { refundChars, siteDailyChars, spendChars, TTS_DEVICE_DAILY, TTS_IP_DAILY, TTS_MAX_CHARS } from '@/lib/tts/quota'
@@ -10,7 +10,6 @@ import { cacheGet, cacheSet, synthesize, TtsError, ttsProvider, ttsVoice, type T
 // Okulda bir sınıf tek IP'den gelir: IP sınırları bu yüzden cihaz sınırlarından geniştir.
 export const dynamic = 'force-dynamic'
 
-const ipOf = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown'
 const json = (body: unknown, status: number) => Response.json(body, { status })
 
 export async function POST(req: Request) {
@@ -27,7 +26,7 @@ export async function POST(req: Request) {
   const deviceId = typeof body?.deviceId === 'string' && DEVICE_RE.test(body.deviceId) ? body.deviceId : null
 
   const ip = ipOf(req)
-  if (rateLimited(`tts-ip|${ip}`, 300, 60_000) || (deviceId && rateLimited(`tts-dev|${deviceId}`, 30, 60_000))) {
+  if (rateLimited(`tts-ip|${ip}`, 1500, 60_000) || (deviceId && rateLimited(`tts-dev|${deviceId}`, 30, 60_000))) {
     return Response.json({ error: 'too_fast' }, { status: 429, headers: { 'retry-after': '10' } })
   }
 

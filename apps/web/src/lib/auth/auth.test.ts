@@ -143,16 +143,27 @@ describe('QR kartla giriş', () => {
     expect(await loginWithQr(db, { u: 'ogretmen.qr', k: secret.secret }, 'ip-2')).toMatchObject({ ok: false, code: 'bad_credentials' })
     expect(await loginWithQr(db, { u: 'minik.ali', k: 'kisa' }, 'ip-2')).toMatchObject({ ok: false, code: 'invalid_input' })
   })
-  it('kullanıcı başına hız sınırı: doğru kod bile sınırdan sonra reddedilir', async () => {
+  it('kullanıcı başına başarısız deneme sınırı: doğru kod bile sınırdan sonra reddedilir', async () => {
     const t = 5_000_000
-    for (let i = 0; i < QR_LIMIT.perUser; i++) await loginWithQr(db, { u: 'minik.ali', k: createQrCredentials().secret }, `ip-rl-${i}`, t)
+    for (let i = 0; i < QR_LIMIT.perUserFail; i++) await loginWithQr(db, { u: 'minik.ali', k: createQrCredentials().secret }, `ip-rl-${i}`, t)
     expect(await loginWithQr(db, { u: 'minik.ali', k: secret.secret }, 'ip-rl-x', t)).toMatchObject({ ok: false, code: 'rate_limited' })
     expect((await loginWithQr(db, { u: 'minik.ali', k: secret.secret }, 'ip-rl-x', t + QR_LIMIT.windowMs + 1)).ok).toBe(true)
   })
-  it('IP başına hız sınırı', async () => {
+  it('okul ağı: aynı IP\'den çok sayıda BAŞARILI giriş sınırlanmaz', async () => {
+    const t = 7_000_000
+    for (let i = 0; i < 50; i++) {
+      expect((await loginWithQr(db, { u: 'minik.ali', k: secret.secret }, 'okul-nat', t + i)).ok).toBe(true)
+    }
+  })
+  it('IP başına başarısız deneme sınırı (farklı kullanıcılarla tarama)', async () => {
     const t = 9_000_000
-    for (let i = 0; i < QR_LIMIT.perIp; i++) await loginWithQr(db, { u: `deneme-${i}`, k: secret.secret }, 'ip-saldiri', t)
+    for (let i = 0; i < QR_LIMIT.perIpFail; i++) await loginWithQr(db, { u: `deneme-${i}`, k: secret.secret }, 'ip-saldiri', t)
     expect(await loginWithQr(db, { u: 'minik.ali', k: secret.secret }, 'ip-saldiri', t)).toMatchObject({ ok: false, code: 'rate_limited' })
+  })
+  it('IP emniyet tavanı: başarılılar dahil tavan aşılınca reddeder', async () => {
+    const t = 11_000_000
+    for (let i = 0; i < QR_LIMIT.ipCeiling; i++) await loginWithQr(db, { u: 'minik.ali', k: secret.secret }, 'ip-tavan', t)
+    expect(await loginWithQr(db, { u: 'minik.ali', k: secret.secret }, 'ip-tavan', t)).toMatchObject({ ok: false, code: 'rate_limited' })
   })
 })
 

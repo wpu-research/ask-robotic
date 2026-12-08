@@ -1,3 +1,4 @@
+import { ipOf } from '@/lib/auth/http'
 // Ödeme sağlayıcısı soyutlaması. Akış (barındırılan ödeme sayfası):
 //   1) POST /api/odeme/baslat → payments satırı 'pending' → provider.initialize → redirectUrl (sağlayıcının sayfası)
 //   2) Kullanıcı ödeme sayfasında öder → sağlayıcı callback'imize döner (yalnız bir token/ref ile)
@@ -59,4 +60,4 @@ export function publicOrigin(req: Request) {
   return new URL(req.url).origin
 }
 
-export const clientIp = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1'
+export const clientIp = (req: Request) => { const ip = ipOf(req); return ip === 'unknown' ? '127.0.0.1' : ip }
