@@ -7,7 +7,7 @@
 | Giriş adresi | `https://robotix.macademia.com.tr/sinav` |
 | Sınav adı | `MOCK` |
 | Giriş kodu | `MOCK01` |
-| Süre | Her öğrenci için girişten itibaren 90 dakika |
+| Süre | Süresiz ("No time limit"). Eski 90 dakikalık kural kaldırıldı; kod değişikliği yerelde hazır, canlı dağıtım ve canlı doğrulama beklemede |
 | İçerik | Tek örnek proje, 100 puan; çoktan seçmeli/tanım bölümü yok |
 | Soru | `mock01` — Button-Controlled Status LED (Practice Only) |
 | Oturum ID | `ed5053bd-8fb0-4319-82d3-8e114593e957` |

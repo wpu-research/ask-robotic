@@ -10,6 +10,7 @@ import { examProject } from './projects'
 import { DEFINITION_BANK, MCQ_BANK } from './questions'
 import { totalScore, type ExamAttempt, type ExamSession } from './service'
 import type { ProjectGrade } from './types'
+import { durationLabel, isUntimed } from './timing'
 import { svgToPng } from './circuit-image'
 
 const A4: [number, number] = [595.28, 841.89]
@@ -173,12 +174,14 @@ function cover(doc: PDFDocument, f: Fonts, s: ExamSession, a: ExamAttempt, cols:
   const rows: Array<Array<[string, number]>> = [
     [['Faculty-School: Faculty of Engineering-Architecture', 0.5], [`Academic Year: ${ay}`, 0.22], [`Term: ${box('Fall')} Fall ${box('Spring')} Spring ${box('Summer')} Summer`, 0.28]],
     [['Course Code and Name: ESOF323 Robotics', 1]],
-    [[`Exam Type: ${tb('Midterm')} Midterm ${tb('Final')} Final ${tb('Other')} Other`, 0.5], [`Exam Date: ${fmtDate(date)}`, 0.22], [`Exam Duration: ${s.durationMin} mins`, 0.28]],
+    [[`Exam Type: ${tb('Midterm')} Midterm ${tb('Final')} Final ${tb('Other')} Other`, 0.5], [`Exam Date: ${fmtDate(date)}`, 0.22], [`Exam Duration: ${durationLabel(s.config, s.durationMin, 'mins')}`, 0.28]],
     [[[
       '*This exam is taken online in the MacademiaX lab (robotix.macademia.com.tr). Only the exam window may be used; leaving the window is recorded.',
       '*Your personal information (Name, Surname, Student Number) must be entered correctly for your answers to be evaluated.',
       '*All kinds of unethical conducts including cheating or attempts to cheat and all kinds of communications during the exams are illegal actions. If and when conducted necessary actions will be taken against such conducts in line with the relevant articles of the Student Disciplinary Regulations of Higher Education Council and your exam will be considered invalid.',
-      '*No extra time will be given to students during the exam. When the time is up, the last saved answers are submitted automatically.',
+      isUntimed(s.config)
+        ? '*Mock practice: No time limit. Resume saved work in the same browser while the session is open. Submit manually when ready; the instructor can also close the session and submit all work.'
+        : '*No extra time will be given to students during the exam. When the time is up, the last saved answers are submitted automatically.',
       'I HAVE READ and UNDERSTOOD the EXAM RULES.',
     ].join('\n'), 1]],
     [[`Name-Surname: ${a.studentName}`, 0.65], [`Student Number: ${a.studentNo}`, 0.35]],

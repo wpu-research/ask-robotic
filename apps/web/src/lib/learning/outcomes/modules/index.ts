@@ -15,6 +15,7 @@ import * as MIKRO_2 from './mikro-2'
 import * as OYUN_1 from './oyun-1'
 import * as OYUN_2 from './oyun-2'
 import * as YZ_1 from './yz-1'
+import * as RG_1 from './rg-1'
 
 export const MODULE_OUTCOMES = [
   ...moduleOutcomes(SCRATCHJR_1.COURSE, SCRATCHJR_1.WEEKS),
@@ -32,4 +33,5 @@ export const MODULE_OUTCOMES = [
   ...moduleOutcomes(OYUN_1.COURSE, OYUN_1.WEEKS),
   ...moduleOutcomes(OYUN_2.COURSE, OYUN_2.WEEKS),
   ...moduleOutcomes(YZ_1.COURSE, YZ_1.WEEKS),
+  ...moduleOutcomes(RG_1.COURSE, RG_1.WEEKS),
 ]

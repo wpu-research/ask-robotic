@@ -360,6 +360,11 @@ export const SKILLS: readonly Skill[] = [
   { id: 'yz-komsu', label: 'En yakın komşu fikri', area: 'Yapay zekâ (tanış)', description: 'Yeni bir örneğin en benzer örneklerine bakılarak sınıflandığını ve k sayısının etkisini açıklar.' },
   { id: 'yz-veri-kalitesi', label: 'Veri kalitesi ve önyargı', area: 'Yapay zekâ (tanış)', description: 'Eksik, dengesiz ya da yanlış etiketli verinin modeli yanıltacağını fark eder.' },
   { id: 'yz-hata-turleri', label: 'Hata türleri ve eşik', area: 'Yapay zekâ (tanış)', description: 'Modelin iki farklı hata yapabildiğini ve eşiğin bu hataları nasıl değiştirdiğini açıklar.' },
+  { id: 'rg-algoritma', label: 'Algoritma ve sıra', area: 'Robot gibi düşün', description: 'Bir işi sıralı adımlara böler ve sırayı değiştirince sonucun değiştiğini gösterir.' },
+  { id: 'rg-oruntu', label: 'Örüntü ve tekrar', area: 'Robot gibi düşün', description: 'Örüntüdeki tekrar eden birimi bulur, sıradakini tahmin eder ve tekrarı kısa yazar.' },
+  { id: 'rg-yon', label: 'Yön komutları', area: 'Robot gibi düşün', description: 'İleri, sağa dön ve sola dön komutlarıyla robotu ızgarada yürütür.' },
+  { id: 'rg-hata-ayikla', label: 'Hata bulma', area: 'Robot gibi düşün', description: 'Komut dizisindeki hatalı adımı bulur ve düzeltir.' },
+  { id: 'rg-ornek-ogren', label: 'Makine örnekten öğrenir', area: 'Robot gibi düşün', description: 'Makinenin etiketli örneklerden öğrendiğini, az ya da yanlış örneğin onu yanıltacağını ve son kararın insanda olduğunu bilir.' },
   { id: 'yz-sorumlu', label: 'Sorumlu kullanım', area: 'Yapay zekâ (tanış)', description: 'Yapay zekâ çıktısını sorgular, kişisel veriyi korur ve son kararın insanda kaldığını bilir.' },
 ]
 
@@ -430,6 +435,10 @@ export const LESSON_SKILLS: Readonly<Record<string, readonly string[]>> = {
   'yapay-zeka-tanis:1:2': ['yz-etiketli-veri', 'yz-komsu', 'yz-kural-ornek'],
   'yapay-zeka-tanis:1:3': ['yz-veri-kalitesi', 'yz-etiketli-veri', 'yz-hata-turleri'],
   'yapay-zeka-tanis:1:4': ['yz-sorumlu', 'yz-veri-kalitesi', 'yz-hata-turleri', 'yz-komsu'],
+  'robot-gibi-dusun:1:1': ['rg-algoritma', 'rg-hata-ayikla'],
+  'robot-gibi-dusun:1:2': ['rg-oruntu', 'rg-algoritma'],
+  'robot-gibi-dusun:1:3': ['rg-yon', 'rg-hata-ayikla'],
+  'robot-gibi-dusun:1:4': ['rg-ornek-ogren', 'rg-hata-ayikla'],
   'arduino-temelleri:2:1': ['digital-in', 'digital-out', 'circuit-wiring', 'prog-debug', 'elec-ohm'],
   'arduino-temelleri:2:2': ['prog-conditions', 'prog-logic', 'digital-in', 'digital-out', 'prog-debug'],
   'arduino-temelleri:2:3': ['input-debounce', 'digital-in', 'digital-out', 'prog-timing', 'prog-debug', 'prog-state', 'prog-conditions'],

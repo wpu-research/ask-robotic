@@ -259,6 +259,11 @@ export const LESSON_TITLES_EN: Record<string, string> = {
   "yapay-zeka-tanis:1:2": "Nearest neighbour: look at the similar ones",
   "yapay-zeka-tanis:1:3": "Good data, good model; bad data, bad model",
   "yapay-zeka-tanis:1:4": "Project: My own small classifier and responsible use",
+  // robot-gibi-dusun
+  "robot-gibi-dusun:1:1": "Order matters: the morning routine",
+  "robot-gibi-dusun:1:2": "Pattern detective",
+  "robot-gibi-dusun:1:3": "Walking a robot with direction commands",
+  "robot-gibi-dusun:1:4": "Project: How does a machine learn? A sorting game",
 }
 
 /** Dersin kaynak anahtarı: "modül-slug:hafta:ders" (sıralar 1'den başlar). */

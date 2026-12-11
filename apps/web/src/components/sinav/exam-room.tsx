@@ -23,6 +23,7 @@ export function ExamRoom() {
   const [mcq, setMcq] = useState<Record<string, number>>({})
   const [definition, setDefinition] = useState('')
   const [left, setLeft] = useState(Infinity)
+  const [untimed, setUntimed] = useState(false)
   const [save, setSave] = useState<{ state: SaveState; at?: string; msg?: string }>({ state: 'idle' })
   const [submitted, setSubmitted] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -79,6 +80,7 @@ export function ExamRoom() {
       const status = (kind === 'view' || kind === 'status' ? b : b.status) as AttemptStatus
       const previousReopenVersion = clock.current.status?.reopenVersion
       if (!status || !clock.current.accept(status, ticket)) throw new Error('Invalid status – will retry')
+      setUntimed(status.untimed)
       setLeft(clock.current.remainingMs())
       if (kind === 'view') {
         const v = b as StudentView
@@ -206,7 +208,7 @@ export function ExamRoom() {
 
   const answered = view.mcq.filter((q) => mcq[q.id] !== undefined).length
   const cfg = view.session.config
-  const lowTime = Number.isFinite(left) && left < 5 * 60_000
+  const lowTime = !untimed && Number.isFinite(left) && left < 5 * 60_000
   const hasMcq = view.mcq.length > 0
   const hasDef = cfg.definitionPoints > 0
 
@@ -228,7 +230,7 @@ export function ExamRoom() {
           <span className={`exam-save exam-save-${save.state}`} title={save.msg}>
             {reloading ? 'Reloading saved work…' : save.state === 'saving' ? 'Saving…' : save.state === 'saved' ? `Saved ${save.at}` : save.state === 'error' ? save.msg : 'Autosave on'}
           </span>
-          <span className={`exam-timer${lowTime ? ' low' : ''}`} aria-live="polite">{Number.isFinite(left) ? fmt(left) : 'Syncing…'}</span>
+          <span className={`exam-timer${lowTime ? ' low' : ''}`} aria-live="polite">{untimed ? 'No time limit' : Number.isFinite(left) ? fmt(left) : 'Syncing…'}</span>
           <button className="btn btn-primary" disabled={submitting || reloading} onClick={() => setConfirm(true)}>Submit</button>
         </div>
       </header>

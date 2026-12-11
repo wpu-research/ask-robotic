@@ -108,6 +108,9 @@ export const KAZANIM_DEGER: Readonly<Record<string, readonly KazanimSatiri[]>> =
   'yapay-zeka-tanis': [
     r('mahremiyet', 'Yapay zekâ araçlarına adını, okulunu, adresini ve fotoğrafını yazmaz.', 'Kendi küçük sınıflandırıcısını kurar ve sorumlu kullanım listesini sınıfla karşılaştırır.'),
   ],
+  'robot-gibi-dusun': [
+    r('sabir', 'Robot rolündeki arkadaşının komutu bitirmesini bekler, hatayı birlikte arar.', 'Komut kartlarıyla sıralı bir algoritma ve yön komutları yazar, makineyi örneklerle eğitir.'),
+  ],
 }
 
 export const kazanimFor = (moduleSlug: string, weekPosition: number): KazanimSatiri | null =>

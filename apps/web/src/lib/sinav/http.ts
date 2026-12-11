@@ -2,7 +2,8 @@
 import { cookies } from 'next/headers'
 import { getAdminUser } from '@/lib/auth/admin'
 import { getDb } from '@/lib/db'
-import { attemptByToken, EXAM_COOKIE, ExamError, getSession } from './service'
+import { attemptByToken, EXAM_COOKIE, ExamError, getSession, type ExamSession } from './service'
+import { isUntimed } from './timing'
 import './grader'
 
 export const noStore = { 'Cache-Control': 'no-store' }
@@ -27,20 +28,45 @@ export const body = async (req: Request) => {
 
 export async function examToken() { return (await cookies()).get(EXAM_COOKIE)?.value ?? null }
 
-export async function setExamToken(token: string) {
+export const mockResumeCookieName = (attemptId: string) => `ask_mock_${attemptId}`
+const MOCK_RESUME_COOKIE = /^ask_mock_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/
+
+/** Read only for an explicit join, never as a fallback for currentAttempt/GETs. */
+export async function mockResumeTokens(): Promise<ReadonlyMap<string, string>> {
+  const tokens = new Map<string, string>()
+  for (const { name, value } of (await cookies()).getAll()) {
+    const match = MOCK_RESUME_COOKIE.exec(name)
+    if (match && value) tokens.set(match[1], value)
+  }
+  return tokens
+}
+
+/** Only explicit POST joins may change the active exam cookie. */
+export async function setExamToken(token: string, session: ExamSession) {
   (await cookies()).set(EXAM_COOKIE, token, {
-    httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24,
+    httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/',
+    maxAge: 60 * 60 * 24 * (isUntimed(session.config) ? 365 : 1),
+  })
+}
+
+/** Route handlers only, after authentication. A delayed GET must never switch the active exam. */
+export async function renewPracticeToken(token: string, session: ExamSession, attemptId: string) {
+  if (!isUntimed(session.config)) return
+  (await cookies()).set(mockResumeCookieName(attemptId), token, {
+    httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
+    path: '/api/sinav', maxAge: 60 * 60 * 24 * 365,
   })
 }
 
 /** Çerezdeki giriş ve oturumu; yoksa 401. */
 export async function currentAttempt() {
   const db = getDb()
-  const a = await attemptByToken(db, await examToken())
-  if (!a) throw new ExamError(401, 'No active exam on this device')
+  const token = await examToken()
+  const a = await attemptByToken(db, token)
+  if (!a || !token) throw new ExamError(401, 'No active exam on this device')
   const s = await getSession(db, a.sessionId)
   if (!s) throw new ExamError(404, 'Exam not found')
-  return { db, a, s }
+  return { db, a, s, token }
 }
 
 export async function requireAdmin() {

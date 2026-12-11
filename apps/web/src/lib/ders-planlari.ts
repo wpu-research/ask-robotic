@@ -185,8 +185,11 @@ const run = (week: number, lessons: number[]): Array<readonly [number, number]> 
 export const CORE_KADEMELER: readonly CoreKademe[] = [
   {
     key: 'ilkokul-1-2', label: '1-2. sınıf', grades: '1-2. sınıf (5-7 yaş)',
-    segments: [{ course: 'scratchjr', picks: [...run(1, [1, 2]), ...run(2, [1, 2]), ...run(3, [1, 2]), ...run(4, [1, 2]), ...run(5, [1])] }],
-    rationale: 'Bu yaşta tek kurs var (Blokla Kodlamaya İlk Adım). Sıra, tekrar, olay, sahne kavramları sırayla verilir; 9 ders çekirdek, haftanın 5. dersi olan final projesi (40 dk) sığmadığı için zenginleştirmede. İçerik yaklaşık yarım dönemliktir: kalan haftalar tekrar ve proje için ayrılır. MEB BTY programı 5. sınıftan başladığı için bu kademede kazanım eşlemesi yoktur.',
+    segments: [
+      { course: 'robot-gibi-dusun', picks: run(1, [1, 2, 3, 4]) },
+      { course: 'scratchjr', picks: [...run(1, [1, 2]), ...run(2, [1, 2]), ...run(3, [1, 2]), ...run(4, [1, 2]), ...run(5, [1])] },
+    ],
+    rationale: 'Önce kitsiz, kâğıt ve beden etkinlikli Robot Gibi Düşün (4 ders: sıra, örüntü, yön komutları, makine örnekten öğrenir) ekransız temeli kurar; sonra Blokla Kodlamaya İlk Adım (ScratchJr) sıra, tekrar, olay, sahne kavramlarını ekranda verir. 4 + 9 = 13 ders çekirdek; ScratchJr\'nin haftanın 5. dersi olan final projesi (40 dk) sığmadığı için zenginleştirmede. MEB BTY programı 5. sınıftan başladığı için bu kademede kazanım eşlemesi yoktur.',
   },
   {
     key: 'ilkokul-3-4', label: '3-4. sınıf', grades: '3-4. sınıf (8-10 yaş)',

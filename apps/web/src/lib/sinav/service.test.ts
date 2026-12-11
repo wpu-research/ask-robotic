@@ -7,7 +7,7 @@ import { DEFINITION_BANK, MCQ_BANK } from './questions'
 import {
   attemptByToken, createSession, ExamError, extendAttempt, finalize, getAttempt, gradingIdle, listAttempts, saveAttempt,
   setGrader, setSessionStatus, startAttempt, studentView, submitAttempt, allowRelogin, totalScore, attemptStatus, LIMITS, enqueuePending,
-  DEFAULT_CONFIG, listSessions, type ExamConfig,
+  DEFAULT_CONFIG, getSession, listSessions, type ExamConfig,
 } from './service'
 
 let db: Db
@@ -136,25 +136,28 @@ describe.skipIf(EXAM_PROJECTS.length === 0)('sınav servisi', () => {
 
   it('compact status exposes only timing and submission state', async () => {
     const a = await fresh()
-    expect(Object.keys(attemptStatus(a)).sort()).toEqual(['attemptId', 'deadlineAt', 'reopenVersion', 'serverNow', 'submitted', 'submittedAt', 'writeVersion'])
-    expect(Date.parse(attemptStatus(a).serverNow)).toBeLessThanOrEqual(Date.now())
+    const s = (await getSession(db, a.sessionId))!
+    expect(Object.keys(attemptStatus(a, s)).sort()).toEqual(['attemptId', 'deadlineAt', 'reopenVersion', 'serverNow', 'submitted', 'submittedAt', 'untimed', 'writeVersion'])
+    expect(attemptStatus(a, s).untimed).toBe(false)
+    expect(Date.parse(attemptStatus(a, s).serverNow)).toBeLessThanOrEqual(Date.now())
   })
 
   it('preserves a monotonic reopening marker across saves without changing active-extension semantics', async () => {
     const a = await fresh()
-    expect(attemptStatus(a).reopenVersion).toBe(0)
+    const s = (await getSession(db, a.sessionId))!
+    expect(attemptStatus(a, s).reopenVersion).toBe(0)
     await extendAttempt(db, a.id, 1)
-    expect(attemptStatus((await getAttempt(db, a.id))!).reopenVersion).toBe(0)
+    expect(attemptStatus((await getAttempt(db, a.id))!, s).reopenVersion).toBe(0)
     await finalize(db, a.id)
     await extendAttempt(db, a.id, 1)
     const reopened = (await getAttempt(db, a.id))!
-    expect(attemptStatus(reopened).reopenVersion).toBe(1)
+    expect(attemptStatus(reopened, s).reopenVersion).toBe(1)
     await saveAttempt(db, reopened, { code: 'reopened work', blur: 2, pastes: 1 })
     const saved = (await getAttempt(db, a.id))!
     expect(saved.flags).toEqual({ blur: 2, pastes: 1, reopenVersion: 1, writeVersion: 1 })
     await finalize(db, a.id)
     await extendAttempt(db, a.id, 1)
-    expect(attemptStatus((await getAttempt(db, a.id))!).reopenVersion).toBe(2)
+    expect(attemptStatus((await getAttempt(db, a.id))!, s).reopenVersion).toBe(2)
   })
 
   it('automatic submission never authorizes from the browser/snapshot deadline', async () => {
@@ -351,6 +354,7 @@ describe('practice-only project mode', () => {
       expect(a.deadlineAt.getTime() - a.startedAt.getTime()).toBeGreaterThan(89 * 60_000)
       expect(a.deadlineAt.getTime() - a.startedAt.getTime()).toBeLessThanOrEqual(91 * 60_000)
       const view = studentView(a, s)
+      expect(view.untimed).toBe(true)
       expect(view.project).toEqual(studentView(rows[0], s).project)
       expect(view.project.brief).toContain('PRACTICE ONLY')
       expect(view.project.brief).toContain('NOT appear in the real exam')
@@ -428,5 +432,197 @@ describe('practice-only project mode', () => {
       title: 'Invalid mode', durationMin: 90, config: { projectMode } as Partial<ExamConfig>,
     })).rejects.toMatchObject({ status: 400, message: 'Invalid project mode' })
     expect((await listSessions(db)).length).toBe(before)
+  })
+})
+
+describe('untimed mock attempts', () => {
+  const practice = async () => {
+    const s = await createSession(db, { title: 'Practice', durationMin: 90, config: { projectMode: 'mock' } })
+    await setSessionStatus(db, s.id, 'open')
+    const input = { code: s.code, studentNo: 'UNTIMED', studentName: 'Practice Student' }
+    const joined = await startAttempt(db, input)
+    const a = await deadline(joined.attemptId, Date.UTC(2001, 0, 1))
+    return { s, input, joined, a }
+  }
+
+  it('saves and resumes existing expired mock work without moving its deadline or relaxing ownership', async () => {
+    const { s, a, joined, input } = await practice()
+    const circuit = MOCK_PROJECT.solution().circuit
+    const result = await saveAttempt(db, a, {
+      code: 'saved years later', circuit, definition: 'notes',
+      blur: 2, expectedDeadlineAt: a.deadlineAt.toISOString(), expectedWriteVersion: 0,
+    })
+    expect(result).toMatchObject({ saved: true, transitioned: false, status: { untimed: true, submitted: false, writeVersion: 1, deadlineAt: a.deadlineAt.toISOString() } })
+    const resumed = await startAttempt(db, input, joined.token)
+    expect(resumed.attemptId).toBe(a.id)
+    expect(resumed.token).toBe(joined.token)
+    const saved = (await attemptByToken(db, joined.token))!
+    expect(studentView(saved, s)).toMatchObject({ untimed: true, code: 'saved years later', circuit, answers: { definition: 'notes' } })
+    expect(saved.deadlineAt).toEqual(a.deadlineAt)
+    expect(saved.flags).toEqual({ blur: 2, pastes: 0, writeVersion: 1 })
+    expect(await listAttempts(db, s.id)).toHaveLength(1)
+    await expect(startAttempt(db, input)).rejects.toThrow(/another device/)
+    await allowRelogin(db, a.id)
+    const taken = await startAttempt(db, input)
+    expect(taken.attemptId).toBe(a.id)
+    expect(await attemptByToken(db, joined.token)).toBeNull()
+    await expect(saveAttempt(db, saved, { code: 'old device' })).rejects.toMatchObject({ status: 401 })
+    await expect(submitAttempt(db, saved, {}, 'automatic')).rejects.toMatchObject({ status: 401 })
+  })
+
+  it('ignores automatic requests before/at/after the marker, grace boundary and years later without any writes or grading', async () => {
+    const { a } = await practice()
+    const grade = vi.fn(async () => {})
+    setGrader(grade)
+    const now = vi.spyOn(Date, 'now')
+    for (const offset of [-1, 0, LIMITS.graceMs, LIMITS.graceMs + 1, 50 * 365 * 24 * 3600_000]) {
+      now.mockReturnValue(a.deadlineAt.getTime() + offset)
+      const result = await submitAttempt(db, a, {
+        expectedDeadlineAt: a.deadlineAt.toISOString(), expectedWriteVersion: 0,
+        code: 'must not save', circuit: {}, blur: 100,
+      }, 'automatic')
+      expect(result).toMatchObject({ saved: false, transitioned: false, status: { untimed: true, submitted: false, writeVersion: 0 } })
+      expect(await getAttempt(db, a.id)).toEqual(a)
+    }
+    await gradingIdle()
+    expect(grade).not.toHaveBeenCalled()
+  })
+
+  it('manually saves and submits after the old deadline exactly once; never resets submitted work', async () => {
+    const { a, joined, input, s } = await practice()
+    const grade = vi.fn(async (d: Db, id: string) => {
+      expect(d).toBe(db)
+      expect((await getAttempt(d, id))!).toMatchObject({ code: 'final mock', answers: { definition: 'final answer' } })
+      expect((await getAttempt(d, id))!.submittedAt).not.toBeNull()
+    })
+    setGrader(grade)
+    const body = { code: 'final mock', definition: 'final answer', expectedWriteVersion: 0, expectedDeadlineAt: a.deadlineAt.toISOString() }
+    const results = await Promise.all([submitAttempt(db, a, body, 'manual'), submitAttempt(db, a, body, 'manual')])
+    await gradingIdle()
+    expect(results.filter((r) => r.transitioned)).toHaveLength(1)
+    expect(results.every((r) => r.status.untimed && r.status.submitted)).toBe(true)
+    expect(grade).toHaveBeenCalledTimes(1)
+    const submitted = (await getAttempt(db, a.id))!
+    await submitAttempt(db, a, { code: 'late auto' }, 'automatic')
+    await submitAttempt(db, a, { code: 'duplicate' }, 'manual')
+    await expect(saveAttempt(db, a, { code: 'late save' })).rejects.toThrow(/Already submitted/)
+    await startAttempt(db, input, joined.token)
+    expect(studentView((await getAttempt(db, a.id))!, s).submitted).toBe(true)
+    expect(await getAttempt(db, a.id)).toEqual(submitted)
+    await gradingIdle()
+    expect(grade).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects invalid mock payloads after the old deadline without finalizing or altering saved work', async () => {
+    const { a } = await practice()
+    const grade = vi.fn(async () => {})
+    setGrader(grade)
+    await expect(saveAttempt(db, a, { circuit: {} })).rejects.toMatchObject({ status: 400 })
+    await expect(submitAttempt(db, a, { code: 'x'.repeat(LIMITS.code + 1) }, 'manual')).rejects.toMatchObject({ status: 413 })
+    expect(await getAttempt(db, a.id)).toEqual(a)
+    await gradingIdle()
+    expect(grade).not.toHaveBeenCalled()
+  })
+
+  it('preserves write-version and reopened deadline guards for saves and both submission modes', async () => {
+    const { a } = await practice()
+    const initial = { expectedWriteVersion: 0, expectedDeadlineAt: a.deadlineAt.toISOString() }
+    await saveAttempt(db, a, { ...initial, code: 'newer work' })
+    for (const mode of ['save', 'manual', 'automatic'] as const) {
+      const input = { ...initial, code: 'stale work', blur: 100 }
+      const result = mode === 'save' ? await saveAttempt(db, a, input) : await submitAttempt(db, a, input, mode)
+      expect(result).toMatchObject({ saved: false, transitioned: false, status: { untimed: true, writeVersion: 1, submitted: false } })
+    }
+    await finalize(db, a.id)
+    await gradingIdle()
+    await extendAttempt(db, a.id, 1) // Instructor's existing explicit reopening remains available.
+    const reopened = (await getAttempt(db, a.id))!
+    expect(reopened).toMatchObject({ submittedAt: null, code: 'newer work', flags: { reopenVersion: 1 } })
+    for (const mode of ['save', 'manual', 'automatic'] as const) {
+      const input = { expectedWriteVersion: 1, expectedDeadlineAt: a.deadlineAt.toISOString(), code: 'pre-reopening work' }
+      const result = mode === 'save' ? await saveAttempt(db, a, input) : await submitAttempt(db, a, input, mode)
+      expect(result).toMatchObject({ saved: false, transitioned: false, status: { untimed: true, reopenVersion: 1, deadlineAt: reopened.deadlineAt.toISOString() } })
+    }
+    expect(await getAttempt(db, a.id)).toEqual(reopened)
+    expect((await saveAttempt(db, reopened, { expectedWriteVersion: 1, code: 'continued' })).saved).toBe(true)
+  })
+
+  it('loads policy from the stored locked-row session rather than a stale auth snapshot', async () => {
+    const a = await deadline((await fresh()).id, Date.UTC(2001, 0, 1))
+    await db.update(examSessions).set({ config: { ...DEFAULT_CONFIG, projectMode: 'mock' } }).where(eq(examSessions.id, a.sessionId))
+    const result = await saveAttempt(db, a, { code: 'existing practice after policy change' })
+    expect(result).toMatchObject({ saved: true, status: { untimed: true, submitted: false } })
+    expect((await getAttempt(db, a.id))!.deadlineAt).toEqual(a.deadlineAt)
+  })
+
+  it.each([undefined, 'exam'] as const)('keeps a real session titled MOCK timed (%s mode), ignoring forged flags/policy', async (projectMode) => {
+    const s = await createSession(db, { title: 'MOCK', durationMin: 90, config: { projectMode } })
+    await setSessionStatus(db, s.id, 'open')
+    const joined = await startAttempt(db, { code: s.code, studentNo: 'REAL', studentName: 'Real Student' })
+    const a = await deadline(joined.attemptId, Date.UTC(2001, 0, 1))
+    expect(attemptStatus(a, s).untimed).toBe(false)
+    const mock = await practice()
+    const forgedSnapshot = { ...a, sessionId: mock.s.id, projectId: 'mock01', flags: { ...a.flags, untimed: true } }
+    const input = { code: 'forged late work', untimed: true, config: { projectMode: 'mock' } }
+    await expect(saveAttempt(db, forgedSnapshot, input)).rejects.toThrow(/Time is up/)
+    const current = (await getAttempt(db, a.id))!
+    expect(current.submittedAt).not.toBeNull()
+    expect(current.code).toBe(a.code)
+    expect(attemptStatus(current, s).untimed).toBe(false)
+  })
+
+  it('instructor close still submits all mock work, denies new joins and does not reopen submitted attempts', async () => {
+    const { a, s, input } = await practice()
+    await saveAttempt(db, a, { code: 'before closing' })
+    await setSessionStatus(db, s.id, 'closed')
+    await gradingIdle()
+    const closed = (await getAttempt(db, a.id))!
+    expect(closed).toMatchObject({ code: 'before closing', gradeStatus: 'done' })
+    expect(closed.submittedAt).not.toBeNull()
+    await expect(startAttempt(db, { ...input, studentNo: 'LATE' })).rejects.toThrow(/closed/)
+    await expect(saveAttempt(db, a, { code: 'after closing' })).rejects.toThrow(/Already submitted/)
+    await submitAttempt(db, a, { code: 'late auto' }, 'automatic')
+    await setSessionStatus(db, s.id, 'open')
+    expect(await getAttempt(db, a.id)).toEqual(closed)
+  })
+
+  it('accepts a retained token only for the exact mock attempt on explicit join, preserving saved/submitted work', async () => {
+    const { a, s, input, joined } = await practice()
+    await saveAttempt(db, a, { code: 'keep this work' })
+    await finalize(db, a.id)
+    await gradingIdle()
+    const before = await getAttempt(db, a.id)
+    const tokens = new Map([[a.id, joined.token]])
+    const resumed = await startAttempt(db, input, 'another-active-exam-token', tokens)
+    expect(resumed).toMatchObject({ attemptId: a.id, token: joined.token })
+    expect(await getAttempt(db, a.id)).toEqual(before)
+    await expect(startAttempt(db, input)).rejects.toThrow(/already submitted/)
+    await setSessionStatus(db, s.id, 'closed')
+    await expect(startAttempt(db, input, null, tokens)).rejects.toThrow(/closed/)
+  })
+
+  it('rejects wrong-attempt, wrong-token and revoked retained credentials without rotating or resetting work', async () => {
+    const { a, input, joined } = await practice()
+    const other = await startAttempt(db, { ...input, studentNo: 'OTHER-RESUME' })
+    for (const tokens of [
+      new Map([[other.attemptId, joined.token]]),
+      new Map([[a.id, other.token]]),
+      new Map([[a.id, 'invalid-token']]),
+    ]) {
+      await expect(startAttempt(db, input, null, tokens)).rejects.toThrow(/another device/)
+      expect(await getAttempt(db, a.id)).toEqual(a)
+    }
+    await allowRelogin(db, a.id)
+    const taken = await startAttempt(db, input)
+    await expect(startAttempt(db, input, null, new Map([[a.id, joined.token]]))).rejects.toThrow(/another device/)
+    expect((await startAttempt(db, input, null, new Map([[a.id, taken.token]]))).attemptId).toBe(a.id)
+  })
+
+  it.each([undefined, 'exam'] as const)('never permits retained-token authentication for stored real mode %s', async (projectMode) => {
+    const { a, s, input, joined } = await practice()
+    await db.update(examSessions).set({ config: { ...DEFAULT_CONFIG, projectMode } }).where(eq(examSessions.id, s.id))
+    await expect(startAttempt(db, input, null, new Map([[a.id, joined.token]]))).rejects.toThrow(/another device/)
+    // The primary cookie's existing real-exam authentication remains unchanged.
+    expect((await startAttempt(db, input, joined.token)).attemptId).toBe(a.id)
   })
 })

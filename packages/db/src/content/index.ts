@@ -14,6 +14,7 @@ import { modul7 } from './ai-muhendisligi.generated'
 import { modul10 } from './mikro-kart.generated'
 import { modul11 } from './oyun-atolyesi.generated'
 import { modul12 } from './modul-12-yapay-zeka-tanis'
+import { modul13 } from './modul-13-robot-gibi-dusun'
 
 import type { ComponentGuide } from './types'
 import { parcalar } from './parcalar.generated'
@@ -23,4 +24,4 @@ const modul2 = withEnglish(withExtras(modul2Base, modul2Extras), modul2En)
 
 export * from './types'
 export const allComponents: ComponentGuide[] = parcalar
-export const allModules: ModuleContent[] = [modul1, modul2, modul3, modul4, modul5, modul7, modul10, modul11, modul12]
+export const allModules: ModuleContent[] = [modul1, modul2, modul3, modul4, modul5, modul7, modul10, modul11, modul12, modul13]

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { LabEditor } from '@/components/lab/lab-editor'
 import type { Circuit, PartType } from '@/lib/lab/contract'
 import type { ExamConfig } from '@/lib/sinav/service'
+import { durationLabel, isUntimed } from '@/lib/sinav/timing'
 import { downloadExamPdf } from './circuit-svg'
 
 const api = async (url: string, init?: RequestInit & { json?: unknown }) => {
@@ -30,7 +31,7 @@ export function ExamSessions() {
   async function create(e: React.FormEvent) {
     e.preventDefault(); setErr('')
     try {
-      await api('/api/sinav/yonetim', { method: 'POST', json: { title: f.title, durationMin: f.durationMin, config: { projectMode: f.projectMode, mcqCount: f.mcqCount, mcqPoints: f.mcqPoints, definitionPoints: f.definitionPoints, projectPoints: f.projectPoints } } })
+      await api('/api/sinav/yonetim', { method: 'POST', json: { title: f.title, durationMin: mock ? 90 : f.durationMin, config: { projectMode: f.projectMode, mcqCount: f.mcqCount, mcqPoints: f.mcqPoints, definitionPoints: f.definitionPoints, projectPoints: f.projectPoints } } })
       await load()
     } catch (e) { setErr((e as Error).message) }
   }
@@ -48,7 +49,7 @@ export function ExamSessions() {
           <option value="exam">Exam · 25 real projects</option>
           <option value="mock">Practice · one shared mock question</option>
         </select></label>
-        <label>Duration (min)<input type="number" min={10} max={300} value={f.durationMin} onChange={num('durationMin')} /></label>
+        {mock ? <span className="muted">No time limit</span> : <label>Duration (min)<input type="number" min={10} max={300} value={f.durationMin} onChange={num('durationMin')} /></label>}
         <label>MCQ count<input type="number" min={0} max={42} value={f.mcqCount} disabled={mock} onChange={num('mcqCount')} /></label>
         <label>Pts / MCQ<input type="number" min={0} max={20} value={f.mcqPoints} disabled={mock} onChange={num('mcqPoints')} /></label>
         <label>Definition pts<input type="number" min={0} max={50} value={f.definitionPoints} disabled={mock} onChange={num('definitionPoints')} /></label>
@@ -66,7 +67,7 @@ export function ExamSessions() {
               <tr key={s.id}>
                 <td><b style={{ fontFamily: 'monospace', letterSpacing: '.1em' }}>{s.code}</b></td>
                 <td>{s.title}</td><td>{modeLabel(s.config)}</td><td><span className={`exam-pill ${s.status}`}>{s.status}</span></td>
-                <td>{s.durationMin} min</td><td>{new Date(s.createdAt).toLocaleString()}</td>
+                <td>{durationLabel(s.config, s.durationMin)}</td><td>{new Date(s.createdAt).toLocaleString()}</td>
                 <td><Link href={`/sinav/yonetim/${s.id}`}>Manage →</Link></td>
               </tr>
             ))}
@@ -109,6 +110,7 @@ export function ExamLive({ id, projectTitles }: { id: string; projectTitles: Rec
 
   if (!data) return <div className="exam-admin" lang="en">{err ? <p className="exam-error">{err}</p> : <p>Loading…</p>}</div>
   const { session: s, attempts } = data
+  const untimed = isUntimed(s.config)
   const submitted = attempts.filter((a) => a.submittedAt).length
   const now = new Date(data.now).getTime()
 
@@ -119,7 +121,7 @@ export function ExamLive({ id, projectTitles }: { id: string; projectTitles: Rec
         <div>
           <h1>{s.title}</h1>
           <p className="muted">{modeLabel(s.config)}</p>
-          <p className="muted">{s.durationMin} min · {s.config.mcqCount} MCQ × {s.config.mcqPoints} + definition {s.config.definitionPoints} + project {s.config.projectPoints}</p>
+          <p className="muted">{durationLabel(s.config, s.durationMin)} · {s.config.mcqCount} MCQ × {s.config.mcqPoints} + definition {s.config.definitionPoints} + project {s.config.projectPoints}</p>
           <p>Students go to <b>/sinav</b> and enter:</p>
           <div className="exam-code-big">{s.code}</div>
         </div>
@@ -145,7 +147,7 @@ export function ExamLive({ id, projectTitles }: { id: string; projectTitles: Rec
                   <td title={projectTitles[a.projectId]}>{a.projectId} {projectTitles[a.projectId]?.slice(0, 22)}</td>
                   <td className="num">{a.answered}</td><td className="num">{a.definitionChars}</td>
                   <td>{time(a.savedAt)}</td>
-                  <td className="num">{a.submittedAt ? '–' : `${left}m`}</td>
+                  <td className="num">{a.submittedAt ? '–' : untimed ? 'No time limit' : `${left}m`}</td>
                   <td className="num">{a.flags.blur ? <span className={`exam-pill${a.flags.blur > 3 ? ' warn' : ''}`}>{a.flags.blur}{a.flags.pastes ? ` · ${a.flags.pastes}p` : ''}</span> : a.flags.pastes ? `${a.flags.pastes}p` : 0}</td>
                   <td>{a.submittedAt ? <span className="exam-pill">{a.gradeStatus === 'done' ? `submitted ${time(a.submittedAt)}` : a.gradeStatus}</span> : <span className="exam-pill open">writing</span>}{a.allowRelogin && <span className="exam-pill warn"> relogin</span>}</td>
                   <td className="num">{a.mcqScore ?? '–'}</td><td className="num">{a.definitionScore ?? '–'}</td><td className="num">{a.projectScore ?? '–'}</td>
@@ -154,7 +156,8 @@ export function ExamLive({ id, projectTitles }: { id: string; projectTitles: Rec
                     <Link href={`/sinav/yonetim/giris/${a.id}`}>Open</Link>
                     <button className="exam-mini" onClick={() => void pdfOne(a.id)}>PDF</button>
                     <button className="exam-mini" title="Allow the student to log in again on another device" onClick={() => attempt(a.id, { action: 'relogin' })}>Relogin</button>
-                    <button className="exam-mini" onClick={() => { const m = prompt('Extra minutes?', '10'); if (m) void attempt(a.id, { action: 'extend', minutes: Number(m) }) }}>+Time</button>
+                    {!untimed && <button className="exam-mini" onClick={() => { const m = prompt('Extra minutes?', '10'); if (m) void attempt(a.id, { action: 'extend', minutes: Number(m) }) }}>+Time</button>}
+                    {untimed && a.submittedAt && <button className="exam-mini" onClick={() => attempt(a.id, { action: 'extend', minutes: 1 }, `Reopen ${a.studentName}'s submitted practice? Saved work is kept, with no time limit.`)}>Reopen</button>}
                     {!a.submittedAt && <button className="exam-mini" onClick={() => attempt(a.id, { action: 'submit' }, `Submit ${a.studentName}'s exam now?`)}>Submit</button>}
                   </td>
                 </tr>

@@ -157,6 +157,16 @@ export const MODULES_EN: Record<string, ModuleEn> = {
       ['How does a machine learn from examples?', 'My own small classifier'],
     ],
   },
+  'robot-gibi-dusun': {
+    title: 'Think Like a Robot',
+    tagline: 'Order, patterns, direction commands and how a machine learns, all on paper and with your body.',
+    audience: 'Ages 6-8, complete beginners',
+    ages: 'Ages 6-8',
+    callout: 'Every activity is done with paper, pencil and movement. No screen, kit or installation is needed.',
+    weeks: [
+      ['Think step by step, learn from examples', 'I give my friend robot commands'],
+    ],
+  },
 }
 
 /** Modülün dile göre adı. */

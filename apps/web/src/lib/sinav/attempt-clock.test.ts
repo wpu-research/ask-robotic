@@ -4,10 +4,61 @@ import type { AttemptStatus } from './service'
 
 const status = (patch: Partial<AttemptStatus> = {}): AttemptStatus => ({
   attemptId: 'student', serverNow: '2026-11-11T12:00:00.000Z', deadlineAt: '2026-11-11T12:01:00.000Z',
-  submitted: false, submittedAt: null, reopenVersion: 0, writeVersion: 0, ...patch,
+  submitted: false, submittedAt: null, reopenVersion: 0, writeVersion: 0, untimed: false, ...patch,
 })
 
 describe('attempt clock and request coordination', () => {
+  it('never counts down or auto-submits untimed work across wall-clock and monotonic year jumps', () => {
+    let mono = 0
+    const c = new AttemptClock(() => mono)
+    c.accept(status({ untimed: true, deadlineAt: '2000-01-01T00:00:00.000Z' }), 0)
+    const wall = vi.spyOn(Date, 'now')
+    try {
+      for (const year of [1990, 2030, 2099]) {
+        wall.mockReturnValue(Date.UTC(year, 0, 1))
+        mono += 365 * 24 * 3600_000
+        expect(c.remainingMs()).toBe(Infinity)
+        expect(c.shouldSubmit()).toBe(false)
+        expect(c.begin('automatic')).toBeNull()
+      }
+      const save = c.begin('save')!
+      expect(save).not.toBeNull()
+      c.finish(save)
+      expect(c.begin('manual')).not.toBeNull()
+    } finally { wall.mockRestore() }
+  })
+
+  it('drops queued automatic work when the authoritative response declares an existing attempt untimed', () => {
+    const c = new AttemptClock(() => 0)
+    c.accept(status({ deadlineAt: status().serverNow }), 0)
+    const poll = c.begin('status')!
+    expect(c.shouldSubmit()).toBe(true)
+    c.begin('automatic'); c.begin('save'); c.begin('status')
+    c.accept(status({ untimed: true, serverNow: '2035-01-01T00:00:00.000Z' }), poll)
+    c.finish(poll)
+    expect(c.nextPending(false)).toBe('save')
+    expect(c.nextPending(false)).toBe('status')
+    expect(c.nextPending(false)).toBeNull()
+    expect(c.shouldSubmit()).toBe(false)
+  })
+
+  it('retains teacher submission/reopening for untimed work and rejects older timed responses', () => {
+    const c = new AttemptClock(() => 0)
+    c.accept(status({ untimed: true, submitted: true }), 2)
+    expect(c.status?.submitted).toBe(true)
+    expect(c.shouldSubmit()).toBe(false)
+    expect(c.accept(status(), 1)).toBe(false)
+    c.accept(status({ untimed: true, reopenVersion: 1 }), 3)
+    expect(c.status?.submitted).toBe(false)
+    expect(c.remainingMs()).toBe(Infinity)
+    expect(c.begin('manual')).not.toBeNull()
+  })
+
+  it.each([undefined, null, 'true', 1])('rejects missing or malformed untimed status (%s)', (untimed) => {
+    const c = new AttemptClock(() => 0)
+    expect(c.accept({ ...status(), untimed } as unknown as AttemptStatus, 1)).toBe(false)
+  })
+
   it('ignores browser wall-clock skew in either direction', () => {
     let mono = 0
     const c = new AttemptClock(() => mono)

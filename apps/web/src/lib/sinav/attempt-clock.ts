@@ -44,6 +44,7 @@ export class AttemptClock {
 
   accept(status: AttemptStatus, requestId: number): boolean {
     if (requestId < this.accepted || (this.status && status.attemptId !== this.status.attemptId)) return false
+    if (typeof status.untimed !== 'boolean') return false
     const server = Date.parse(status.serverNow), deadline = Date.parse(status.deadlineAt)
     if (!Number.isFinite(server) || !Number.isFinite(deadline)) return false
     this.accepted = requestId
@@ -55,11 +56,11 @@ export class AttemptClock {
   }
 
   remainingMs() {
-    return this.status ? Date.parse(this.status.deadlineAt) - (this.serverTime + Math.max(0, this.monotonicNow() - this.anchor)) : Infinity
+    return this.status && !this.status.untimed ? Date.parse(this.status.deadlineAt) - (this.serverTime + Math.max(0, this.monotonicNow() - this.anchor)) : Infinity
   }
 
   shouldSubmit() {
-    return !!this.status && !this.status.submitted && this.remainingMs() <= 0 && this.monotonicNow() >= this.retryAfter
+    return !!this.status && !this.status.untimed && !this.status.submitted && this.remainingMs() <= 0 && this.monotonicNow() >= this.retryAfter
   }
 }
 

@@ -6,6 +6,7 @@ import { isCircuit, normalizeCircuit } from '@/lib/lab/ops'
 import { examProject, EXAM_PROJECTS } from './projects'
 import { MOCK_PROJECT } from './projects/mock'
 import { DEFINITION_BANK, MCQ_BANK } from './questions'
+import { isUntimed } from './timing'
 
 export type ExamSession = typeof examSessions.$inferSelect
 export type ExamAttempt = typeof examAttempts.$inferSelect
@@ -106,7 +107,7 @@ export async function deleteAttempt(db: Db, attemptId: string) {
 export interface StartInput { code: string; studentNo: string; studentName: string }
 
 /** Girişi başlatır ya da sürdürür. Dönen `token` öğrenci çerezine yazılır. */
-export async function startAttempt(db: Db, input: StartInput, cookieToken?: string | null) {
+export async function startAttempt(db: Db, input: StartInput, cookieToken?: string | null, mockResumeTokens: ReadonlyMap<string, string> = new Map()) {
   const code = input.code.trim().toUpperCase()
   const session = (await db.select().from(examSessions).where(eq(examSessions.code, code)))[0]
   if (!session) throw new ExamError(404, 'Exam code not found')
@@ -116,11 +117,14 @@ export async function startAttempt(db: Db, input: StartInput, cookieToken?: stri
   const studentNo = input.studentNo.trim()
   const existing = (await db.select().from(examAttempts).where(and(eq(examAttempts.sessionId, session.id), eq(examAttempts.studentNo, studentNo))))[0]
   if (existing) {
-    if (cookieToken && hash(cookieToken) === existing.tokenHash) return { attemptId: existing.id, token: cookieToken }
+    if (cookieToken && hash(cookieToken) === existing.tokenHash) return { attemptId: existing.id, token: cookieToken, session }
+    // Explicit joins only: retained cookies cannot authorize real exams or a different attempt.
+    const retainedToken = isUntimed(session.config) ? mockResumeTokens.get(existing.id) : undefined
+    if (retainedToken && hash(retainedToken) === existing.tokenHash) return { attemptId: existing.id, token: retainedToken, session }
     if (existing.allowRelogin) {
       const token = randomBytes(24).toString('base64url')
       await db.update(examAttempts).set({ tokenHash: hash(token), allowRelogin: false, updatedAt: new Date() }).where(eq(examAttempts.id, existing.id))
-      return { attemptId: existing.id, token }
+      return { attemptId: existing.id, token, session }
     }
     if (existing.submittedAt) throw new ExamError(409, 'You have already submitted this exam')
     throw new ExamError(409, 'This student number already started the exam on another device. Ask the instructor to allow re-login.')
@@ -155,11 +159,12 @@ export async function startAttempt(db: Db, input: StartInput, cookieToken?: stri
     sessionId: session.id, studentNo, studentName: input.studentName.trim(), tokenHash: hash(token),
     projectId, mcq, definitionId, answers: { mcq: {}, definition: '' },
     circuit: start.circuit, code: start.code,
+    // Retained for concurrency/submission identity; not a time limit in mock mode.
     deadlineAt: new Date(Date.now() + session.durationMin * 60_000),
     flags: { blur: 0, pastes: 0 },
   }).onConflictDoNothing().returning({ id: examAttempts.id })
   if (!rows[0]) throw new ExamError(409, 'This student number already started the exam')
-  return { attemptId: rows[0].id, token }
+  return { attemptId: rows[0].id, token, session }
 }
 
 export async function attemptByToken(db: Db, token: string | null | undefined) {
@@ -168,11 +173,12 @@ export async function attemptByToken(db: Db, token: string | null | undefined) {
 }
 
 /** Compact, student-safe status. No answers, solutions, tokens or grading internals. */
-export function attemptStatus(a: ExamAttempt) {
+export function attemptStatus(a: ExamAttempt, session: ExamSession) {
   return {
     attemptId: a.id,
     serverNow: new Date().toISOString(),
     deadlineAt: a.deadlineAt.toISOString(),
+    untimed: isUntimed(session.config),
     submitted: !!a.submittedAt,
     submittedAt: a.submittedAt?.toISOString() ?? null,
     reopenVersion: a.flags.reopenVersion ?? 0,
@@ -190,7 +196,7 @@ export function studentView(a: ExamAttempt, session: ExamSession) {
     ? { id: '', term: '', prompt: '' }
     : DEFINITION_BANK.find((d) => d.id === a.definitionId)!
   return {
-    ...attemptStatus(a),
+    ...attemptStatus(a, session),
     session: { title: session.title, config },
     student: { no: a.studentNo, name: a.studentName },
     mcq: a.mcq.map(({ id, order }) => {
@@ -265,32 +271,37 @@ async function writeAttempt(db: Db, snapshot: ExamAttempt, input: SaveInput, mod
   const result = await db.transaction(async (tx) => {
     let a = await lockAttempt(tx, snapshot.id)
     if (a.tokenHash !== snapshot.tokenHash) throw new ExamError(401, 'No active exam on this device')
+    // Read policy after locking the attempt, never from student flags or the auth snapshot.
+    const s = await getSession(tx, a.sessionId)
+    if (!s) throw new ExamError(404, 'Exam not found')
+    const untimed = isUntimed(s.config)
     const expected = input.expectedDeadlineAt ?? snapshot.deadlineAt.toISOString()
-    if (expected !== a.deadlineAt.toISOString()) return { a, saved: false, transitioned: false, expired: false }
+    if (expected !== a.deadlineAt.toISOString()) return { a, s, saved: false, transitioned: false, expired: false }
     if (a.submittedAt) {
       if (mode === 'save') throw new ExamError(409, 'Already submitted')
-      return { a, saved: false, transitioned: false, expired: false }
+      return { a, s, saved: false, transitioned: false, expired: false }
     }
     if (input.expectedWriteVersion !== undefined && input.expectedWriteVersion !== (a.flags.writeVersion ?? 0)) {
-      return { a, saved: false, transitioned: false, expired: false }
+      return { a, s, saved: false, transitioned: false, expired: false }
     }
     const now = Date.now()
-    const expired = now > a.deadlineAt.getTime() + LIMITS.graceMs
-    // An early automatic request is only a status synchronization, never a submission.
-    if (mode === 'automatic' && now < a.deadlineAt.getTime()) {
-      return { a, saved: false, transitioned: false, expired: false }
+    const expired = !untimed && now > a.deadlineAt.getTime() + LIMITS.graceMs
+    // Old browsers may still send automatic requests for mocks, even years later.
+    // These (and early timed requests) only synchronize status: no save or grading.
+    if (mode === 'automatic' && (untimed || now < a.deadlineAt.getTime())) {
+      return { a, s, saved: false, transitioned: false, expired: false }
     }
     if (!expired) {
       a = (await tx.update(examAttempts).set(savedFields(a, input)).where(eq(examAttempts.id, a.id)).returning())[0]
     }
     const transition = mode !== 'save' || expired
     if (transition) a = await finalizeLocked(tx, a)
-    return { a, saved: !expired, transitioned: transition, expired }
+    return { a, s, saved: !expired, transitioned: transition, expired }
   })
   // Transactions have committed before any grading can start.
   if (result.transitioned) enqueueSubmissionGrade(db, result.a)
   if (mode === 'save' && result.expired) throw new ExamError(409, 'Time is up. Your last saved answers were submitted.')
-  return { status: attemptStatus(result.a), saved: result.saved, transitioned: result.transitioned }
+  return { status: attemptStatus(result.a, result.s), saved: result.saved, transitioned: result.transitioned }
 }
 
 export const saveAttempt = (db: Db, a: ExamAttempt, input: SaveInput) => writeAttempt(db, a, input, 'save')

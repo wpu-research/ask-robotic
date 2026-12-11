@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Db } from '@ask/db'
 import { createTestDb } from '@/lib/test-db'
-import { createSession, extendAttempt, finalize, getAttempt, setSessionStatus, startAttempt, studentView } from '@/lib/sinav/service'
+import { createSession, extendAttempt, finalize, getAttempt, getSession, setSessionStatus, startAttempt, studentView } from '@/lib/sinav/service'
 import { GET } from './route'
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined, token: null as string | null }))
@@ -35,7 +35,8 @@ describe('GET /api/sinav/durum', () => {
     const b = await r.json()
     expect(r.status).toBe(200)
     expect(r.headers.get('cache-control')).toBe('no-store')
-    expect(Object.keys(b).sort()).toEqual(['attemptId', 'deadlineAt', 'reopenVersion', 'serverNow', 'submitted', 'submittedAt', 'writeVersion'])
+    expect(Object.keys(b).sort()).toEqual(['attemptId', 'deadlineAt', 'reopenVersion', 'serverNow', 'submitted', 'submittedAt', 'untimed', 'writeVersion'])
+    expect(b.untimed).toBe(false)
     expect(b.attemptId).toBe(attemptId)
     expect(Date.parse(b.serverNow)).toBeGreaterThanOrEqual(before)
     expect(Date.parse(b.serverNow)).toBeLessThanOrEqual(Date.now())
@@ -69,7 +70,7 @@ describe('GET /api/sinav/durum', () => {
 
   it('the full initial view also carries the server clock but no solutions', async () => {
     const a = (await getAttempt(state.db!, attemptId))!
-    const session = await state.db!.query.examSessions.findFirst()
+    const session = await getSession(state.db!, a.sessionId)
     const view = studentView(a, session!)
     expect(view.serverNow).toBeTruthy()
     expect(JSON.stringify(view)).not.toMatch(/"solution"|"rubric"|"tokenHash"|"projectGrade"/)

@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { eq, examAttempts, type Db } from '@ask/db'
+import { eq, examAttempts, examSessions, type Db } from '@ask/db'
 import { createTestDb } from '@/lib/test-db'
 import { createSession, extendAttempt, getAttempt, gradingIdle, setGrader, setSessionStatus, startAttempt } from '@/lib/sinav/service'
 import { POST } from './route'
@@ -94,5 +94,80 @@ describe('POST /api/sinav/teslim', () => {
     const a = (await getAttempt(state.db!, attemptId))!
     expect(a.submittedAt).toBeNull()
     expect(a.code).toBe('saved final')
+  })
+
+  it.each(['save', 'manual', 'automatic'])('ignores forged untimed flags for expired real %s requests', async (mode) => {
+    const a = (await getAttempt(state.db!, attemptId))!
+    await state.db!.update(examSessions).set({ title: 'MOCK', config: { mcqCount: 0, mcqPoints: 0, definitionPoints: 0, projectPoints: 100, projectMode: 'exam' } }).where(eq(examSessions.id, a.sessionId))
+    const deadline = new Date('2001-01-01T00:00:00.000Z')
+    await state.db!.update(examAttempts).set({ deadlineAt: deadline }).where(eq(examAttempts.id, attemptId))
+    const body = { mode, expectedDeadlineAt: deadline.toISOString(), untimed: true, flags: { untimed: true }, config: { projectMode: 'mock' }, code: 'forged late work' }
+    const response = mode === 'save' ? await PUT(request(body)) : await POST(request(body))
+    if (mode === 'save') expect(response.status).toBe(409)
+    else expect(await response.json()).toMatchObject({ saved: false, transitioned: true, status: { submitted: true, untimed: false } })
+    expect((await getAttempt(state.db!, attemptId))!.code).toBe(a.code)
+    expect((await getAttempt(state.db!, attemptId))!.submittedAt).not.toBeNull()
+    await gradingIdle()
+    expect(grade).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('untimed mock mutation APIs', () => {
+  beforeEach(async () => {
+    const db = state.db!
+    const s = await createSession(db, { title: 'Practice', durationMin: 90, config: { projectMode: 'mock' } })
+    await setSessionStatus(db, s.id, 'open')
+    const joined = await startAttempt(db, { code: s.code, studentNo: 'MOCK-API', studentName: 'Mock Student' })
+    state.token = joined.token
+    attemptId = joined.attemptId
+    observedDeadline = '2001-01-01T00:00:00.000Z'
+    await db.update(examAttempts).set({ deadlineAt: new Date(observedDeadline) }).where(eq(examAttempts.id, attemptId))
+  })
+
+  it('accepts expired mock saves but ignores automatic requests completely, including forged timed policy', async () => {
+    const body = { expectedDeadlineAt: observedDeadline, code: 'saved practice' }
+    const save = await PUT(request(body))
+    expect(save.status).toBe(200)
+    expect(save.headers.get('cache-control')).toBe('no-store')
+    expect(await save.json()).toMatchObject({ saved: true, transitioned: false, status: { untimed: true, submitted: false, writeVersion: 1, deadlineAt: observedDeadline } })
+    const before = (await getAttempt(state.db!, attemptId))!
+    const auto = await POST(request({ ...body, mode: 'automatic', expectedWriteVersion: 1, code: 'old browser', untimed: false, config: { projectMode: 'exam' } }))
+    expect(auto.status).toBe(200)
+    expect(await auto.json()).toMatchObject({ saved: false, transitioned: false, status: { untimed: true, submitted: false, writeVersion: 1 } })
+    expect(await getAttempt(state.db!, attemptId)).toEqual(before)
+    await gradingIdle()
+    expect(grade).not.toHaveBeenCalled()
+  })
+
+  it('manually submits expired mock work exactly once and will not reopen it', async () => {
+    const body = { expectedDeadlineAt: observedDeadline, mode: 'manual', code: 'final practice' }
+    const responses = await Promise.all([POST(request(body)), POST(request(body))])
+    const results = await Promise.all(responses.map((r) => r.json()))
+    expect(results.filter((r) => r.transitioned)).toHaveLength(1)
+    expect(results.every((r) => r.status.untimed && r.status.submitted)).toBe(true)
+    await gradingIdle()
+    expect(grade).toHaveBeenCalledTimes(1)
+    expect((await getAttempt(state.db!, attemptId))!.code).toBe('final practice')
+    expect((await PUT(request({ ...body, expectedWriteVersion: 1, code: 'too late' }))).status).toBe(409)
+    const automatic = await POST(request({ ...body, mode: 'automatic', code: 'too late' }))
+    expect(await automatic.json()).toMatchObject({ saved: false, transitioned: false, status: { untimed: true, submitted: true } })
+  })
+
+  it('retains write-version and deadline CAS guards on mock save/manual/automatic requests', async () => {
+    await PUT(request({ expectedDeadlineAt: observedDeadline, code: 'new practice' }))
+    for (const mode of ['save', 'manual', 'automatic']) {
+      const body = { expectedDeadlineAt: observedDeadline, code: 'stale practice', mode }
+      const result = mode === 'save' ? await PUT(request(body)) : await POST(request(body))
+      expect(await result.json()).toMatchObject({ saved: false, transitioned: false, status: { untimed: true, submitted: false, writeVersion: 1 } })
+    }
+    await extendAttempt(state.db!, attemptId, 1)
+    for (const mode of ['save', 'manual', 'automatic']) {
+      const body = { expectedDeadlineAt: observedDeadline, expectedWriteVersion: 1, code: 'stale deadline', mode }
+      const result = mode === 'save' ? await PUT(request(body)) : await POST(request(body))
+      expect(await result.json()).toMatchObject({ saved: false, transitioned: false, status: { untimed: true, submitted: false } })
+    }
+    expect((await getAttempt(state.db!, attemptId))!.code).toBe('new practice')
+    await gradingIdle()
+    expect(grade).not.toHaveBeenCalled()
   })
 })

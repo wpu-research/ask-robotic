@@ -9,7 +9,8 @@ Sınav ekranında site menüsü, arama ve Robi (yapay zekâ) kapalıdır; pencer
 Öğretmen (admin hesabı): `/sinav/yonetim`
 - Sınav oluştur (süre, soru sayısı, puanlar; varsayılan 0 + 0 + 100 = 100) → **Open exam** → kodu tahtaya yaz.
 - Canlı tablo 5 sn'de bir yenilenir: kayıt saati, kalan süre, pencereden çıkma sayısı, puanlar.
-- **Relogin**: öğrenci başka cihaza geçerse bir kez devralma izni. **+Time**: süre uzatma (teslimi geri alır). **Submit**: tek öğrenciyi teslim et.
+- **Relogin**: öğrenci başka cihaza geçerse bir kez devralma izni. Gerçek sınavda **+Time**: süre uzatma (teslimi geri alır).
+  Süresiz MOCK'ta teslim edilmiş giriş için **Reopen** aynı çalışmayı geri açar. **Submit**: tek öğrenciyi teslim et.
 - **Close & submit all**: tüm açık girişleri son kayıtla teslim eder.
 - Öğrenci ayrıntısında: tanım cevabı + rubrik → puan gir; proje hedefleri (✓/✗), derleme hatası, seri çıktı; öğrencinin devresini
   ve kodunu çalıştırabilirsin; gerekirse proje puanını elle düzelt; **Regrade**.
@@ -27,7 +28,7 @@ Test: `cd apps/web && npx vitest run src/lib/sinav` (her projenin çözümü 100
 
 ## MOCK: herkese aynı, gerçek sınavdan ayrı örnek
 
-- **Canlı oturum açık:** adı `MOCK`, giriş kodu **`MOCK01`**, süre 90 dakika.
+- **Canlı oturum açık:** adı `MOCK`, giriş kodu **`MOCK01`**. Bu sürümde MOCK **süresizdir**.
   Giriş: `robotix.macademia.com.tr/sinav`. Yayın ve canlı doğrulama kaydı: [MOCK.md](./MOCK.md).
 - Öğretmen sınav oluştururken **Project mode → Practice · one shared mock question** seçeneğini kullanabilir. Bu mod mevcut JSON
   `config.projectMode: "mock"` alanıyla saklanır; migration gerektirmez.
@@ -36,24 +37,40 @@ Test: `cd apps/web && npx vitest run src/lib/sinav` (her projenin çözümü 100
 - `mock01` ayrı bir alıştırmadır; gerçek sınavın `p01`–`p25` havuzunda yer almaz.
   Gerçek sınavların dengeli atama havuzu hâlâ tam 25 projedir.
 - MOCK yalnız bir proje içerir (100 puan); çoktan seçmeli ve tanım bölümleri sunucuda kapatılır.
+- MOCK ekranı, yönetim paneli ve PDF'te **No time limit** yazılır. Eski 90 dakikalık
+  süre geçse bile kaydetme/devam etme engellenmez; süre nedeniyle otomatik teslim yapılmaz.
+  Eski açık tarayıcıların otomatik teslim istekleri de sunucuda etkisizdir; yeni gösterge için sayfayı yenileyin.
+- Oturum öğretmen kapatmadıkça yeni katılıma açıktır; zamanlanmış kapanış yoktur.
+  Öğrencinin elle **Submit** yapması hâlâ kesin teslimdir. Önceden teslim edilmiş girişler
+  kendiliğinden geri açılmaz; mevcut çalışmalar ve gerçek sınav ayarları değiştirilmez.
 - Oturumun başlığı/kodu modu belirlemez. Eski ve normal sınavlarda mod eksikse gerçek
   sınav havuzu kullanılır; sırf başlığı `MOCK` olan normal bir oturumun davranışı değişmez.
 - Sınav kodunu bilen herkes kendi öğrenci numarası ve ad-soyadıyla girebilir; ayrıca
   site hesabı gerekmez. Aynı öğrenci numarası için mevcut cihaz/devralma kuralları korunur.
+- MOCK giriş çerezi bir yıl saklanır. Kimliği doğrulanmış görünüm/durum sorguları,
+  aktif sınavı değiştirmeden girişe özel bir MOCK devam çerezini bir yıl için yeniler.
+  Önceki bir günlük aktif çerez süresi dolarsa aynı tarayıcıda kod/no/ad-soyadı yeniden
+  girilerek aynı çalışmaya dönülebilir. Çerezler silinirse veya cihaz değiştirilirse
+  öğretmenin **Relogin** izni gerekir. Gerçek sınavın bir günlük çerez süresi değişmez.
 - Örnek projenin kod puanları sınırlı statik sözdizimi göstergeleridir; genel C++
   erişilebilirlik/veri akışı kanıtı değildir. Davranış puanları sonlu benzetim
   senaryolarıyla ölçülür; her olası zamanlama ve kötü niyetli programa karşı tam kanıt sayılmaz.
 
 ## Süre, kayıt ve teslim güvenilirliği
 
-- Öğrenci sayacı sunucunun `serverNow`/`deadlineAt` değerlerine ve tarayıcının monoton geçen süresine dayanır;
+- Süre kuralları yalnız gerçek sınavlarda geçerlidir; açık `config.projectMode: "mock"`
+  oturumları süresizdir. `untimed` değeri sunucudaki oturumdan türetilir; öğrencinin
+  gönderdiği bayraklar veya sınavın adı/kodu süreyi kaldıramaz. Mevcut `deadlineAt` alanı
+  MOCK'ta süre sınırı değil, eşzamanlı kayıt/yeniden açma ve puanlama kimliğinin parçasıdır.
+- Gerçek sınavın öğrenci sayacı sunucunun `serverNow`/`deadlineAt` değerlerine ve tarayıcının monoton geçen süresine dayanır;
   bilgisayarın duvar saatini ileri/geri almak süreyi değiştirmez. Ağ gecikmesi nedeniyle gösterge sunucudan biraz geride kalabilir.
 - Kimliği çerezle doğrulanan, önbelleğe alınmayan `/api/sinav/durum` beş saniyede bir, pencereye dönüşte ve bağlantı
-  yeniden geldiğinde okunur. Yalnız giriş kimliği, sunucu zamanı, son süre, teslim durumu ve kayıt/yeniden açma sürümleri
+  yeniden geldiğinde okunur. Yalnız giriş kimliği, sunucu zamanı, son süre, süresizlik bayrağı, teslim durumu ve kayıt/yeniden açma sürümleri
   döner; cevap/çözüm/puanlama ayrıntısı dönmez.
   Normal durum sorgusu editörü yeniden kurmaz, devreyi/kodu veya kaydedilmemiş cevapları değiştirmez.
 - Süre bitimi `automatic`, öğrencinin onayladığı teslim `manual` olarak gönderilir. Otomatik teslimi yalnız sunucu,
-  güncel son süre gerçekten dolmuşsa kabul eder. Eski son süreyle yola çıkmış kayıt/teslim isteği uzatmayı geçersiz kılamaz;
+  gerçek sınavın güncel son süresi gerçekten dolmuşsa kabul eder; MOCK için asla otomatik teslim geçişi yapmaz.
+  Eski son süreyle yola çıkmış kayıt/teslim isteği uzatmayı geçersiz kılamaz;
   öğrenciye güncel durum döner, bekleyen çalışma korunur. Manuel teslim bu durumda yeniden onaylanır.
 - Kayıt, durum ve teslim istekleri aynı anda çalışmaz; otomatik teslim denemeleri en sık beş saniye arayla yapılır.
   Yavaş bağlantıda bekleyen teslim/kayıt istekleri durum sorgularından önce işlenir; yeni sorgular kayıtları aç bırakamaz.

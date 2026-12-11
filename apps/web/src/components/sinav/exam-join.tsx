@@ -49,7 +49,8 @@ export function ExamJoin({ resume }: { resume: { title: string; student: string 
           <li>You get one robot project: build its circuit and write its Arduino code in the lab.</li>
           <li>Your answers are saved automatically. If your laptop restarts, open this page again on the same browser.</li>
           <li>Leaving the exam window is recorded and reported to the instructor.</li>
-          <li>When time is up, your last saved answers are submitted automatically.</li>
+          <li>Timed exams: when time is up, your last saved answers are submitted automatically.</li>
+          <li>Mock practice: No time limit. Resume saved work on the same browser while the session is open. Submit manually when ready; the instructor can also close the session and submit all work.</li>
         </ul>
       </div>
     </div>
