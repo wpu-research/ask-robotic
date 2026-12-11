@@ -51,6 +51,8 @@ interface Props {
   onSnap: (v: boolean) => void
   /** Tasarım değişince kısaca 'saving', sonra 'saved' (tarayıcıya zaten her değişiklikte yazılır; bu yalnız geri bildirimdir). */
   saveState: 'saving' | 'saved'
+  /** Ana sahnedeki hücre tıklamaları buraya bağlanır (önizlemeyle aynı kurallar). */
+  cellRef?: { current: { onCell(c: number, r: number): void; canDrop(c: number, r: number): boolean } | null }
 }
 
 /** Gövdeye eklenebilen şekiller; MuJoCo'da yerleşik olanlar ve dışbükey çokyüzlüler. */
@@ -70,7 +72,7 @@ const SHAPES: { id: BlockShape; tr: string; en: string }[] = [
   { id: 'onikiyuzlu', tr: 'Onikiyüzlü', en: 'Dodecahedron' },
 ]
 
-export function MurokoCad({ design, onDesign, en, onUndo, onRedo, canUndo, canRedo, block, onBlock, gizmoMode, onGizmoMode, snap, onSnap, saveState, assemblySelected, onAssemblySelect, onAssemblyExample, onAssemblyPreview, assemblyIssues, assemblyAngle, assemblyRequest, secondBlock, onSecondBlock }: Props) {
+export function MurokoCad({ design, onDesign, en, onUndo, onRedo, canUndo, canRedo, block, onBlock, gizmoMode, onGizmoMode, snap, onSnap, saveState, assemblySelected, onAssemblySelect, onAssemblyExample, onAssemblyPreview, assemblyIssues, assemblyAngle, assemblyRequest, secondBlock, onSecondBlock, cellRef }: Props) {
   const L = (tr: string, e: string) => (en ? e : tr)
   const [tab, setTab] = useState<'govde' | 'parca' | 'sablon' | 'assembly'>('govde')
   const [cadMode, setCadMode] = useState<'library' | 'design' | 'boolean' | 'overview'>('library')
@@ -144,6 +146,7 @@ export function MurokoCad({ design, onDesign, en, onUndo, onRedo, canUndo, canRe
     setSelected(hit ? hit.id : null)
   }
   const canDrop = (c: number, r: number) => (tool ? canPlace(design, tool, c, r).ok : false)
+  useEffect(() => { if (cellRef) cellRef.current = { onCell, canDrop } })
 
   const sel = design.parts.find((p) => p.id === selected) ?? null
 

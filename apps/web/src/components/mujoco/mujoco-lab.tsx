@@ -16,6 +16,7 @@ import { MJ_WORKBENCH_SCENES, MJ_REPO, MJ_WASM_REPO, type MjScene } from '@/lib/
 import { localizeScene } from '@/lib/mujoco/names-en'
 import { DESIGN_SCENE_ID, designScene, emptyDesign, loadDesign, saveDesign } from '@/lib/mujoco/design-scene'
 import { MurokoCad } from './mujoco-cad'
+import { createDesignOverlay, type DesignOverlay } from './design-overlay'
 import { createCadGizmo, type CadGizmo, type GizmoMode } from './cad-gizmo'
 import { defaultGovde, normalizeGovde, updateBlock, snapToSurface, extrudeBlock, sliceBlock } from '@/lib/mikro/govde'
 import { canRedo, canUndo, initHistory, present, push, redo, replace, undo } from '@/lib/mikro/history'
@@ -118,6 +119,8 @@ export function MujocoLab() {
   useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current) }, [])
   // Tutamaç geri çağrısı sahne kurulumunda bir kez bağlanır; güncel tasarıma ref'le erişir
   const designRef = useRef(design); designRef.current = design
+  const overlayRef = useRef<DesignOverlay | null>(null)
+  const cellRef = useRef<{ onCell(c: number, r: number): void; canDrop(c: number, r: number): boolean } | null>(null)
   // Kayıtlı tasarım varsa onunla başla: açılışta öğrencinin kendi robotu sahnede olsun
   useEffect(() => {
     const d = loadDesign(); if (!d) return
@@ -225,6 +228,7 @@ export function MujocoLab() {
         g.remove(m)
       }
     }
+    overlayRef.current?.dispose(); overlayRef.current = null
     sim.data.delete(); sim.model.delete()
     simRef.current = null
   }, [])
@@ -247,7 +251,7 @@ export function MujocoLab() {
     acc.current = 0
     readings.current = readAll(sim.channels, sim.data.sensordata)
     tracker.current?.reset(); trace.current.clear(); lastTrace.current = 0
-    syncMeshes(sim)
+    syncMeshes(sim); overlayRef.current?.sync(sim)
   }, [])
 
   const paintWorkbench = useCallback(() => {
@@ -343,7 +347,7 @@ export function MujocoLab() {
           pyBridge.current?.tick(sim.data.time, rd)
         }
       }
-      syncMeshes(sim)
+      syncMeshes(sim); overlayRef.current?.sync(sim)
       if (sceneRef.current.id === DESIGN_SCENE_ID) {
         const node = designRef.current.assembly?.find((candidate) => candidate.id === assemblySelectionRef.current)
         const parent = node?.parent ? sim.mj.mj_name2id(sim.model, 1, `${node.parent}_mount`) : 1
@@ -383,16 +387,32 @@ export function MujocoLab() {
       raycaster.setFromCamera(new THREE.Vector2((event.clientX - bounds.left) / bounds.width * 2 - 1, 1 - (event.clientY - bounds.top) / bounds.height * 2), stage.camera)
       const hit = raycaster.intersectObjects(sim.meshes, true)[0]
       const id = hit?.object.userData.assemblyId as string | undefined
-      if (id) { setAssemblySelected(id); setCadBlock(null); setGizmoMode((mode) => mode === 'scale' ? 'translate' : mode) }
+      if (id) { setAssemblySelected(id); setCadBlock(null); setGizmoMode((mode) => mode === 'scale' ? 'translate' : mode); return }
+      const cell = overlayRef.current?.cellAt(raycaster)
+      if (cell) cellRef.current?.onCell(...cell)
     }
+    const move = (event: PointerEvent) => {
+      const overlay = overlayRef.current
+      if (!overlay) return
+      if (dockRef.current !== 'cad' || event.buttons) { overlay.highlight(null, false); return }
+      const bounds = stage.renderer.domElement.getBoundingClientRect()
+      raycaster.setFromCamera(new THREE.Vector2((event.clientX - bounds.left) / bounds.width * 2 - 1, 1 - (event.clientY - bounds.top) / bounds.height * 2), stage.camera)
+      const cell = overlay.cellAt(raycaster)
+      overlay.highlight(cell, !!cell && !!cellRef.current?.canDrop(...cell))
+    }
+    const leave = () => overlayRef.current?.highlight(null, false)
     const cancel = () => { pointerStart = null }
     stage.renderer.domElement.addEventListener('pointerdown', down)
     stage.renderer.domElement.addEventListener('pointerup', up)
     stage.renderer.domElement.addEventListener('pointercancel', cancel)
+    stage.renderer.domElement.addEventListener('pointermove', move)
+    stage.renderer.domElement.addEventListener('pointerleave', leave)
     return () => {
       stage.renderer.domElement.removeEventListener('pointerdown', down)
       stage.renderer.domElement.removeEventListener('pointerup', up)
       stage.renderer.domElement.removeEventListener('pointercancel', cancel)
+      stage.renderer.domElement.removeEventListener('pointermove', move)
+      stage.renderer.domElement.removeEventListener('pointerleave', leave)
       themeWatch.disconnect()
       colorScheme.removeEventListener('change', paintWorkbench)
       gizmoRef.current?.dispose(); gizmoRef.current = null
@@ -435,6 +455,7 @@ export function MujocoLab() {
           if (id) mesh.traverse((object) => { object.userData.assemblyId = id })
         })
         simRef.current = sim
+        if (sceneRef.current.id === DESIGN_SCENE_ID) overlayRef.current = createDesignOverlay(sim, designRef.current, groupRef.current)
         paintWorkbench()
         const names = channels.map((c) => c.name)
         setChNames(names); setGraphSel(names.slice(0, 2))
@@ -814,7 +835,7 @@ export function MujocoLab() {
           </div>
 
           <div className="mj-dock-body" hidden={dock !== 'cad'}>
-            <MurokoCad design={design} onDesign={changeDesign} en={en}
+            <MurokoCad design={design} onDesign={changeDesign} en={en} cellRef={cellRef}
               secondBlock={secondBlock} onSecondBlock={setSecondBlock}
               assemblyRequest={assemblyRequest}
               assemblySelected={assemblySelected} onAssemblySelect={selectAssembly} onAssemblyExample={openAssemblyExample}
