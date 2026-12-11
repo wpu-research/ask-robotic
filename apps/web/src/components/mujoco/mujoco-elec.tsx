@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { LabCanvas, type Selection } from '@/components/lab/canvas'
 import { PartPicker } from '@/components/lab/part-picker'
 import { type Circuit, type LabState, type PartType } from '@/lib/lab/contract'
-import { addPart } from '@/lib/lab/ops'
+import { addPart, removePart, removeWire } from '@/lib/lab/ops'
 import { type CtrlRange, type WiringPlan } from '@/lib/mujoco/wiring'
 import { WiringPanel } from './wiring-panel'
 import { RobotPartsLibrary } from './robot-parts-library'
@@ -76,7 +76,12 @@ export function MurokoElec({ circuit, onCircuit, plan, onPlan, ranges, channels,
 
       {tab === 'circuit' && (
         <>
-        <div className="mj-bar"><button className={`mj-qbtn${!pinMode ? ' on' : ''}`} onClick={() => setPinMode(false)}>{L('Çalışma alanı', 'Workbench')}</button><button className={`mj-qbtn${pinMode ? ' on' : ''}`} onClick={() => setPinMode(true)}>{L('Pin seç', 'Pick a pin')}</button></div>
+        <div className="mj-bar"><button className={`mj-qbtn${!pinMode ? ' on' : ''}`} onClick={() => setPinMode(false)}>{L('Çalışma alanı', 'Workbench')}</button><button className={`mj-qbtn${pinMode ? ' on' : ''}`} onClick={() => setPinMode(true)}>{L('Pin seç', 'Pick a pin')}</button>
+          <button className="mj-qbtn" data-testid="mujoco-elec-delete" disabled={editLocked || !selection || (selection.kind === 'part' && locked.has(selection.id))}
+            title={L('Seçili parçayı ya da kabloyu sil (Delete tuşu da siler)', 'Delete the selected part or wire (the Delete key works too)')}
+            onClick={() => { if (!selection) return; onCircuit(selection.kind === 'wire' ? removeWire(circuit, selection.id) : removePart(circuit, selection.id)); setSelection(null) }}>
+            🗑 {selection?.kind === 'wire' ? L('Kabloyu sil', 'Delete wire') : L('Parçayı sil', 'Delete part')}
+          </button></div>
         {pinMode ? <PinConnections circuit={circuit} onCircuit={onCircuit} disabled={editLocked} en={en} /> : <p className="muted">{L('Kartlar ve parçalar ana çalışma alanında gösterilir. Pinler arasında sürükleyerek kablo çek; parçaları sürükleyerek yerleştir.', 'Boards and parts appear in the main workspace. Drag between pins to wire them; drag parts to position them.')}</p>}
         <WorkbenchPortal target={workbenchHost}>
         <div className="mj-circuit-workspace">
@@ -89,8 +94,8 @@ export function MurokoElec({ circuit, onCircuit, plan, onPlan, ranges, channels,
             />
           </div>
           <p className="muted">{L(
-            'Parçayı tuvale bırak, sonra bir pinden diğerine sürükleyerek kabloyu çek. Kabloların doğruysa robot hareket eder.',
-            'Drop a part on the canvas, then drag from one pin to another to run a wire. Get the wiring right and the robot moves.')}</p>
+            'Parçayı tuvale bırak, sonra bir pinden diğerine sürükleyerek kabloyu çek. Silmek için parçaya tıkla, Parçayı sil düğmesine ya da Delete tuşuna bas. Kabloların doğruysa robot hareket eder.',
+            'Drop a part on the canvas, then drag from one pin to another to run a wire. To delete, click a part and press Delete part or the Delete key. Get the wiring right and the robot moves.')}</p>
           {(labState?.warnings?.length ?? 0) > 0 && (
             <ul className="mj-warns" data-testid="mujoco-elec-warnings">
               {labState!.warnings.slice(0, 5).map((w, i) => <li key={i}>⚠ {w.message}</li>)}
