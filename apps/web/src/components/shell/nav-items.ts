@@ -35,7 +35,7 @@ export const MACADEMIA_PROGRAMS: Array<{ key: MessageKey; href: string }> = [
 // `soon: true` işaretli öğeler devre dışı görünür ("Yakında"); şu an hepsi aktiftir.
 // `sub`: üstteki öğenin alt bağlantısı (girintili gösterilir). `featured`: öne çıkan ders.
 // Kademeler (2026-12-07 sadeleştirme): İlkokul · Ortaokul · Lise / kolej · İleri · Ortak.
-// ESOF 323 Robotik dersi (/muhendislik/robotik) ve /sinav bilerek menüde yoktur (üniversite dersi için gizli, rotalar çalışır).
+// /sinav bilerek menüde yoktur (rota çalışır).
 export const NAV: NavGroup[] = [
   {
     title: 'İlkokul', key: 'shell.groups.primary', desc: 'shell.groupDesc.primary', tone: 'primary',
@@ -74,6 +74,7 @@ export const NAV: NavGroup[] = [
     title: 'İleri', key: 'shell.groups.advanced', desc: 'shell.groupDesc.advanced', tone: 'advanced',
     items: [
       { href: '/muhendislik', label: 'Mühendislik yolu', key: 'shell.nav.engineering', icon: 'drone' },
+      { href: '/muhendislik/robotik', label: 'Robotik dersi (ESOF 323)', key: 'shell.nav.robotics', icon: 'book', sub: true },
       { href: '/muhendislik/opencv', label: 'Görü (OpenCV)', key: 'shell.nav.opencv', icon: 'eye' },
       { href: '/muhendislik/raspberry-pi', label: 'Raspberry Pi', key: 'shell.nav.rpi', icon: 'code' },
       { href: '/muhendislik/arm-stm32', label: 'STM32', key: 'shell.nav.stm32', icon: 'mikro' },
