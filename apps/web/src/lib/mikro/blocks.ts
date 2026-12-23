@@ -138,6 +138,12 @@ export const SPECS: Spec[] = [
   st('dn_grab', 'donusen', 'yükü {ACTION}', 'bot.load', [drop('ACTION', [['tut', 'grab'], ['bırak', 'release']], 'grab')], { models: ['vinc'], tip: 'Kanca yerdeyken altındaki yükü tutar.' }),
   val('dn_distance', 'donusen', 'mesafe (cm)', 'bot.distance', [], { models: ['insansi', 'kedi', 'arac', 'muzik'], tip: 'İnsansı robotta ve araçta öndeki duvara, kedide ve çalgıda elinin uzaklığı.' }),
   st('rb_lights', 'robot', 'ışıkları {COLOR} yap', 'robot.setLights', [drop('COLOR', LIGHT_OPTS, 'yesil')]),
+  // ---- Robot köpek (dört bacak, 8 servo + PCA9685) ----
+  st('kp_gait', 'robot', '{GAIT} yürüyüşüyle % {P} hızla yürü', 'robot.gait', [drop('GAIT', [['tırıs', 'trot'], ['yürü', 'walk'], ['sürün', 'crawl']], 'trot'), num('P', 50)], { sensor: 'legs', tip: 'Tırıs hızlı ama sallantılı; yürü orta; sürünmede üç ayak hep yerde: yavaş ama kararlı. Eksi hız geri yürütür. Durdurana kadar yürür.' }),
+  st('kp_turn', 'robot', 'adımlayarak {DIR} {DEG} derece dön', 'robot.walkTurn', [drop('DIR', [['sola', 'left'], ['sağa', 'right']], 'left'), num('DEG', 90)], { sensor: 'legs', tip: 'Köpek yerinde adımlayarak döner; açıyı jiroskop (MPU6050) ölçer.' }),
+  st('kp_pose', 'robot', 'robot köpek {POSE}', 'robot.pose', [drop('POSE', [['otursun', 'otur'], ['kalksın', 'kalk'], ['dursun', 'dur']], 'dur')], { sensor: 'legs' }),
+  st('kp_leg', 'robot', '{LEG} bacağın {JOINT} servosunu {DEG} dereceye getir', 'robot.leg', [drop('LEG', [['sol ön', '0'], ['sağ ön', '1'], ['sol arka', '2'], ['sağ arka', '3']], '0'), drop('JOINT', [['kalça', 'hip'], ['diz', 'knee']], 'hip'), num('DEG', 0)], { sensor: 'legs', tip: 'PCA9685 sürücüsüyle tek servoyu çevirir: 0 ayakta duruş açısıdır.' }),
+  val('kp_tilt', 'robot', '{AXIS} eğimi (°)', 'robot.tilt', [drop('AXIS', [['öne-arkaya', 'pitch'], ['yana', 'roll']], 'pitch')], { sensor: 'gyro', tip: 'MPU6050 eğimi: öne-arkaya burun yukarı +. Rampada artar, yürürken sallanır.' }),
 
   // ---- Temel ----
   hat('mk_on_start', 'basic', 'başlangıçta', 'card.onStart', [], 'Program başlayınca bir kez çalışır.'),

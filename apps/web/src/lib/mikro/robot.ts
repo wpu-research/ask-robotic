@@ -7,7 +7,8 @@ import { distToSeg, rayDistance } from '../arena/geometry'
 export type RobotProfileId = 'blok' | 'gezgin' | 'kiskac' | 'rover'
 /** `gripper`: kıskaç (tutma/bırakma ve tutulan nesnenin rengini algılama); araç kutusu süzgeci için sensörlerle birlikte durur. */
 /** `servo`: mesafe sensörünü sağa-sola çeviren servo. `ldr`: sol ve sağ ışık algılayıcı (sahnedeki lambayı görür). `buzzer`: ses. */
-export type RobotSensor = 'distance' | 'color' | 'force' | 'line' | 'gripper' | 'light' | 'gyro' | 'servo' | 'ldr' | 'buzzer'
+/** `legs`: dört bacaklı yürüyüş (robot köpek; kp_* blokları). */
+export type RobotSensor = 'distance' | 'color' | 'force' | 'line' | 'gripper' | 'light' | 'gyro' | 'servo' | 'ldr' | 'buzzer' | 'legs'
 export type FloorColor = 'beyaz' | 'siyah' | 'kirmizi' | 'yesil' | 'mavi' | 'sari'
 export type LightColor = 'kapali' | 'kirmizi' | 'yesil' | 'mavi' | 'sari' | 'beyaz'
 
@@ -45,9 +46,36 @@ export interface RobotProfile {
   rangeCm?: number
   /** Sensör yerleri; verilmeyen sensör hazır gövdelerdeki yerinde durur. */
   mounts?: Partial<Record<'distance' | 'color' | 'line' | 'force' | 'gripper', SensorMount>>
+  /** Kıskaç renk algılayıcısı bağlı değil: tutulan küpün rengi okunamaz (kıskaçlı robot kiti). */
+  noHeldColor?: boolean
   /** 3B görünüm için tasarım (yalnız görüntü; fizik yukarıdaki alanlardan okunur). */
   design?: import('./tasarim').RobotDesign
+  /** Dört bacaklı gövde (robot köpek): verilirse tekerlek modeli yerine yürüyüş modeli kullanılır. */
+  legs?: LegConfig
 }
+
+// ---------------- dört bacaklı yürüyüş (robot köpek) ----------------
+/** Yürüyüş türü: tırıs (çapraz iki bacak birlikte, hızlı ama sallantılı), yürü (sırayla, orta), sürün (üç bacak hep yerde, yavaş ama kararlı). */
+export type GaitType = 'trot' | 'walk' | 'crawl'
+/** Bacak sırası: 0 sol ön, 1 sağ ön, 2 sol arka, 3 sağ arka. Servolar: [b0 kalça, b0 diz, b1 kalça, ...]. */
+export const LEG_NAMES = ['sol ön', 'sağ ön', 'sol arka', 'sağ arka'] as const
+export interface LegConfig {
+  /** 8 servonun durumu: 1 sağlam, 0 bağlı değil (bacak itmez), -1 ters/yanlış kanal (bacak geri iter). */
+  servo: readonly number[]
+  /** %100 hızda tırıs ileri hızı (m/s). */
+  vmax: number
+}
+/** Yürüyüş parametreleri: hız oranı, dönüş hızı (°/s, %100'de), adım sıklığı (Hz), yalpalama genliği (°), devrilme payı (°). */
+export const GAITS: Record<GaitType, { v: number; turn: number; hz: number; sway: number; margin: number }> = {
+  trot: { v: 1, turn: 120, hz: 2.5, sway: 5, margin: 18 },
+  walk: { v: 0.6, turn: 90, hz: 1.6, sway: 3, margin: 24 },
+  crawl: { v: 0.3, turn: 60, hz: 1, sway: 1, margin: 32 },
+}
+/** Bacak servosu kayarsa gövdenin sapma katsayısı (rad / m, bir taraf tamamen güçsüzken). */
+const LEG_DRIFT = 2.4
+/** Rampa: eğimli dikdörtgen bölge; `deg` +x yönünde yokuş yukarı eğim. Kenarlarda 12 cm'lik geçişte eğim yavaşça artar. */
+export interface Ramp { x1: number; y1: number; x2: number; y2: number; deg: number }
+const RAMP_EDGE = 0.12
 
 export const ROBOT_PROFILES: Record<RobotProfileId, RobotProfile> = {
   blok: {
@@ -118,6 +146,8 @@ export interface RobotScene {
   objects?: SceneObject[]
   /** Işık kaynağı (LDR'ler görür); yoksa karanlık. */
   lamp?: { x: number; y: number }
+  /** Eğimli bölgeler (robot köpek IMU'su eğimi ölçer). */
+  ramps?: Ramp[]
   pose: { x: number; y: number; theta: number }
 }
 
@@ -135,6 +165,7 @@ const objWalls = (o: LiveObject): Wall[] => [
 ]
 
 type Command = { kind: 'move'; wheelDeg: number; startL: number; startR: number } | { kind: 'turn'; deg: number; startTheta: number }
+  | { kind: 'walk'; dist: number; start: number }
 
 export class DriveBase {
   readonly profile: RobotProfile
@@ -178,6 +209,22 @@ export class DriveBase {
   servoDeg = 0
   /** Buzzer'ın öttüğü anlar (ms) ve bölge: hedef denetimi için. */
   beeps: Array<{ t: number; x: number; y: number }> = []
+  // ---- yürüyüş durumu (yalnız profile.legs varken) ----
+  gait: GaitType = 'trot'
+  /** Yürüyüş hızı (-100..100, eksi geri); 0 ise dikilir. */
+  gaitSpeed = 0
+  posture: 'kalk' | 'otur' = 'kalk'
+  /** Devrildi: bir daha hareket etmez. */
+  fallen = false
+  /** Bacak servo açıları (derece; kp_bacak). */
+  legDeg: number[] = [0, 0, 0, 0, 0, 0, 0, 0]
+  /** Adım fazı (radyan) ve anlık yalpalama (°). */
+  phase = 0
+  swayDeg = 0
+  /** Robotun kendi saydığı adım yolu (m; komut hızından, kayma bilmeden). */
+  private walkOdo = 0
+  private turnSign = 0
+  private legV = 0
   private cmd: Command | null = null
   /** Tekerlek açılarından tahmin edilen yön (jiroskopsuz dönüş bunu kullanır). */
   private encTheta: number
@@ -204,9 +251,20 @@ export class DriveBase {
     this.powerL = clampPct(left)
     this.powerR = clampPct(right)
   }
-  stop() { this.cmd = null; this.powerL = 0; this.powerR = 0; this.wL = 0; this.wR = 0 }
+  stop() { this.cmd = null; this.powerL = 0; this.powerR = 0; this.wL = 0; this.wR = 0; this.gaitSpeed = 0; this.turnSign = 0; this.legV = 0 }
+  /** Yürüyüşü başlat (sürekli; dur ya da poz bloğuna kadar). */
+  setGait(type: GaitType, speed: number) { this.cmd = null; this.turnSign = 0; this.gait = type; this.gaitSpeed = clampPct(speed); if (this.gaitSpeed !== 0) this.posture = 'kalk' }
+  setPosture(p: 'otur' | 'kalk' | 'dur') { this.stop(); if (p !== 'dur') this.posture = p }
   /** İleri (+) / geri (-) `cm` kadar sür; bitince fren yapar. */
   move(cm: number) {
+    if (this.profile.legs) {
+      this.turnSign = 0
+      this.gaitSpeed = cm >= 0 ? this.speed : -this.speed
+      this.posture = 'kalk'
+      this.cmd = { kind: 'walk', dist: Math.abs(cm) / 100, start: this.walkOdo }
+      if (cm === 0) this.stop()
+      return
+    }
     const wheelDeg = (Math.abs(cm) / 100 / (Math.PI * this.profile.wheelDiameter)) * 360
     const p = cm >= 0 ? this.speed : -this.speed
     this.cmd = { kind: 'move', wheelDeg, startL: this.degL, startR: this.degR }
@@ -216,6 +274,7 @@ export class DriveBase {
   /** Sola (+) / sağa (-) `deg` derece yerinde dön; bitince fren yapar. */
   turn(deg: number) {
     const p = deg >= 0 ? this.speed : -this.speed
+    if (this.profile.legs) { this.gaitSpeed = 0; this.turnSign = deg >= 0 ? 1 : -1; this.posture = 'kalk' }
     this.cmd = { kind: 'turn', deg: Math.abs(deg), startTheta: this.turnRef }
     this.powerL = -p; this.powerR = p
     if (deg === 0) this.stop()
@@ -244,7 +303,7 @@ export class DriveBase {
     if (o) [o.x, o.y] = this.holdPoint(o.half)
   }
   get heldObject(): LiveObject | null { return this.held ? this.objects.find((o) => o.id === this.held) ?? null : null }
-  get heldColor(): FloorColor | null { return this.heldObject?.color ?? null }
+  get heldColor(): FloorColor | null { return this.profile.noHeldColor ? null : this.heldObject?.color ?? null }
   object(id: string): LiveObject | undefined { return this.objects.find((o) => o.id === id) }
   /** Küpün altındaki zemin rengi. */
   objectFloor(id: string): FloorColor | null { const o = this.object(id); return o ? this.floorAtWorld(o.x, o.y) : null }
@@ -322,9 +381,36 @@ export class DriveBase {
   }
   /** Benzetim saati (ms). */
   get timeMs(): number { return this.t }
-  get moving(): boolean { return Math.abs(this.wL) > 1 || Math.abs(this.wR) > 1 }
+  get moving(): boolean { return this.profile.legs ? this.legV !== 0 || this.turnSign !== 0 : Math.abs(this.wL) > 1 || Math.abs(this.wR) > 1 }
   /** Motorlar kapalı ve tekerlekler durmuş. */
-  get stopped(): boolean { return !this.busy && this.powerL === 0 && this.powerR === 0 && !this.moving }
+  get stopped(): boolean {
+    if (this.profile.legs) return this.fallen || (!this.busy && this.gaitSpeed === 0 && this.turnSign === 0)
+    return !this.busy && this.powerL === 0 && this.powerR === 0 && !this.moving
+  }
+  /** Rampadan gelen eğim (°): yunuslama (burun yukarı +) ve yatış. */
+  private rampTilt(): { pitch: number; roll: number } {
+    for (const r of this.scene.ramps ?? []) {
+      const x1 = Math.min(r.x1, r.x2), x2 = Math.max(r.x1, r.x2), y1 = Math.min(r.y1, r.y2), y2 = Math.max(r.y1, r.y2)
+      if (this.x < x1 || this.x > x2 || this.y < y1 || this.y > y2) continue
+      const k = Math.min(1, (this.x - x1) / RAMP_EDGE, (x2 - this.x) / RAMP_EDGE)
+      return { pitch: r.deg * k * Math.cos(this.theta), roll: r.deg * k * Math.sin(this.theta) }
+    }
+    return { pitch: 0, roll: 0 }
+  }
+  /** IMU eğimi (°): 'pitch' öne-arkaya (burun yukarı +), 'roll' yana; yürürken yalpalama da eklenir. */
+  tiltDeg(axis: 'pitch' | 'roll'): number {
+    const t = this.rampTilt()
+    if (this.fallen) return axis === 'roll' ? 90 : Math.round(t.pitch)
+    return Math.round(axis === 'pitch' ? t.pitch : t.roll + this.swayDeg)
+  }
+  /** Bacak itme oranları (0 sol ön, 1 sağ ön, 2 sol arka, 3 sağ arka). */
+  legFactors(): number[] {
+    const s = this.profile.legs?.servo ?? []
+    return [0, 1, 2, 3].map((i) => {
+      const h = s[2 * i] ?? 1, k = s[2 * i + 1] ?? 1
+      return h === 0 || k === 0 ? 0 : h < 0 || k < 0 ? -0.5 : 1
+    })
+  }
 
   // ---------- fizik ----------
   /** Saati `nowMs`'ye (mutlak) ilerletir. */
@@ -334,6 +420,7 @@ export class DriveBase {
 
   private step(dt: number) {
     const p = this.profile
+    if (p.legs) { this.stepLegs(dt, p.legs); return }
     const k = 1 - Math.exp(-dt / (p.tauS ?? TAU_S))
     // tek motorlu gövdede iki teker ortak akstadır: ikisi de aynı gücü alır
     let pL = p.coupled ? (this.powerL + this.powerR) / 2 : this.powerL
@@ -400,11 +487,54 @@ export class DriveBase {
     return true
   }
 
+  /**
+   * Yürüyüş modeli (kinematik, öğretici): yürüyüş türü + hız → gövde ileri hızı; dönüş bloğu → yerinde dönüş.
+   * Her bacağın itişi servolara bağlıdır: güçsüz taraf gövdeyi o yana saptırır. Adım fazına bağlı yalpalama ve rampa eğimi
+   * IMU'ya yansır; toplam eğim yürüyüşün devrilme payını aşarsa robot devrilir.
+   */
+  private stepLegs(dt: number, legs: LegConfig) {
+    if (!this.fallen) {
+      const g = GAITS[this.gait]
+      const up = this.posture === 'kalk'
+      const vCmd = up && this.turnSign === 0 ? legs.vmax * g.v * (this.gaitSpeed / 100) : 0
+      const wCmd = up ? this.turnSign * (g.turn / DEG) * (this.speed / 100) : 0
+      const f = this.legFactors()
+      const fl = (f[0] + f[2]) / 2, fr = (f[1] + f[3]) / 2, avg = (fl + fr) / 2
+      const tilt0 = this.rampTilt()
+      // yokuş yukarı yavaşlar, aşağı biraz hızlanır
+      const v = vCmd * avg * Math.max(0.3, 1 - tilt0.pitch * 0.012 * Math.sign(vCmd || 1))
+      const w = wCmd * avg * (this.profile.turnSlip ?? 1) + (fr - fl) * vCmd * LEG_DRIFT
+      this.encTheta += wCmd * dt
+      this.legV = vCmd
+      const active = vCmd !== 0 || wCmd !== 0
+      if (active) this.phase += dt * g.hz * 2 * Math.PI
+      const dead = f.filter((x) => x <= 0).length
+      this.swayDeg = active ? (g.sway + dead * 3) * Math.sin(this.phase) : 0
+      const nt = this.theta + w * dt
+      const nx = this.x + v * dt * Math.cos(nt), ny = this.y + v * dt * Math.sin(nt)
+      const blocked = this.scene.walls.some((wl) => distToSeg(nx, ny, ...wl) < this.profile.radius)
+      this.theta = nt
+      this.turnedDeg += Math.abs(w * dt) * DEG
+      this.walkOdo += Math.abs(vCmd) * dt
+      if (!blocked) { this.x = nx; this.y = ny; this.distanceM += Math.abs(v * dt) }
+      if (blocked && !this.touching) this.collisions++
+      this.touching = blocked
+      const t = this.rampTilt()
+      const margin = (this.posture === 'otur' ? 40 : active ? g.margin : 30) - dead * 5
+      if (Math.abs(t.pitch) > margin || Math.abs(t.roll) + Math.abs(this.swayDeg) > margin) { this.fallen = true; this.stop(); this.cmd = null }
+    }
+    for (const z of this.scene.zones) if (!this.visited.has(z.id) && Math.hypot(this.x - z.x, this.y - z.y) <= z.r) { this.visited.add(z.id); this.visitedAt.set(z.id, this.t + dt * 1000) }
+    this.trailT += dt * 1000
+    if (this.trailT >= TRAIL_EVERY_MS) { this.trailT = 0; this.trail.push([this.x, this.y]); if (this.trail.length > 4000) this.trail.shift() }
+    this.checkCommand()
+  }
+
   private checkCommand() {
     const c = this.cmd
     if (!c) return
     const done = c.kind === 'move'
       ? (Math.abs(this.degL - c.startL) + Math.abs(this.degR - c.startR)) / 2 >= c.wheelDeg
+      : c.kind === 'walk' ? this.walkOdo - c.start >= c.dist
       : Math.abs(this.turnRef - c.startTheta) * DEG >= c.deg
     if (done) this.stop()
   }

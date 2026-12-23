@@ -32,6 +32,11 @@ export const BLOCK_EN: Record<string, { label: string; tip?: string }> = {
   rb_beep: { label: 'beep buzzer for {MS} ms' },
   rb_reset: { label: 'reset angles', tip: 'Resets the motor angles and the turn angle.' },
   rb_lights: { label: 'set lights to {COLOR}' },
+  kp_gait: { label: 'walk with {GAIT} gait at {P} %', tip: 'Trot is fast but sways; walk is medium; crawl keeps three feet down: slow but stable. Minus speed walks backwards. Keeps walking until stopped.' },
+  kp_turn: { label: 'walk-turn {DIR} {DEG} degrees', tip: 'The dog turns on the spot by stepping; the gyro (MPU6050) measures the angle.' },
+  kp_pose: { label: 'robot dog {POSE}' },
+  kp_leg: { label: 'set {LEG} leg {JOINT} servo to {DEG} degrees', tip: 'Moves one servo through the PCA9685 driver: 0 is the standing pose.' },
+  kp_tilt: { label: '{AXIS} tilt (°)', tip: 'MPU6050 tilt: pitch is nose up +, roll is sideways. Rises on a ramp and sways while walking.' },
   dn_walk: { label: 'walk {DIR} {STEPS} steps', tip: 'Each step is 10 cm.' },
   dn_wave: { label: 'wave {ARM} arm' },
   dn_turn_around: { label: 'turn around' },
@@ -167,6 +172,9 @@ const OPT_EN: Record<string, string> = {
 const OPT_EN_BY_TYPE: Record<string, Record<string, string>> = {
   mk_gesture_is: { shake: 'shaking', freeFall: 'falling' },
   dn_grab: { release: 'drop' },
+  kp_gait: { trot: 'trot', walk: 'walk', crawl: 'crawl' },
+  kp_pose: { otur: 'sit', kalk: 'stand up', dur: 'stop' },
+  kp_leg: { '0': 'front left', '1': 'front right', '2': 'back left', '3': 'back right', hip: 'hip', knee: 'knee' },
 }
 
 /** Bir açılır liste seçeneğinin görünen yazısı (Türkçe yazı `tr`, değer `value`). */
@@ -209,9 +217,9 @@ export const PROFILE_EN: Record<RobotProfileId, { title: string; summary: string
   rover: { title: '4WD Arduino Rover', summary: 'A four-wheel rover with an Arduino Uno and an L298N driver: ultrasonic distance sensor on a servo, two line sensors and a color sensor underneath, a bumper in front, two light sensors (LDR), a gyro (MPU6050) and a buzzer. Four wheels slip when turning: you need the gyro for exact angles.' },
 }
 const SENSOR_EN: Record<string, string> = {
-  'mesafe sensörü': 'distance sensor', 'renk sensörü': 'color sensor', 'tampon (kuvvet) sensörü': 'bumper (force) sensor', 'çizgi sensörü': 'line sensor', 'kıskaç': 'gripper', 'ışık sensörü': 'light sensor', 'jiroskop': 'gyro', 'servo': 'servo', 'ışık algılayıcı (LDR)': 'light sensor (LDR)', 'buzzer': 'buzzer',
+  'mesafe sensörü': 'distance sensor', 'renk sensörü': 'color sensor', 'tampon (kuvvet) sensörü': 'bumper (force) sensor', 'çizgi sensörü': 'line sensor', 'kıskaç': 'gripper', 'ışık sensörü': 'light sensor', 'jiroskop': 'gyro', 'servo': 'servo', 'ışık algılayıcı (LDR)': 'light sensor (LDR)', 'buzzer': 'buzzer', 'bacaklar': 'legs',
 }
-export const SENSOR_LABEL_EN: Record<RobotSensor, string> = { distance: 'distance sensor', color: 'color sensor', force: 'bumper sensor', line: 'line sensor', gripper: 'gripper', light: 'light sensor', gyro: 'gyro', servo: 'servo', ldr: 'light sensor (LDR)', buzzer: 'buzzer' }
+export const SENSOR_LABEL_EN: Record<RobotSensor, string> = { distance: 'distance sensor', color: 'color sensor', force: 'bumper sensor', line: 'line sensor', gripper: 'gripper', light: 'light sensor', gyro: 'gyro', servo: 'servo', ldr: 'light sensor (LDR)', buzzer: 'buzzer', legs: 'legs' }
 const PROFILE_TITLE_EN: Record<string, string> = { 'Blok Robotu': 'Block Robot', 'Mini Gezgin': 'Mini Rover', 'Kıskaçlı Robot': 'Gripper Robot' }
 
 const MODEL_TITLE_EN: Record<string, string> = Object.fromEntries(DONUSEN_IDS.map((id) => [DONUSEN_MODELS[id].title, DONUSEN_MODELS[id].en.title]))

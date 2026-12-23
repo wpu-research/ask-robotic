@@ -6,6 +6,7 @@ import { Icon } from '@/components/shell/icons'
 import { getLocale } from '@/i18n/server'
 import { COURSE, WEEKS } from '@/lib/robotik/course'
 import { PROJECTS } from '@/lib/robotik/projects'
+import { FinalKart } from '@/components/rover/final-kart'
 
 export const metadata: Metadata = { title: `${COURSE.code} Robotik`, description: 'ESOF 323 Robotics: üniversite robotik dersi, 14 hafta, tarayıcıda simülasyonlar.' }
 
@@ -29,6 +30,7 @@ export default async function Robotik() {
           <p className="rb-actions">
             <Link className="btn btn-primary" href="/muhendislik/robotik/hafta/1">{en ? 'Start with week 1' : '1. haftayla başla'}</Link>
             <Link className="btn btn-ghost" href="/muhendislik/robotik/simulasyon">{en ? 'All simulations' : 'Tüm simülasyonlar'}</Link>
+            <Link className="btn btn-ghost" href="#rb-final">{en ? 'Final project' : 'Final projesi'}</Link>
           </p>
         </div>
       </header>
@@ -75,6 +77,8 @@ export default async function Robotik() {
           </ul>
         </section>
       </div>
+
+      <FinalKart en={en} />
 
       <section aria-labelledby="rb-proj">
         <h2 id="rb-proj">{en ? 'Term project tracks' : 'Dönem projesi kolları'}</h2>

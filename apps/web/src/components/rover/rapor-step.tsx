@@ -2,7 +2,7 @@
 // Öğrencinin proje raporu editörü. `locked` iken salt okunur; PDF tarayıcının yazdırma penceresiyle alınır.
 import { useEffect, useRef, useState } from 'react'
 import { REPORT_SECTIONS, type ReportSectionId, type RoverReport, type ScenarioResult } from '@/lib/rover/contract'
-import type { RoverTask } from '@/lib/rover/task'
+import type { KitTask as RoverTask } from '@/lib/rover/kit'
 import { MAX_IMAGE_CHARS, MAX_IMAGES, MAX_SECTION_CHARS, reportHtml, resultCells, resultHeads } from './rapor-html'
 import './rover-rapor.css'
 

@@ -33,27 +33,27 @@ describe('rover projesi (PGlite)', () => {
     const { db, cls, studs } = await setup()
     const tasks = []
     for (const s of studs) {
-      const r = await openProject(db, s.id, cls.id)
+      const r = await openProject(db, s.id, cls.id, Math.random, 'rover')
       expect(r.ok).toBe(true)
-      if (r.ok) tasks.push(r.project.task)
+      if (r.ok) tasks.push(r.project!.task)
     }
     for (const k of TASK_KINDS) expect(tasks.filter((t) => t.kind === k).length).toBe(2)
     expect(tasks.every((t) => t.level === 'orta')).toBe(true)
-    const again = await openProject(db, studs[0].id, cls.id)
-    expect(again.ok && again.project.task).toEqual(tasks[0])
+    const again = await openProject(db, studs[0].id, cls.id, Math.random, 'rover')
+    expect(again.ok && again.project!.task).toEqual(tasks[0])
   })
 
   it('üye olmadığı sınıfta proje açamaz', async () => {
     const { db, other, studs } = await setup()
-    const r = await openProject(db, studs[0].id, other.id)
+    const r = await openProject(db, studs[0].id, other.id, Math.random, 'rover')
     expect(r.ok).toBe(false)
   })
 
   it('kaydet → teslim → kilit → iade → yeniden teslim → not', async () => {
     const { db, cls, studs, teacher } = await setup()
-    const o = await openProject(db, studs[0].id, cls.id)
+    const o = await openProject(db, studs[0].id, cls.id, Math.random, 'rover')
     if (!o.ok) throw new Error('açılmadı')
-    const id = o.project.id
+    const id = o.project!.id
     expect((await saveProject(db, studs[1].id, id, { data: { a: 1 } })).ok).toBe(false)
     expect((await saveProject(db, studs[0].id, id, { data: { a: 1 }, report: { amac: 'x' } })).ok).toBe(true)
     expect((await saveProject(db, studs[0].id, id, { data: [] as unknown })).ok).toBe(false)
@@ -73,22 +73,22 @@ describe('rover projesi (PGlite)', () => {
 
   it('başka sınıfın projesi notlanamaz; sınıfsız proje teslim edilemez', async () => {
     const { db, cls, other, studs, teacher } = await setup()
-    const o = await openProject(db, studs[0].id, cls.id)
+    const o = await openProject(db, studs[0].id, cls.id, Math.random, 'rover')
     if (!o.ok) throw new Error()
-    await submitProject(db, studs[0].id, o.project.id)
+    await submitProject(db, studs[0].id, o.project!.id)
     const rubric = { mekanik: 1, elektronik: 1, yazilim: 1, senaryo: 1, rapor: 1 }
-    expect((await gradeProject(db, other.id, o.project.id, teacher.id, { rubric })).ok).toBe(false)
-    const solo = await openProject(db, studs[1].id, null)
+    expect((await gradeProject(db, other.id, o.project!.id, teacher.id, { rubric })).ok).toBe(false)
+    const solo = await openProject(db, studs[1].id, null, Math.random, 'rover')
     if (!solo.ok) throw new Error()
-    expect(solo.project.classId).toBeNull()
-    expect((await submitProject(db, studs[1].id, solo.project.id)).ok).toBe(false)
+    expect(solo.project!.classId).toBeNull()
+    expect((await submitProject(db, studs[1].id, solo.project!.id)).ok).toBe(false)
   })
 
   it('görev yeniden çekilince tür değişir', async () => {
     const { db, cls, studs } = await setup()
-    const o = await openProject(db, studs[0].id, cls.id)
+    const o = await openProject(db, studs[0].id, cls.id, Math.random, 'rover')
     if (!o.ok) throw new Error()
-    const r = await rerollTask(db, cls.id, o.project.id)
-    expect(r.ok && r.task.kind).not.toBe(o.project.task.kind)
+    const r = await rerollTask(db, cls.id, o.project!.id)
+    expect(r.ok && r.task.kind).not.toBe(o.project!.task.kind)
   })
 })

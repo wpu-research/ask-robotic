@@ -58,3 +58,14 @@
 
 @media (max-width: 960px) { .rv-montaj { grid-template-columns: minmax(0, 1fr); } .rv-main { order: -1; } }
 @media (prefers-reduced-motion: reduce) { .rv-drop { animation: none; } }
+
+/* genel kit montajı */
+.kit-montaj { display: grid; grid-template-columns: 220px minmax(320px, 1fr) 260px; gap: 16px; align-items: start; }
+.kit-montaj .rv-tray { flex-direction: column; list-style: none; padding: 0; margin: 0; }
+.kit-montaj .rv-chipbtn { width: 100%; text-align: left; border-radius: var(--radius-sm, 8px); }
+.kit-montaj .rv-chipbtn:disabled { opacity: .55; cursor: default; }
+.kit-svg { width: 100%; max-width: 520px; height: auto; display: block; margin: 0 auto; }
+@media (max-width: 960px) { .kit-montaj { grid-template-columns: minmax(0, 1fr); } }
+.kit-slot-label { fill: var(--muted, #555); font-weight: 600; pointer-events: none; }
+.kit-slot-label[data-full] { fill: #fff; }
+.kit-bom li { display: block; line-height: 1.35; }

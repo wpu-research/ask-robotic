@@ -3,7 +3,7 @@ import { Fragment } from 'react'
 import Link from 'next/link'
 import { getDb } from '@/lib/db'
 import { eq, roverProjects, users } from '@ask/db'
-import { TASK_TITLES, type TaskKind } from '@/lib/rover/task'
+import { kitOf } from '@/lib/rover/kits'
 import { mailEnabled } from '@/lib/mail/config'
 import { ResendVerification } from '@/components/account/verify-email'
 import { getCurrentUser } from '@/lib/auth/current'
@@ -94,9 +94,9 @@ export default async function Hesap({ searchParams }: { searchParams: Promise<{ 
 
         {rover.length > 0 && (
           <section className="ac-card" aria-labelledby="ac-rover">
-            <h2 id="ac-rover">{en ? 'Rover project' : 'Rover projesi'}</h2>
+            <h2 id="ac-rover">{en ? 'End-of-term robot project' : 'Dönem sonu robot projesi'}</h2>
             <dl className="ac-dl">{rover.map((r) => (
-              <Fragment key={r.id}><dt>{TASK_TITLES[(r.task as { kind: TaskKind }).kind]?.[en ? 'en' : 'tr'] ?? 'Rover'}</dt>
+              <Fragment key={r.id}><dt>{(() => { const t = r.task as { robot?: string; kind: string }; const k = kitOf(t.robot); return `${k.emoji} ${k.taskTitles[t.kind]?.[en ? 'en' : 'tr'] ?? k.title[en ? 'en' : 'tr']}` })()}</dt>
                 <dd>{r.grade != null ? `${en ? 'Grade' : 'Not'}: ${r.grade}` : r.status === 'teslim' ? (en ? 'Submitted' : 'Teslim edildi') : r.status === 'iade' ? (en ? 'Revision requested' : 'Düzeltme istendi') : (en ? 'Draft' : 'Taslak')}</dd></Fragment>
             ))}</dl>
             <Link href="/rover">{en ? 'Open project' : 'Projeyi aç'}</Link>

@@ -2,9 +2,21 @@
 // yalnız o sınıfın projelerini görür. Bu modül sınıf yetkisini değil, satırın sınıfa ve kullanıcıya aitliğini denetler.
 import { and, asc, classes, classMembers, eq, isNull, roverProjects, sql, users, type Db } from '@ask/db'
 import {
-  canEdit, canGrade, canSubmit, gradeOf, isTask, levelFor, MAX_DATA_BYTES, MAX_REPORT_BYTES, newSeed, pickKind,
-  type RoverTask, type TaskKind,
+  canEdit, canGrade, canSubmit, gradeOf, levelFor, MAX_DATA_BYTES, MAX_REPORT_BYTES, newSeed, pickKind,
+  type TaskKind,
 } from './task'
+import type { KitTask, RobotId } from './kit'
+import { isKitTask } from './task-check'
+export { isKitTask }
+import { kitOf } from './kits'
+
+/** Kitin türleri arasından sınıfta en az atananı (dengeli dağılım). */
+function pickKitKind(robot: RobotId, counts: Record<string, number>, rand: () => number, exclude?: string): string {
+  const pool = kitOf(robot).taskKinds.filter((k) => k !== exclude)
+  const min = Math.min(...pool.map((k) => counts[k] ?? 0))
+  const least = pool.filter((k) => (counts[k] ?? 0) === min)
+  return least[Math.floor(rand() * least.length) % least.length]
+}
 
 export type RoverRow = typeof roverProjects.$inferSelect
 type Result<T = object> = ({ ok: true } & T) | { ok: false; status: 400 | 403 | 404 | 409; error: string }
@@ -24,14 +36,16 @@ async function findOwn(db: Db, userId: string, classId: string | null) {
   return row ?? null
 }
 
-async function kindCounts(db: Db, classId: string) {
+async function kindCounts(db: Db, classId: string, robot: RobotId) {
+  const robotExpr = sql`coalesce(${roverProjects.task}->>'robot', 'rover')`
   const rows = await db.select({ kind: sql<string>`${roverProjects.task}->>'kind'`, n: sql<number>`count(*)::int` })
-    .from(roverProjects).where(eq(roverProjects.classId, classId)).groupBy(sql`${roverProjects.task}->>'kind'`)
+    .from(roverProjects).where(and(eq(roverProjects.classId, classId), sql`${robotExpr} = ${robot}`)).groupBy(sql`${roverProjects.task}->>'kind'`)
   return Object.fromEntries(rows.map((r) => [r.kind, Number(r.n)]))
 }
 
-/** Projeyi açar; yoksa görev atayarak oluşturur. Sınıf verilirse öğrenci o sınıfın üyesi olmalı. */
-export async function openProject(db: Db, userId: string, classId: string | null, rand: () => number = Math.random): Promise<Result<{ project: RoverRow }>> {
+/** Projeyi açar; yoksa seçilen robot için görev atayarak oluşturur. Proje yoksa ve robot seçilmemişse `project: null` döner
+ *  (arayüz robot seçtirir). Sınıf verilirse öğrenci o sınıfın üyesi olmalı. */
+export async function openProject(db: Db, userId: string, classId: string | null, rand: () => number = Math.random, robot?: RobotId): Promise<Result<{ project: RoverRow | null }>> {
   let level = levelFor(null)
   if (classId) {
     const [m] = await db.select({ gradeLevel: classes.gradeLevel }).from(classMembers)
@@ -45,7 +59,9 @@ export async function openProject(db: Db, userId: string, classId: string | null
   }
   const existing = await findOwn(db, userId, classId)
   if (existing) return { ok: true, project: existing }
-  const task: RoverTask = { kind: pickKind(classId ? await kindCounts(db, classId) : {}, rand), seed: newSeed(rand), level }
+  if (!robot) return { ok: true, project: null }
+  const kind = robot === 'rover' ? pickKind(classId ? await kindCounts(db, classId, robot) : {}, rand) : pickKitKind(robot, classId ? await kindCounts(db, classId, robot) : {}, rand)
+  const task: KitTask = { robot, kind, seed: newSeed(rand), level }
   await db.insert(roverProjects).values({ userId, classId, task }).onConflictDoNothing()
   const row = await findOwn(db, userId, classId)
   return row ? { ok: true, project: row } : fail(409, 'Proje açılamadı, yeniden dene')
@@ -123,14 +139,16 @@ export async function returnProject(db: Db, classId: string, id: string, feedbac
 }
 
 /** Öğretmen tek öğrencinin görevini yeniden çeker (başka tür, yeni tohum). Notlanmış projede yapılmaz. */
-export async function rerollTask(db: Db, classId: string, id: string, rand: () => number = Math.random): Promise<Result<{ task: RoverTask }>> {
+export async function rerollTask(db: Db, classId: string, id: string, rand: () => number = Math.random): Promise<Result<{ task: KitTask }>> {
   const row = await classProject(db, classId, id)
   if (!row) return fail(404, 'Proje bulunamadı')
   if (row.status === 'notlandi') return fail(409, 'Notlanmış projenin görevi değiştirilemez')
-  const cur = isTask(row.task) ? row.task : null
-  const counts = await kindCounts(db, classId)
+  const cur = isKitTask(row.task) ? row.task : null
+  const robot: RobotId = cur?.robot ?? 'rover'
+  const counts = await kindCounts(db, classId, robot)
   if (cur) counts[cur.kind] = Math.max(0, (counts[cur.kind] ?? 1) - 1)
-  const task: RoverTask = { kind: pickKind(counts, rand, cur?.kind as TaskKind | undefined), seed: newSeed(rand), level: cur?.level ?? 'orta' }
+  const kind = robot === 'rover' ? pickKind(counts, rand, cur?.kind as TaskKind | undefined) : pickKitKind(robot, counts, rand, cur?.kind)
+  const task: KitTask = { robot, kind, seed: newSeed(rand), level: cur?.level ?? 'orta' }
   await db.update(roverProjects).set({ task, updatedAt: new Date() }).where(eq(roverProjects.id, id))
   return { ok: true, task }
 }

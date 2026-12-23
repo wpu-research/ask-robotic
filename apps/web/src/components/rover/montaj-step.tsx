@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { SLOTS, STEPS, bom, isComplete, nextStep, placeStep, type SlotId, type Text } from '@/lib/rover/assembly'
 import { ASSEMBLY_STEPS, type AssemblyState, type AssemblyStepId } from '@/lib/rover/contract'
+import type { RobotKit } from '@/lib/rover/kit'
+import { KitMontaj } from './kit-montaj'
 import './rover.css'
 
 const W = 400, H = 530
@@ -44,7 +46,12 @@ function PartArt({ step, w, h }: { step: AssemblyStepId; w: number; h: number })
   }
 }
 
-export function MontajStep({ value, onChange, en, locked }: { value: AssemblyState; onChange: (s: AssemblyState) => void; en: boolean; locked: boolean }) {
+/** Rover kendi çizimli montajını kullanır; diğer kitler genel montaj ekranını. */
+export function MontajStep({ kit, ...p }: { kit: RobotKit; value: AssemblyState; onChange: (s: AssemblyState) => void; en: boolean; locked: boolean }) {
+  return kit.id === 'rover' ? <RoverMontaj {...p} /> : <KitMontaj kit={kit} {...p} />
+}
+
+function RoverMontaj({ value, onChange, en, locked }: { value: AssemblyState; onChange: (s: AssemblyState) => void; en: boolean; locked: boolean }) {
   const [picked, setPicked] = useState<AssemblyStepId | null>(null)
   /** Çok parçalı adımda o ana kadar konanlar (adım bitmeden kaydedilmez). */
   const [partial, setPartial] = useState<{ step: AssemblyStepId; slots: SlotId[] } | null>(null)

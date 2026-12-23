@@ -11,11 +11,11 @@ import { project as mkProject, onStart } from '@/lib/mikro/program'
 import type { MikroProject } from '@/lib/mikro/types'
 import type { Circuit } from '@/lib/lab/contract'
 import { removeWire } from '@/lib/lab/ops'
-import { emptyData, emptyReport, ASSEMBLY_STEPS, REPORT_SECTIONS, type RoverData, type RoverReport, type ScenarioResult } from '@/lib/rover/contract'
-import { practiceMissions, roverMission, type RoverMission } from '@/lib/rover/missions'
-import { isTask, TASK_TITLES, RUBRIC, type RoverTask } from '@/lib/rover/task'
-import { analyzeRoverWiring, roverProfile, starterRoverCircuit } from '@/lib/rover/wiring'
-import { roverIno, DEFAULT_PINS } from '@/lib/rover/ino'
+import { emptyData, emptyReport, REPORT_SECTIONS, type RoverData, type RoverReport, type ScenarioResult } from '@/lib/rover/contract'
+import { kitAssemblyComplete, ROBOT_IDS, type KitMission as RoverMission, type KitTask, type KitWiring, type RobotId, type RobotKit } from '@/lib/rover/kit'
+import { KITS, kitOf } from '@/lib/rover/kits'
+import { RUBRIC } from '@/lib/rover/task'
+import { isKitTask } from '@/lib/rover/task-check'
 import { MontajStep } from './montaj-step'
 import { RaporStep } from './rapor-step'
 import './rover.css'
@@ -39,12 +39,12 @@ interface Row {
   id: string; classId: string | null; task: unknown; data: Partial<RoverData>; report: Partial<RoverReport>; status: string
   grade: number | null; rubric: Record<string, number> | null; feedback: string | null; submittedAt: string | null
 }
-interface Props { en: boolean; userName: string; teacher?: { classId: string; projectId: string } }
+interface Props { en: boolean; userName: string; teacher?: { classId: string; projectId: string }; robot?: RobotId }
 
 const normData = (d: Partial<RoverData> | undefined): RoverData => ({ ...emptyData(), ...(d ?? {}), assembly: { ...emptyData().assembly, ...(d?.assembly ?? {}) } })
 const normReport = (r: Partial<RoverReport> | undefined): RoverReport => ({ ...emptyReport(), ...(r ?? {}) })
 
-export function RoverProje({ en, userName, teacher }: Props) {
+export function RoverProje({ en, userName, teacher, robot }: Props) {
   const L = (tr: string, e: string) => (en ? e : tr)
   const [row, setRow] = useState<Row | null>(null)
   const [classes, setClasses] = useState<Array<{ id: string; name: string }>>([])
@@ -54,26 +54,31 @@ export function RoverProje({ en, userName, teacher }: Props) {
   const [report, setReport] = useState<RoverReport>(emptyReport())
   const [saveState, setSaveState] = useState<'' | 'kaydediliyor' | 'kaydedildi' | 'hata'>('')
   const [classId, setClassId] = useState<string | null | undefined>(undefined)
+  const [needRobot, setNeedRobot] = useState(false)
+  const [robotPick, setRobotPick] = useState<RobotId | null>(robot ?? null)
 
   // ---- yükleme ----
   useEffect(() => {
     let off = false
-    const url = teacher ? `/api/ogretmen/sinif/${teacher.classId}/rover?proje=${teacher.projectId}` : `/api/rover/proje${classId === undefined ? '' : `?sinif=${classId ?? 'bos'}`}`
+    const url = teacher ? `/api/ogretmen/sinif/${teacher.classId}/rover?proje=${teacher.projectId}` : `/api/rover/proje?${new URLSearchParams({ ...(classId === undefined ? {} : { sinif: classId ?? 'bos' }), ...(robotPick ? { robot: robotPick } : {}) })}`
     fetch(url, { cache: 'no-store' }).then(async (r) => {
       const j = await r.json().catch(() => ({}))
       if (off) return
       if (!r.ok) { setErr(r.status === 401 ? 'giris' : j.error ?? L('Proje açılamadı', 'Could not open the project')); return }
-      setRow(j.project); setClasses(j.classes ?? [])
+      setClasses(j.classes ?? [])
+      if (!j.project) { setNeedRobot(true); setRow(null); return }
+      setNeedRobot(false); setRow(j.project)
       setData(normData(j.project.data)); setReport(normReport(j.project.report))
     })
     return () => { off = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classId, teacher?.classId, teacher?.projectId])
+  }, [classId, robotPick, teacher?.classId, teacher?.projectId])
 
-  const task: RoverTask | null = row && isTask(row.task) ? row.task : null
+  const task: KitTask | null = row && isKitTask(row.task) ? row.task : null
+  const kit: RobotKit = kitOf(task?.robot)
   const locked = !!teacher || !row || !(row.status === 'taslak' || row.status === 'iade')
-  const mission = useMemo<RoverMission | null>(() => (task ? roverMission(task) : null), [task])
-  const practice = useMemo(() => practiceMissions(task?.level ?? 'orta'), [task?.level])
+  const mission = useMemo<RoverMission | null>(() => (task ? kit.mission(task) : null), [task, kit])
+  const practice = useMemo(() => kit.practice(task?.level ?? 'orta'), [task?.level, kit])
 
   // ---- otomatik kayıt ----
   const pending = useRef<{ data?: RoverData; report?: RoverReport }>({})
@@ -97,17 +102,18 @@ export function RoverProje({ en, userName, teacher }: Props) {
   const updReport = useCallback((r: RoverReport) => { setReport(r); queue({ report: r }) }, [queue])
 
   // ---- türetilmiş ----
-  const circuit: Circuit = data.circuit ?? starterRoverCircuit()
-  const wiring = useMemo(() => analyzeRoverWiring(circuit), [circuit])
-  const profile = useMemo(() => roverProfile(wiring), [wiring])
-  const code: MikroProject = data.code ?? mkProject(L('Rover programım', 'My rover program'), [onStart()])
-  const ino = useMemo(() => roverIno(code, wiring.pins, { title: task ? TASK_TITLES[task.kind].tr : 'Rover' }), [code, wiring.pins, task])
-  const montajDone = data.assembly.done.length === ASSEMBLY_STEPS.length
+  const circuit: Circuit = data.circuit ?? kit.starterCircuit()
+  const wiring = useMemo(() => kit.analyzeWiring(circuit), [circuit, kit])
+  const profile = useMemo(() => kit.profile(wiring), [wiring, kit])
+  const code: MikroProject = data.code ?? mkProject(L('Robot programım', 'My robot program'), [onStart()])
+  const ino = useMemo(() => kit.ino(code, wiring.pins, { title: task ? kit.taskTitles[task.kind].tr : kit.title.tr }), [code, wiring.pins, task, kit])
+  const montajDone = kitAssemblyComplete(kit, data.assembly)
   const wiringOk = wiring.checks.filter((c) => c.ok).length
   const lastTask = mission ? [...data.results].reverse().find((r) => r.missionId === mission.id) : undefined
 
   if (err === 'giris') return <div className="rv-card"><p>{L('Rover projesi için giriş yapmalısın.', 'Sign in to work on your rover project.')}</p><Link className="btn" href="/giris?next=/rover">{L('Giriş yap', 'Sign in')}</Link></div>
   if (err) return <div className="rv-card rv-err">{err}</div>
+  if (needRobot && !teacher) return <RobotSecim en={en} onPick={setRobotPick} />
   if (!row || !task || !mission) return <div className="rv-card">{L('Proje yükleniyor…', 'Loading project…')}</div>
 
   const stepDone: Record<Step, boolean> = {
@@ -121,7 +127,7 @@ export function RoverProje({ en, userName, teacher }: Props) {
       <header className="rv-head">
         <div>
           <p className="rv-eyebrow">{L('Dönem sonu projesi', 'End-of-term project')}{teacher ? ` · ${L('öğretmen görünümü', 'teacher view')}` : ''}</p>
-          <h2 data-testid="rover-task-title">🚙 {en ? TASK_TITLES[task.kind].en : TASK_TITLES[task.kind].tr}</h2>
+          <h2 data-testid="rover-task-title">{kit.emoji} {kit.title[en ? 'en' : 'tr']}: {kit.taskTitles[task.kind]?.[en ? 'en' : 'tr'] ?? task.kind}</h2>
           <p className="muted">{en ? mission.en.intro : mission.intro}</p>
           <p className="rv-meta">
             <span className={`rv-badge s-${row.status}`}>{en ? STATUS[row.status]?.en : STATUS[row.status]?.tr}</span>
@@ -148,7 +154,7 @@ export function RoverProje({ en, userName, teacher }: Props) {
         ))}
       </nav>
 
-      {step === 'mekanik' && <MontajStep value={data.assembly} onChange={(a) => updData((d) => ({ ...d, assembly: a }))} en={en} locked={locked} />}
+      {step === 'mekanik' && <MontajStep kit={kit} value={data.assembly} onChange={(a) => updData((d) => ({ ...d, assembly: a }))} en={en} locked={locked} />}
 
       {step === 'elektronik' && (
         <ElektronikStep circuit={circuit} onCircuit={(c) => updData((d) => ({ ...d, circuit: c }))} wiring={wiring} locked={locked} en={en} />
@@ -157,8 +163,8 @@ export function RoverProje({ en, userName, teacher }: Props) {
       {step === 'yazilim' && (
         <section className="rv-card">
           <p className="muted">{L(
-            'Rover\'ını bloklarla programla. Sahne senin kişisel görevin; aşağıdan alıştırma sahnelerini de seçebilirsin. Rover, kablolamanda bağladığın sensörlerle ve motor yönleriyle çalışır.',
-            'Program your rover with blocks. The scene is your personal task; you can also pick practice scenes below. The rover runs with the sensors and motor directions from your wiring.')}</p>
+            'Robotunu bloklarla programla. Sahne senin kişisel görevin; aşağıdan alıştırma sahnelerini de seçebilirsin. Robot, kablolamanda bağladığın sensörlerle ve motor yönleriyle çalışır.',
+            'Program your robot with blocks. The scene is your personal task; you can also pick practice scenes below. The robot runs with the sensors and motor directions from your wiring.')}</p>
           {!wiring.driveOk && <p className="rv-warn">⚠ {L('Kablolaman henüz tam değil: bazı motorlar dönmeyebilir. Elektronik adımındaki kontrol listesine bak.', 'Your wiring is not complete: some motors may not turn. See the checklist in the Electronics step.')}</p>}
           <SimPicker en={en} mission={mission} practice={practice} profile={profile} code={code} storageKey={`rover:${row.id}`}
             onCode={(p) => updData((d) => ({ ...d, code: p }))} />
@@ -166,8 +172,8 @@ export function RoverProje({ en, userName, teacher }: Props) {
             <summary>{L('Arduino kodu (.ino)', 'Arduino code (.ino)')}</summary>
             {ino.warnings.length > 0 && <ul className="rv-warns">{ino.warnings.map((w, i) => <li key={i}>⚠ {w}</li>)}</ul>}
             <pre><code>{ino.code}</code></pre>
-            <button className="btn" onClick={() => download('rover.ino', ino.code)}>{L('.ino olarak indir', 'Download .ino')}</button>
-            {wiring.pins.ENA == null && <p className="muted">{L('Pinler kablolamandan gelir; bağlanmamış pinler için varsayılan tablo:', 'Pins come from your wiring; default table for unconnected pins:')} {Object.entries(DEFAULT_PINS).map(([k, v]) => `${k}=${v}`).join(', ')}</p>}
+            <button className="btn" onClick={() => download(`${kit.id}.ino`, ino.code)}>{L('.ino olarak indir', 'Download .ino')}</button>
+            {Object.values(wiring.pins).every((v) => v == null) && <p className="muted">{L('Pinler kablolamandan gelir; bağlanmamış pinler için varsayılan tablo:', 'Pins come from your wiring; default table for unconnected pins:')} {Object.entries(kit.defaultPins).map(([k, v]) => `${k}=${v}`).join(', ')}</p>}
           </details>
         </section>
       )}
@@ -184,7 +190,7 @@ export function RoverProje({ en, userName, teacher }: Props) {
       {step === 'teslim' && (
         <TeslimStep en={en} row={row} locked={locked} teacher={!!teacher}
           checklist={[
-            { ok: montajDone, tr: `Montaj tamam (${data.assembly.done.length}/${ASSEMBLY_STEPS.length})`, en: `Assembly done (${data.assembly.done.length}/${ASSEMBLY_STEPS.length})` },
+            { ok: montajDone, tr: `Montaj tamam (${data.assembly.done.length}/${kit.assembly.order.length})`, en: `Assembly done (${data.assembly.done.length}/${kit.assembly.order.length})` },
             { ok: wiringOk === wiring.checks.length, tr: `Kablolama denetimleri (${wiringOk}/${wiring.checks.length})`, en: `Wiring checks (${wiringOk}/${wiring.checks.length})` },
             { ok: !!lastTask, tr: 'Görev simülasyonda denendi', en: 'Task tried in simulation' },
             { ok: !!lastTask && lastTask.done === lastTask.total, tr: 'Görevin bütün hedefleri tamam', en: 'All task goals done' },
@@ -206,7 +212,7 @@ function download(name: string, text: string) {
 }
 
 // ---------------- Elektronik ----------------
-function ElektronikStep({ circuit, onCircuit, wiring, locked, en }: { circuit: Circuit; onCircuit: (c: Circuit) => void; wiring: ReturnType<typeof analyzeRoverWiring>; locked: boolean; en: boolean }) {
+function ElektronikStep({ circuit, onCircuit, wiring, locked, en }: { circuit: Circuit; onCircuit: (c: Circuit) => void; wiring: KitWiring; locked: boolean; en: boolean }) {
   const L = (tr: string, e: string) => (en ? e : tr)
   const [sel, setSel] = useState<Selection>(null)
   const lockedIds = useMemo(() => new Set(circuit.parts.map((p) => p.id)), [circuit])
@@ -225,7 +231,7 @@ function ElektronikStep({ circuit, onCircuit, wiring, locked, en }: { circuit: C
         <aside className="rv-checks" data-testid="rover-wiring-checks">
           <h3>{L('Kontrol listesi', 'Checklist')} ({wiring.checks.filter((c) => c.ok).length}/{wiring.checks.length})</h3>
           <ul>{wiring.checks.map((c) => <li key={c.id} className={c.ok ? 'ok' : 'no'}>{c.ok ? '✅' : '⬜'} {en ? c.en : c.tr}</li>)}</ul>
-          {(wiring.invertL || wiring.invertR) && <p className="rv-warn">↺ {L('Motorların biri ters bağlı: o taraf ters döner. İstersen kodda düzeltebilir ya da kabloları değiştirebilirsin.', 'One side is wired in reverse: it spins backwards. Fix it in code or swap the wires.')}</p>}
+          {!!(wiring.invertL || wiring.invertR) && <p className="rv-warn">↺ {L('Motorların biri ters bağlı: o taraf ters döner. İstersen kodda düzeltebilir ya da kabloları değiştirebilirsin.', 'One side is wired in reverse: it spins backwards. Fix it in code or swap the wires.')}</p>}
           <h3>{L('Pin haritan', 'Your pin map')}</h3>
           <table className="rv-pins"><tbody>
             {Object.entries(wiring.pins).map(([k, v]) => <tr key={k}><th>{k}</th><td>{v ?? '—'}</td></tr>)}
@@ -238,7 +244,7 @@ function ElektronikStep({ circuit, onCircuit, wiring, locked, en }: { circuit: C
 
 // ---------------- Yazılım: görev / alıştırma seçimi + editör ----------------
 function SimPicker({ en, mission, practice, profile, code, storageKey, onCode }: {
-  en: boolean; mission: RoverMission; practice: RoverMission[]; profile: ReturnType<typeof roverProfile>; code: MikroProject; storageKey: string; onCode: (p: MikroProject) => void
+  en: boolean; mission: RoverMission; practice: RoverMission[]; profile: ReturnType<RobotKit['profile']>; code: MikroProject; storageKey: string; onCode: (p: MikroProject) => void
 }) {
   const L = (tr: string, e: string) => (en ? e : tr)
   const [pick, setPick] = useState('task')
@@ -260,7 +266,7 @@ function SimPicker({ en, mission, practice, profile, code, storageKey, onCode }:
 
 // ---------------- Simülasyon: resmi deneme ----------------
 function SimulasyonStep({ en, mission, profile, code, results, locked, onResult }: {
-  en: boolean; mission: RoverMission; profile: ReturnType<typeof roverProfile>; code: MikroProject; results: ScenarioResult[]; locked: boolean; onResult: (r: ScenarioResult) => void
+  en: boolean; mission: RoverMission; profile: ReturnType<RobotKit['profile']>; code: MikroProject; results: ScenarioResult[]; locked: boolean; onResult: (r: ScenarioResult) => void
 }) {
   const L = (tr: string, e: string) => (en ? e : tr)
   const [busy, setBusy] = useState(false)
@@ -331,6 +337,31 @@ function TeslimStep({ en, row, locked, teacher, checklist, onSubmitted, flush }:
       {!teacher && !locked && !checklist.every((c) => c.ok) && <p className="muted">{L('Eksiklerle de teslim edebilirsin ama notun buna göre verilir.', 'You can submit with gaps, but they affect your grade.')}</p>}
       {locked && !teacher && <p className="muted">{L('Proje teslim edildi; düzenleme kapalı.', 'Project submitted; editing is closed.')}</p>}
       {msg && <p className="rv-info" role="status">{msg}</p>}
+    </section>
+  )
+}
+
+// ---------------- Robot seçimi (proje ilk açılışta) ----------------
+function RobotSecim({ en, onPick }: { en: boolean; onPick: (r: RobotId) => void }) {
+  const L = (tr: string, e: string) => (en ? e : tr)
+  return (
+    <section className="rv-card" data-testid="robot-secim">
+      <p className="rv-eyebrow">{L('Dönem sonu projesi', 'End-of-term project')}</p>
+      <h2>{L('Robotunu seç', 'Choose your robot')}</h2>
+      <p className="muted">{L('Seçtiğin robotu sıfırdan kuracak, kablolayacak, programlayacak ve sana özel görevi çözeceksin. Seçim sonradan değiştirilemez (öğretmenin değiştirebilir).', 'You will build, wire and program the robot you choose and solve a task made just for you. The choice is final (your teacher can change it).')}</p>
+      <div className="rv-robots">
+        {ROBOT_IDS.map((id) => {
+          const k = KITS[id]
+          return (
+            <button key={id} className="rv-robot" onClick={() => onPick(id)} data-testid={`robot-sec-${id}`}>
+              <span className="rv-robot-emoji" aria-hidden="true">{k.emoji}</span>
+              <b>{k.title[en ? 'en' : 'tr']}</b>
+              <span className="muted">{k.summary[en ? 'en' : 'tr']}</span>
+              <span className="muted">{k.taskKinds.length} {L('görev türü', 'task types')} · {k.assembly.order.length} {L('montaj adımı', 'assembly steps')}</span>
+            </button>
+          )
+        })}
+      </div>
     </section>
   )
 }

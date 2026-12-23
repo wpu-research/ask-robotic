@@ -2,9 +2,10 @@
 // Öğretmen: sınıfın rover teslimleri, proje ayrıntısı, rubrikle notlama.
 import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useState } from 'react'
-import { ASSEMBLY_STEPS, REPORT_SECTIONS } from '@/lib/rover/contract'
-import { roverMission } from '@/lib/rover/missions'
-import { canGrade, gradeOf, isTask, RUBRIC, suggestScenario, TASK_TITLES, type RoverStatus, type RubricId } from '@/lib/rover/task'
+import { REPORT_SECTIONS } from '@/lib/rover/contract'
+import { kitOf } from '@/lib/rover/kits'
+import { isKitTask as isTask } from '@/lib/rover/task-check'
+import { canGrade, gradeOf, RUBRIC, suggestScenario, type RoverStatus, type RubricId } from '@/lib/rover/task'
 import { formatDate, lastTaskResult, safeReport, safeResults } from './rapor-html'
 import { SonucTablosu } from './rapor-step'
 import './rover-rapor.css'
@@ -62,7 +63,7 @@ export function OgretmenRover({ classId, students, en }: { classId: string; stud
               <Fragment key={r.id}>
                 <tr>
                   <td><button type="button" className="rvr-row-btn" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? '▾' : '▸'} {r.name}</button></td>
-                  <td>{isTask(r.task) ? TASK_TITLES[r.task.kind][lang] : '—'}</td>
+                  <td>{isTask(r.task) ? `${kitOf(r.task.robot).emoji} ${kitOf(r.task.robot).taskTitles[r.task.kind][lang]}` : '—'}</td>
                   <td><span className={`rvr-badge rvr-badge-${r.status}`}>{(STATUS[r.status as RoverStatus] ?? STATUS.yok)[lang]}</span></td>
                   <td>{formatDate(r.submittedAt, en)}</td>
                   <td><b>{r.grade ?? '—'}</b></td>
@@ -127,12 +128,13 @@ function Review({ project, classId, en, send }: { project: Project; classId: str
   const data = (project.data ?? {}) as { assembly?: { done?: unknown; mistakes?: unknown }; results?: unknown }
   const results = safeResults(data.results)
   const report = safeReport(project.report)
+  const kit = kitOf(task?.robot)
   const steps = data.assembly?.done
-  const done = Array.isArray(steps) ? Math.min(steps.length, ASSEMBLY_STEPS.length) : 0
+  const done = Array.isArray(steps) ? Math.min(steps.length, kit.assembly.order.length) : 0
   const mistakes = typeof data.assembly?.mistakes === 'number' ? data.assembly.mistakes : 0
   const last = task ? lastTaskResult(results, task) : null
   const suggestion = last ? suggestScenario(last.done, last.total) : null
-  const mission = task ? roverMission(task) : null
+  const mission = task ? kit.mission(task) : null
 
   const [scores, setScores] = useState<Record<RubricId, string>>(() => {
     const saved = gradeOf(project.rubric)?.rubric
@@ -157,7 +159,7 @@ function Review({ project, classId, en, send }: { project: Project; classId: str
   return (
     <div className="rvr">
       <div className="rvr-bar">
-        <Link className="btn btn-ghost btn-sm" href={`/rover?ogretmen=${classId}&proje=${project.id}`}>{en ? 'Open the rover' : "Rover'ı aç"}</Link>
+        <Link className="btn btn-ghost btn-sm" href={`/rover?ogretmen=${classId}&proje=${project.id}`}>{en ? 'Open the robot' : 'Robotu aç'} ({kit.title[lang]})</Link>
         {project.status !== 'notlandi' && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={reroll}>{en ? 'Draw a new task' : 'Görevi yeniden çek'}</button>}
       </div>
 
@@ -172,7 +174,7 @@ function Review({ project, classId, en, send }: { project: Project; classId: str
       <section>
         <h3 className="rvr-title">{en ? 'Assembly' : 'Montaj'}</h3>
         <p className="rvr-intro">
-          <progress value={done} max={ASSEMBLY_STEPS.length} /> {done}/{ASSEMBLY_STEPS.length} {en ? 'steps' : 'adım'} · {en ? 'wrong placements' : 'yanlış yerleştirme'}: {mistakes}
+          <progress value={done} max={kit.assembly.order.length} /> {done}/{kit.assembly.order.length} {en ? 'steps' : 'adım'} · {en ? 'wrong placements' : 'yanlış yerleştirme'}: {mistakes}
         </p>
       </section>
 

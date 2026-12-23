@@ -1,6 +1,7 @@
 // Rapor için saf yardımcılar: güvenli okuma (veri öğrenciden gelir), sonuç etiketleri, yazdırılabilir HTML.
 import { REPORT_SECTIONS, type RoverReport, type ScenarioResult } from '@/lib/rover/contract'
-import { TASK_KINDS, TASK_TITLES, type RoverTask, type TaskKind } from '@/lib/rover/task'
+import type { KitTask as RoverTask } from '@/lib/rover/kit'
+import { kitOf } from '@/lib/rover/kits'
 
 export const MAX_SECTION_CHARS = 4000
 export const MAX_IMAGES = 3
@@ -33,7 +34,7 @@ export function safeResults(v: unknown): ScenarioResult[] {
 }
 
 /** Atanan görevin sonucu mu? (`task` ya da o göreve özel sahne kimliği) */
-export const isTaskResult = (r: ScenarioResult, task: RoverTask) => r.missionId === `rover-${task.kind}-${task.seed}`
+export const isTaskResult = (r: ScenarioResult, task: RoverTask) => r.missionId.endsWith(`-${task.kind}-${task.seed}`)
 
 export function lastTaskResult(results: ScenarioResult[], task: RoverTask): ScenarioResult | null {
   return results.filter((r) => isTaskResult(r, task)).reduce<ScenarioResult | null>((last, r) => (!last || r.at >= last.at ? r : last), null)
@@ -41,9 +42,9 @@ export function lastTaskResult(results: ScenarioResult[], task: RoverTask): Scen
 
 export function resultLabel(r: ScenarioResult, task: RoverTask, en: boolean): string {
   const lang = en ? 'en' : 'tr'
-  if (isTaskResult(r, task)) return `${en ? 'Assigned task' : 'Atanan görev'}: ${TASK_TITLES[task.kind][lang]}`
-  const kind = r.missionId.replace(/^rover-/, '').replace(/-\d+$/, '')
-  if ((TASK_KINDS as readonly string[]).includes(kind)) return `${en ? 'Practice' : 'Alıştırma'}: ${TASK_TITLES[kind as TaskKind][lang]}`
+  if (isTaskResult(r, task)) return `${en ? 'Assigned task' : 'Atanan görev'}: ${kitOf(task.robot).taskTitles[task.kind]?.[lang] ?? task.kind}`
+  const kind = r.missionId.replace(/^[a-z]+-/, '').replace(/-\d+$/, '')
+  if (kitOf(task.robot).taskTitles[kind]) return `${en ? 'Practice' : 'Alıştırma'}: ${kitOf(task.robot).taskTitles[kind][lang]}`
   return r.missionId
 }
 
@@ -72,5 +73,5 @@ export function reportHtml({ report, results, task, studentName, en }: { report:
 body{font:12pt/1.5 system-ui,sans-serif;color:#111;margin:24px}h1{font-size:18pt;margin:0 0 4px}h2{font-size:13pt;margin:18px 0 6px;break-after:avoid}
 .text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}table{border-collapse:collapse;width:100%;margin-top:8px;font-size:10pt}th,td{border:1px solid #999;padding:4px 6px;text-align:left}
 figure{margin:12px 0;break-inside:avoid}img{max-width:100%;max-height:18cm}figcaption{font-size:10pt;color:#444}@page{margin:18mm}
-</style></head><body><h1>${title}</h1><p>${en ? 'Student' : 'Öğrenci'}: <b>${esc(studentName)}</b><br>${en ? 'Task' : 'Görev'}: <b>${esc(TASK_TITLES[task.kind][en ? 'en' : 'tr'])}</b></p>${sections}${images ? `<section><h2>${en ? 'Images' : 'Görseller'}</h2>${images}</section>` : ''}</body></html>`
+</style></head><body><h1>${title}</h1><p>${en ? 'Student' : 'Öğrenci'}: <b>${esc(studentName)}</b><br>${en ? 'Task' : 'Görev'}: <b>${esc(`${kitOf(task.robot).title[en ? 'en' : 'tr']}: ${kitOf(task.robot).taskTitles[task.kind]?.[en ? 'en' : 'tr'] ?? task.kind}`)}</b></p>${sections}${images ? `<section><h2>${en ? 'Images' : 'Görseller'}</h2>${images}</section>` : ''}</body></html>`
 }
