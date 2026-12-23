@@ -9,7 +9,7 @@ import type { Wall } from '@ask/sim'
 import { Simulation } from './sim'
 import type { MikroProject, PBlock } from './types'
 
-export type ChapterId = 'baslangic' | 'sensorler' | 'algoritmalar' | 'yarisma'
+export type ChapterId = 'baslangic' | 'sensorler' | 'algoritmalar' | 'yarisma' | 'donem-sonu'
 
 /** Görev bölümü: çocuk sırayla ilerler; öğretmen/veli notu bölümde öğrenilen kavramı kısaca anlatır. */
 export interface MissionChapter {

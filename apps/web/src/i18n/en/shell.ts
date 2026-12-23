@@ -86,6 +86,7 @@ export const shell: typeof Tr = {
     games: 'Games',
     microCard: 'Micro Card workshop',
     robotStudio: 'Robot workshop',
+    rover: 'Rover end-of-term project',
     seasons: 'Competition seasons',
     gameStudio: 'Game studio',
     stage: 'Stage workshop',

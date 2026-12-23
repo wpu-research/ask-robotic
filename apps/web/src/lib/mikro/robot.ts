@@ -4,9 +4,10 @@
 import type { Polyline, Wall } from '@ask/sim'
 import { distToSeg, rayDistance } from '../arena/geometry'
 
-export type RobotProfileId = 'blok' | 'gezgin' | 'kiskac'
+export type RobotProfileId = 'blok' | 'gezgin' | 'kiskac' | 'rover'
 /** `gripper`: kıskaç (tutma/bırakma ve tutulan nesnenin rengini algılama); araç kutusu süzgeci için sensörlerle birlikte durur. */
-export type RobotSensor = 'distance' | 'color' | 'force' | 'line' | 'gripper' | 'light' | 'gyro'
+/** `servo`: mesafe sensörünü sağa-sola çeviren servo. `ldr`: sol ve sağ ışık algılayıcı (sahnedeki lambayı görür). `buzzer`: ses. */
+export type RobotSensor = 'distance' | 'color' | 'force' | 'line' | 'gripper' | 'light' | 'gyro' | 'servo' | 'ldr' | 'buzzer'
 export type FloorColor = 'beyaz' | 'siyah' | 'kirmizi' | 'yesil' | 'mavi' | 'sari'
 export type LightColor = 'kapali' | 'kirmizi' | 'yesil' | 'mavi' | 'sari' | 'beyaz'
 
@@ -33,6 +34,11 @@ export interface RobotProfile {
   tauS?: number
   /** Dönüşte gerçekleşen oran (1 = kaymasız teker; palet ve dört teker kayar, < 1). Jiroskop yoksa dönüşler eksik kalır. */
   turnSlip?: number
+  /** Kablolama hataları (rover): taraf ters döner ya da hiç dönmez. */
+  invertL?: boolean
+  invertR?: boolean
+  deadL?: boolean
+  deadR?: boolean
   /** Tek sürüş motoru: iki teker ortak akstadır, robot dönemez (sol ve sağ gücün ortalaması uygulanır). */
   coupled?: boolean
   /** Mesafe sensörü menzili (cm). */
@@ -68,6 +74,16 @@ export const ROBOT_PROFILES: Record<RobotProfileId, RobotProfile> = {
     sensors: ['distance', 'color', 'gripper'],
     lights: 'status',
   },
+  rover: {
+    id: 'rover',
+    title: '4WD Arduino Rover',
+    summary: 'Dört tekerlekli, Arduino Uno ve L298N sürücülü rover: servo üstünde ultrasonik mesafe sensörü, altta iki çizgi ve bir renk sensörü, önde tampon, iki ışık algılayıcı (LDR), jiroskop (MPU6050) ve buzzer. Dört teker dönüşte kayar: tam açı için jiroskop gerekir.',
+    wheelBase: 0.13, wheelDiameter: 0.065, radius: 0.1, maxDegPerS: 600,
+    tauS: 0.09, turnSlip: 0.82,
+    sensors: ['distance', 'servo', 'line', 'color', 'force', 'ldr', 'gyro', 'buzzer'],
+    lights: 'eyes',
+    mounts: { distance: { x: 0.09, y: 0 }, color: { x: 0.04, y: 0 }, line: { x: 0.085, y: 0 }, force: { x: 0.1, y: 0 } },
+  },
 }
 
 export const FLOOR_COLORS: Record<FloorColor, { label: string; css: string; reflect: number }> = {
@@ -100,6 +116,8 @@ export interface RobotScene {
   zones: RobotZone[]
   /** Taşınabilir küpler (yoksa boş). */
   objects?: SceneObject[]
+  /** Işık kaynağı (LDR'ler görür); yoksa karanlık. */
+  lamp?: { x: number; y: number }
   pose: { x: number; y: number; theta: number }
 }
 
@@ -156,6 +174,10 @@ export class DriveBase {
   held: string | null = null
   gripClosed = false
   trail: Array<[number, number]> = []
+  /** Mesafe sensörü servosunun açısı (derece; 0 ileri, sola +, ±90). */
+  servoDeg = 0
+  /** Buzzer'ın öttüğü anlar (ms) ve bölge: hedef denetimi için. */
+  beeps: Array<{ t: number; x: number; y: number }> = []
   private cmd: Command | null = null
   /** Tekerlek açılarından tahmin edilen yön (jiroskopsuz dönüş bunu kullanır). */
   private encTheta: number
@@ -248,7 +270,7 @@ export class DriveBase {
     const m = this.profile.mounts?.distance
     const [ox, oy] = m ? this.bodyToWorld(m.x, m.y) : this.bodyToWorld(this.profile.radius * 0.8, 0)
     const walls = this.objects.length ? [...this.scene.walls, ...this.objects.filter((o) => o.id !== this.held).flatMap(objWalls)] : this.scene.walls
-    const d = rayDistance(ox, oy, this.theta + (m?.rot ?? 0), walls) * 100
+    const d = rayDistance(ox, oy, this.theta + (m?.rot ?? 0) + this.servoDeg / DEG, walls) * 100
     return Math.min(this.profile.rangeCm ?? MAX_RANGE_CM, Math.round(d * 10) / 10)
   }
   /** Gövdeye göre (ileri x, sola y) bir noktanın altındaki zemin rengi. */
@@ -281,6 +303,19 @@ export class DriveBase {
     const [fx, fy] = m ? this.bodyToWorld(Math.max(m.x, this.profile.radius), m.y) : this.bodyToWorld(this.profile.radius, 0)
     return this.scene.walls.some((w) => distToSeg(fx, fy, ...w) < 0.012)
   }
+  /** Işık algılayıcı (LDR), %0-100: sol ve sağ göz önden 20° yana bakar; lambaya yaklaştıkça ve ona döndükçe artar. */
+  lightLevel(side: 'left' | 'right'): number {
+    const L = this.scene.lamp
+    if (!L) return 2
+    const [ox, oy] = this.bodyToWorld(0.08, side === 'left' ? 0.03 : -0.03)
+    const dx = L.x - ox, dy = L.y - oy, d = Math.hypot(dx, dy)
+    const look = this.theta + (side === 'left' ? 0.35 : -0.35)
+    const cos = (Math.cos(look) * dx + Math.sin(look) * dy) / (d || 1)
+    const v = 2 + 98 * Math.max(0, cos) / (1 + (d / 0.7) ** 2)
+    return Math.round(Math.min(100, v))
+  }
+  /** Buzzer kaydı (öttüğü an ve yer). */
+  beep() { this.beeps.push({ t: this.t, x: this.x, y: this.y }) }
   inZone(id: string): boolean {
     const z = this.scene.zones.find((q) => q.id === id)
     return !!z && Math.hypot(this.x - z.x, this.y - z.y) <= z.r
@@ -301,8 +336,12 @@ export class DriveBase {
     const p = this.profile
     const k = 1 - Math.exp(-dt / (p.tauS ?? TAU_S))
     // tek motorlu gövdede iki teker ortak akstadır: ikisi de aynı gücü alır
-    const pL = p.coupled ? (this.powerL + this.powerR) / 2 : this.powerL
-    const pR = p.coupled ? pL : this.powerR
+    let pL = p.coupled ? (this.powerL + this.powerR) / 2 : this.powerL
+    let pR = p.coupled ? pL : this.powerR
+    if (p.deadL) pL = 0
+    else if (p.invertL) pL = -pL
+    if (p.deadR) pR = 0
+    else if (p.invertR) pR = -pR
     this.wL += ((pL / 100) * p.maxDegPerS - this.wL) * k
     this.wR += ((pR / 100) * p.maxDegPerS - this.wR) * k
     const dL = this.wL * dt, dR = this.wR * dt

@@ -1,0 +1,48 @@
+/* Rover projesi sayfa iskeleti (montaj stilleri rover.css'te, rapor stilleri rover-rapor.css'te). */
+.rv-proje { display: grid; gap: 18px; }
+.rv-card { background: var(--surface-1, #fff); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+.rv-err { border-color: var(--coral); color: var(--coral-ink); }
+.rv-head h2 { margin: 2px 0 6px; font-size: 1.5rem; }
+.rv-eyebrow { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.rv-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0 0; font-size: .9rem; }
+.rv-meta > span { display: inline-flex; align-items: center; gap: 4px; }
+.rv-badge { padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: .8rem; background: var(--accent-soft); color: var(--accent); }
+.rv-badge.s-teslim { background: var(--sky-soft); color: var(--sky-ink); }
+.rv-badge.s-notlandi { background: var(--sun-soft); color: var(--sun-ink); }
+.rv-badge.s-iade { background: var(--coral-soft); color: var(--coral-ink); }
+.rv-grade b { font-size: 1.1rem; color: var(--accent); }
+.rv-class select { margin-left: 6px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); }
+.rv-info, .rv-feedback { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+.rv-warn { padding: 8px 12px; border-radius: 10px; background: var(--sun-soft); color: var(--sun-ink); }
+
+.rv-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; position: sticky; top: 8px; z-index: 5; }
+.rv-stepbtn { appearance: none; border: 1.5px solid var(--border); background: var(--surface-1, #fff); color: inherit; border-radius: 12px;
+  padding: 10px 8px; font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; transition: border-color .15s, background .15s; }
+.rv-stepbtn:hover { border-color: var(--accent); }
+.rv-stepbtn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.rv-stepbtn.done:not(.on) { border-color: #16a34a; color: #15803d; }
+@media (max-width: 860px) { .rv-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); position: static; } }
+
+.rv-elek-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; margin-top: 12px; }
+@media (max-width: 1000px) { .rv-elek-grid { grid-template-columns: 1fr; } }
+.rv-canvas { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: grid; gap: 8px; }
+.rv-checks h3 { font-size: 1rem; margin: 0 0 8px; }
+.rv-checks ul { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; font-size: .88rem; }
+.rv-checks li.ok { color: #15803d; }
+.rv-pins { width: 100%; border-collapse: collapse; font-size: .82rem; font-family: ui-monospace, monospace; }
+.rv-pins th, .rv-pins td { padding: 3px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+
+.rv-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.rv-picker button { border: 1px solid var(--border); background: transparent; color: inherit; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
+.rv-picker button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.rv-ino { margin-top: 14px; }
+.rv-ino summary { cursor: pointer; font-weight: 700; }
+.rv-ino pre { max-height: 420px; overflow: auto; background: #1e1b18; color: #f5e9dc; padding: 14px; border-radius: 10px; font-size: .8rem; }
+.rv-warns { color: var(--sun-ink); font-size: .85rem; }
+
+.rv-result { margin: 14px 0; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); }
+.rv-result ul, .rv-checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.rv-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.rv-table th, .rv-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+.rv-gradebox { margin: 16px 0; }
+.rv-card .btn { margin-top: 12px; }

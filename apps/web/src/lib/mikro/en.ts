@@ -27,6 +27,9 @@ export const BLOCK_EN: Record<string, { label: string; tip?: string }> = {
   rb_pressed: { label: 'bumper pressed?' },
   rb_motor_deg: { label: '{SIDE} motor angle (°)', tip: 'Total angle the wheel has turned.' },
   rb_heading: { label: 'turn angle (°)', tip: 'How far the robot has turned since the start; left is plus, right is minus.' },
+  rb_servo: { label: 'turn distance sensor to {DEG} degrees', tip: 'The servo turns the sensor: 0 ahead, 90 left, -90 right. Turning takes a moment.' },
+  rb_ldr: { label: '{SIDE} light (%)', tip: 'Light sensor (LDR): rises as the robot gets closer to the lamp and faces it.' },
+  rb_beep: { label: 'beep buzzer for {MS} ms' },
   rb_reset: { label: 'reset angles', tip: 'Resets the motor angles and the turn angle.' },
   rb_lights: { label: 'set lights to {COLOR}' },
   dn_walk: { label: 'walk {DIR} {STEPS} steps', tip: 'Each step is 10 cm.' },
@@ -203,11 +206,12 @@ export const PROFILE_EN: Record<RobotProfileId, { title: string; summary: string
   blok: { title: 'Block Robot', summary: 'A two-motor robot built from construction parts: distance sensor in front, color sensor underneath, bumper (force) sensor in front.' },
   gezgin: { title: 'Mini Rover', summary: 'A small ready-made robot: ultrasonic distance sensor in front, two line sensors underneath, two colored headlights in front.' },
   kiskac: { title: 'Gripper Robot', summary: 'A two-motor robot with a two-finger gripper in front: distance sensor in front, color sensor underneath; the gripper grabs, carries and senses the color of a cube.' },
+  rover: { title: '4WD Arduino Rover', summary: 'A four-wheel rover with an Arduino Uno and an L298N driver: ultrasonic distance sensor on a servo, two line sensors and a color sensor underneath, a bumper in front, two light sensors (LDR), a gyro (MPU6050) and a buzzer. Four wheels slip when turning: you need the gyro for exact angles.' },
 }
 const SENSOR_EN: Record<string, string> = {
-  'mesafe sensörü': 'distance sensor', 'renk sensörü': 'color sensor', 'tampon (kuvvet) sensörü': 'bumper (force) sensor', 'çizgi sensörü': 'line sensor', 'kıskaç': 'gripper', 'ışık sensörü': 'light sensor', 'jiroskop': 'gyro',
+  'mesafe sensörü': 'distance sensor', 'renk sensörü': 'color sensor', 'tampon (kuvvet) sensörü': 'bumper (force) sensor', 'çizgi sensörü': 'line sensor', 'kıskaç': 'gripper', 'ışık sensörü': 'light sensor', 'jiroskop': 'gyro', 'servo': 'servo', 'ışık algılayıcı (LDR)': 'light sensor (LDR)', 'buzzer': 'buzzer',
 }
-export const SENSOR_LABEL_EN: Record<RobotSensor, string> = { distance: 'distance sensor', color: 'color sensor', force: 'bumper sensor', line: 'line sensor', gripper: 'gripper', light: 'light sensor', gyro: 'gyro' }
+export const SENSOR_LABEL_EN: Record<RobotSensor, string> = { distance: 'distance sensor', color: 'color sensor', force: 'bumper sensor', line: 'line sensor', gripper: 'gripper', light: 'light sensor', gyro: 'gyro', servo: 'servo', ldr: 'light sensor (LDR)', buzzer: 'buzzer' }
 const PROFILE_TITLE_EN: Record<string, string> = { 'Blok Robotu': 'Block Robot', 'Mini Gezgin': 'Mini Rover', 'Kıskaçlı Robot': 'Gripper Robot' }
 
 const MODEL_TITLE_EN: Record<string, string> = Object.fromEntries(DONUSEN_IDS.map((id) => [DONUSEN_MODELS[id].title, DONUSEN_MODELS[id].en.title]))

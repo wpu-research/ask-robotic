@@ -23,6 +23,7 @@ export const mikro: typeof Tr = {
     sensorsBlok: 'distance · color · bumper',
     sensorsGezgin: 'distance · two line sensors',
     sensorsKiskac: 'distance · color · gripper',
+    sensorsRover: 'servo distance · line · color · bumper · light · gyro',
     chapterProgress: '{done}/{n} done',
     notesTitle: 'Notes for teachers and parents',
     notesIntro: 'What your child learns in each chapter and how to support it in class or at home',

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
+import { Fragment } from 'react'
 import Link from 'next/link'
 import { getDb } from '@/lib/db'
-import { eq, users } from '@ask/db'
+import { eq, roverProjects, users } from '@ask/db'
+import { TASK_TITLES, type TaskKind } from '@/lib/rover/task'
 import { mailEnabled } from '@/lib/mail/config'
 import { ResendVerification } from '@/components/account/verify-email'
 import { getCurrentUser } from '@/lib/auth/current'
@@ -66,6 +68,8 @@ export default async function Hesap({ searchParams }: { searchParams: Promise<{ 
     ? !!(await getDb().select({ v: users.emailVerifiedAt }).from(users).where(eq(users.id, user.id)).limit(1))[0]?.v
     : false
   const b = q.odeme ? BANNER[q.odeme] : q.deneme === 'basladi' ? { ok: true, key: 'account.banner.trialStarted' as MessageKey } : null
+  const en = (await getLocale()) === 'en'
+  const rover = await getDb().select({ id: roverProjects.id, task: roverProjects.task, status: roverProjects.status, grade: roverProjects.grade }).from(roverProjects).where(eq(roverProjects.userId, user.id))
   const banner = b ? { ok: b.ok, text: t(b.key) } : null
 
   return (
@@ -87,6 +91,17 @@ export default async function Hesap({ searchParams }: { searchParams: Promise<{ 
           </dl>
           {verifyShown && (verified ? <p className="muted">{t('account.emailVerify.verified')}</p> : <><p className="muted">{t('account.emailVerify.unverified')}</p><ResendVerification /></>)}
         </section>
+
+        {rover.length > 0 && (
+          <section className="ac-card" aria-labelledby="ac-rover">
+            <h2 id="ac-rover">{en ? 'Rover project' : 'Rover projesi'}</h2>
+            <dl className="ac-dl">{rover.map((r) => (
+              <Fragment key={r.id}><dt>{TASK_TITLES[(r.task as { kind: TaskKind }).kind]?.[en ? 'en' : 'tr'] ?? 'Rover'}</dt>
+                <dd>{r.grade != null ? `${en ? 'Grade' : 'Not'}: ${r.grade}` : r.status === 'teslim' ? (en ? 'Submitted' : 'Teslim edildi') : r.status === 'iade' ? (en ? 'Revision requested' : 'Düzeltme istendi') : (en ? 'Draft' : 'Taslak')}</dd></Fragment>
+            ))}</dl>
+            <Link href="/rover">{en ? 'Open project' : 'Projeyi aç'}</Link>
+          </section>
+        )}
 
         <section className="ac-card" aria-labelledby="ac-plan">
           <h2 id="ac-plan">{t('account.planCard.title')}</h2>

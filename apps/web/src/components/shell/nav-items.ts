@@ -53,6 +53,7 @@ export const NAV: NavGroup[] = [
       { href: '/robot-atolyesi', label: 'Robot atölyesi', key: 'shell.nav.robotStudio', icon: 'arena' },
       { href: '/robot-atolyesi/tasarla', label: 'Robotunu Tasarla', key: 'shell.nav.robotDesign', icon: 'arena', sub: true },
       { href: '/robot-atolyesi/sezonlar', label: 'Yarışma sezonları', key: 'shell.nav.seasons', icon: 'target', sub: true },
+      { href: '/rover', label: 'Rover projesi', key: 'shell.nav.rover', icon: 'arena', sub: true },
       { href: '/robotun-gozleri', label: 'Robotun Gözleri', key: 'shell.nav.vision', icon: 'eye' },
       { href: '/robotun-gozleri/demolar', label: 'Gelişmiş: gerçek hayat demoları', key: 'shell.nav.cvDemos', icon: 'eye', sub: true },
       { href: '/laboratuvar', label: 'Arduino lab', key: 'shell.nav.lab', icon: 'laboratuvar', tab: true },

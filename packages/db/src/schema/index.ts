@@ -528,3 +528,32 @@ export const learningReviews = pgTable('learning_reviews', {
   lastAt: timestamp('last_at', { withTimezone: true }).notNull(),
   dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
 }, (t) => [uniqueIndex('learning_reviews_pk').on(t.userId, t.itemId), index('learning_reviews_user_due').on(t.userId, t.dueAt)])
+
+// ---------------------------------------------------------------------------
+// Rover dönem sonu projesi (apps/web/src/lib/rover): montaj, devre, kod, senaryo sonuçları ve rapor tek satırda.
+// Görev (task) açılışta atanır: senaryo türü + tohum; öğrenci değiştiremez. Not yalnız öğretmenden gelir.
+// ---------------------------------------------------------------------------
+export const roverProjects = pgTable('rover_projects', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  // Sınıfsız (bireysel üye) projede boş
+  classId: uuid('class_id').references(() => classes.id, { onDelete: 'set null' }),
+  task: jsonb('task').$type<{ kind: string; seed: number; level: string }>().notNull(),
+  data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+  report: jsonb('report').$type<Record<string, unknown>>().notNull().default({}),
+  status: text('status').notNull().default('taslak'),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }),
+  grade: integer('grade'),
+  rubric: jsonb('rubric').$type<Record<string, number>>(),
+  feedback: text('feedback'),
+  gradedBy: uuid('graded_by').references(() => users.id, { onDelete: 'set null' }),
+  gradedAt: timestamp('graded_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('rover_projects_user_class').on(t.userId, t.classId),
+  uniqueIndex('rover_projects_user_solo').on(t.userId).where(sql`${t.classId} IS NULL`),
+  index('rover_projects_class').on(t.classId, t.status),
+  check('rover_projects_status', sql`${t.status} IN ('taslak','teslim','notlandi','iade')`),
+  check('rover_projects_grade', sql`${t.grade} IS NULL OR (${t.grade} BETWEEN 0 AND 100)`),
+])

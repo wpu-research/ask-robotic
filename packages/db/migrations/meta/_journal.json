@@ -134,6 +134,13 @@
       "when": 1796700000000,
       "tag": "0019_olcum_teklif_takibi",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796800000000,
+      "tag": "0020_rover_projeleri",
+      "breakpoints": true
     }
   ]
 }

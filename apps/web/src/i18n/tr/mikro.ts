@@ -22,6 +22,7 @@ export const mikro = {
     sensorsBlok: 'mesafe · renk · tampon',
     sensorsGezgin: 'mesafe · iki çizgi sensörü',
     sensorsKiskac: 'mesafe · renk · kıskaç',
+    sensorsRover: 'servolu mesafe · çizgi · renk · tampon · ışık · jiroskop',
     chapterProgress: '{done}/{n} tamam',
     notesTitle: 'Öğretmen / veli notları',
     notesIntro: 'Her bölümde çocuğun öğrendiği kavram ve sınıfta ya da evde nasıl destekleyeceğiniz',

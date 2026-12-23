@@ -3,7 +3,7 @@ import { MikroError, evNum, type Ctx, type ExprHandler, type StmtHandler } from 
 import { FLOOR_COLORS, type DriveBase, type FloorColor, type LightColor, type RobotSensor } from './robot'
 import type { PBlock } from './types'
 
-const SENSOR_NAME: Record<RobotSensor, string> = { distance: 'mesafe sensörü', color: 'renk sensörü', force: 'tampon (kuvvet) sensörü', line: 'çizgi sensörü', gripper: 'kıskaç', light: 'ışık sensörü', gyro: 'jiroskop' }
+const SENSOR_NAME: Record<RobotSensor, string> = { distance: 'mesafe sensörü', color: 'renk sensörü', force: 'tampon (kuvvet) sensörü', line: 'çizgi sensörü', gripper: 'kıskaç', light: 'ışık sensörü', gyro: 'jiroskop', servo: 'servo', ldr: 'ışık algılayıcı (LDR)', buzzer: 'buzzer' }
 /** Kıskacın açılıp kapanma süresi (ms). */
 const GRIP_MS = 300
 /** Hareket bloklarında robotun durumu bu aralıkla yoklanır (ms). */
@@ -48,6 +48,18 @@ const stmts: Record<string, StmtHandler> = {
     r.grip(f(b, 'ACTION') !== 'open')
     yield GRIP_MS
   },
+  *rb_servo(b, c) {
+    const r = robotOf(b, c, 'servo')
+    const to = Math.max(-90, Math.min(90, Math.round(yield* evNum(b, 'DEG', c))))
+    const ms = Math.round(Math.abs(to - r.servoDeg) * 1.7) + 15
+    r.servoDeg = to
+    yield ms
+  },
+  *rb_beep(b, c) {
+    const r = robotOf(b, c, 'buzzer')
+    r.beep()
+    yield Math.max(20, Math.min(2000, Math.round(yield* evNum(b, 'MS', c))))
+  },
   rb_lights(b, c) { robotOf(b, c).lights = f(b, 'COLOR') as LightColor },
 }
 
@@ -69,6 +81,7 @@ const exprs: Record<string, ExprHandler> = {
   rb_motor_deg: sense((b, c) => { const r = robotOf(b, c); return f(b, 'SIDE') === 'right' ? r.motorDegR : r.motorDegL }),
   rb_holding: sense((b, c) => robotOf(b, c, 'gripper').held !== null),
   rb_held_is: sense((b, c) => robotOf(b, c, 'gripper').heldColor === (f(b, 'C') as FloorColor)),
+  rb_ldr: sense((b, c) => robotOf(b, c, 'ldr').lightLevel(f(b, 'SIDE') === 'right' ? 'right' : 'left')),
   rb_heading: sense((b, c) => robotOf(b, c).headingDeg),
 }
 

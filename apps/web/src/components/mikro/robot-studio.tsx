@@ -18,8 +18,8 @@ import { useI18n } from '@/i18n/client'
 import './robot.css'
 
 const DONE_KEY = 'ask:robot:done:v1'
-const FREE_PROFILES: RobotProfileId[] = ['blok', 'gezgin', 'kiskac']
-const SENSOR_KEY = { blok: 'mikro.studio.sensorsBlok', gezgin: 'mikro.studio.sensorsGezgin', kiskac: 'mikro.studio.sensorsKiskac' } as const
+const FREE_PROFILES: RobotProfileId[] = ['blok', 'gezgin', 'kiskac', 'rover']
+const SENSOR_KEY = { blok: 'mikro.studio.sensorsBlok', gezgin: 'mikro.studio.sensorsGezgin', kiskac: 'mikro.studio.sensorsKiskac', rover: 'mikro.studio.sensorsRover' } as const
 type Pick = { kind: 'mission'; id: string } | { kind: 'free'; profile: RobotProfileId } | { kind: 'skill'; id: string } | { kind: 'donusen'; model: DonusenModelId; id: string }
 /** Dönüşen Robot görevlerinin tamamlandı kaydı (robot görev kimlikleriyle karışmasın diye önekli). */
 const dnKey = (id: string) => `d:${id}`
@@ -28,7 +28,7 @@ const CHAPTER_LOOK: Record<string, { icon: string; tone: string }> = {
   baslangic: { icon: '🚦', tone: 'sun' }, sensorler: { icon: '📡', tone: 'sky' }, algoritmalar: { icon: '🧩', tone: 'grape' }, yarisma: { icon: '🏆', tone: 'coral' },
 }
 /** Robot türü simgesi (görev kartının alt satırı). */
-const PROFILE_ICON: Record<RobotProfileId, string> = { blok: '🟨', gezgin: '🛞', kiskac: '🦾' }
+const PROFILE_ICON: Record<RobotProfileId, string> = { blok: '🟨', gezgin: '🛞', kiskac: '🦾', rover: '🚙' }
 /** Sanal Beceri sahaları + yarışma sezonu alanları (ikisi de SkillPanel ile puanlanır). */
 const ALL_SKILLS = [...SKILL_CHALLENGES, ...SEASON_FIELDS]
 

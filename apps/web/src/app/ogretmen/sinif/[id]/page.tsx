@@ -59,6 +59,7 @@ export default async function Sinif({ params, searchParams }: Props) {
         </div>
         <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {cls.archived && <span className="chip">{t('teacher.manage.archivedNote')}</span>}
+          <Link className="btn btn-ghost btn-sm" href={`/ogretmen/sinif/${id}/rover`}>{tx.lang === 'en' ? 'Rover term projects' : 'Rover dönem sonu projeleri'}</Link>
           <ArchiveButton classId={id} archived={cls.archived} />
           <span className="chip">{t('teacher.class.classCode')} <b className="og-code">{cls.joinCode}</b></span>
         </span>

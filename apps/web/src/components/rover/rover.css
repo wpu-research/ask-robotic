@@ -1,0 +1,60 @@
+/* Rover projesi (önek rv-). Parça boyaları her iki temada aynı kalır. */
+.rv-montaj { display: grid; grid-template-columns: 200px minmax(0, 1fr) 240px; gap: 12px; align-items: start; }
+.rv-panel { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); padding: 10px 12px; min-width: 0; }
+.rv-panel h3 { margin: 4px 0 6px; font-size: .9rem; }
+.rv-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: .86rem; }
+.rv-steps li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; border: 1px solid transparent; color: var(--muted); }
+.rv-steps li[data-done] { color: var(--text); }
+.rv-steps li[aria-current='step'] { border-color: var(--brand); background: var(--brand-soft); color: var(--text); font-weight: 700; }
+.rv-mark { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--brand-soft); font-size: .72rem; font-weight: 700; }
+.rv-steps li[data-done] .rv-mark { background: var(--good, #3f7d3a); color: #fff; }
+.rv-main { display: grid; gap: 8px; min-width: 0; }
+.rv-desc, .rv-note, .rv-stats { margin: 0; }
+.rv-desc { font-size: .9rem; }
+.rv-stage { position: relative; width: 100%; max-width: 520px; justify-self: center; background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.rv-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rv-slot { position: absolute; box-sizing: border-box; margin: 0; padding: 0; min-width: 0; min-height: 0; background: transparent; border: 1.5px dashed #94a3b8; border-radius: 6px; cursor: pointer; }
+.rv-slot:enabled:hover { border-color: #0d9488; background: rgb(13 148 136 / .16); }
+.rv-slot:focus-visible { outline: 3px solid var(--focus, var(--brand)); outline-offset: 1px; }
+.rv-slot:disabled { cursor: default; }
+.rv-slot[data-full] { border-color: transparent; }
+.rv-note { min-height: 1.4em; font-size: .88rem; font-weight: 600; color: var(--warn); }
+.rv-note[data-ok] { color: var(--ok); }
+.rv-tray { display: flex; flex-wrap: wrap; gap: 6px; }
+.rv-chipbtn { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: .84rem; cursor: pointer; }
+.rv-chipbtn:hover { border-color: var(--brand); }
+.rv-chipbtn[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); font-weight: 700; }
+.rv-complete { display: grid; gap: 4px; padding: 12px 14px; border: 2px solid var(--good, #3f7d3a); border-radius: var(--radius-sm); background: var(--surface); }
+.rv-progress { width: 100%; accent-color: var(--good, #3f7d3a); }
+.rv-stats { font-size: .8rem; color: var(--muted); margin-bottom: 10px; }
+.rv-bom { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .84rem; }
+.rv-bom li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 6px; }
+.rv-bom small { display: block; color: var(--muted); font-size: .74rem; }
+
+.rv-label { font: 700 11px system-ui, sans-serif; letter-spacing: .06em; fill: #475569; }
+.rv-guide { stroke: #cbd5e1; stroke-width: 1; stroke-dasharray: 3 4; }
+.rv-plate { fill: rgb(125 211 252 / .3); stroke: #0369a1; stroke-width: 1.5; }
+.rv-motor { fill: #facc15; stroke: #713f12; }
+.rv-wheel { fill: #1f2937; }
+.rv-tread { stroke: #4b5563; stroke-width: 3; }
+.rv-holder, .rv-chip { fill: #111827; }
+.rv-cell { fill: #16a34a; stroke: #14532d; }
+.rv-red { fill: #dc2626; }
+.rv-brass { fill: #d4a017; stroke: #713f12; }
+.rv-hole { fill: #422006; }
+.rv-metal { fill: #cbd5e1; stroke: #475569; }
+.rv-pins { stroke: #111827; stroke-width: 4; stroke-dasharray: 3 2; }
+.rv-fins { stroke: #94a3b8; stroke-width: 1.5; }
+.rv-board-teal { fill: #0e7490; }
+.rv-board-red { fill: #b91c1c; }
+.rv-board-blue { fill: #1d4ed8; }
+.rv-board-violet { fill: #6d28d9; }
+.rv-servo { fill: #2563eb; stroke: #1e3a8a; }
+.rv-bumper { fill: #94a3b8; stroke: #334155; }
+.rv-glow { fill: #fef9c3; stroke: #111827; }
+.rv-ldr { fill: #fca5a5; stroke: #7f1d1d; }
+.rv-drop { animation: rv-drop .45s cubic-bezier(.3, 1.4, .6, 1); }
+@keyframes rv-drop { from { transform: translateY(-24px) scale(1.25); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (max-width: 960px) { .rv-montaj { grid-template-columns: minmax(0, 1fr); } .rv-main { order: -1; } }
+@media (prefers-reduced-motion: reduce) { .rv-drop { animation: none; } }

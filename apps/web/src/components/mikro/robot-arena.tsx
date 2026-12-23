@@ -31,6 +31,8 @@ export function RobotArena({ robot, device, tick }: { robot: DriveBase; device: 
         {robot.has('color') && <span>{t('mikro.arena.color')} <b>{en ? FLOOR_EN[robot.color] : FLOOR_COLORS[robot.color].label}</b></span>}
         {robot.has('gripper') && <span>{t('mikro.arena.gripper')} <b>{robot.heldColor ? (en ? FLOOR_EN[robot.heldColor] : FLOOR_COLORS[robot.heldColor].label) : robot.gripClosed ? t('mikro.arena.gripClosed') : t('mikro.arena.gripOpen')}</b></span>}
         {robot.has('line') && <span>{t('mikro.arena.line')} <b>{robot.lineOn('left') ? '●' : '○'}{robot.lineOn('right') ? '●' : '○'}</b></span>}
+        {robot.has('ldr') && <span>{en ? 'Light' : 'Işık'} <b>{robot.lightLevel('left')} / {robot.lightLevel('right')}</b></span>}
+        {robot.has('servo') && <span>Servo <b>{robot.servoDeg}°</b></span>}
         <span>{t('mikro.arena.heading')} <b>{robot.headingDeg}°</b></span>
         <span>{t('mikro.arena.path')} <b>{(robot.distanceM * 100).toFixed(0)} cm</b></span>
         <span className={robot.collisions ? 'bad' : undefined}>{status}</span>
@@ -64,6 +66,12 @@ function TopView({ robot, en, label }: { robot: DriveBase; en: boolean; label: s
             {z.label && <text x={X(z.x)} y={Y(z.y) + 3} textAnchor="middle" className="rb-ztext">{en ? ZONE_EN[z.label] ?? z.label : z.label}</text>}
           </g>
         ))}
+        {s.lamp && (
+          <g data-testid="arena-lamp">
+            <circle cx={X(s.lamp.x)} cy={Y(s.lamp.y)} r={18} fill="#fde047" fillOpacity={0.25} />
+            <circle cx={X(s.lamp.x)} cy={Y(s.lamp.y)} r={5} fill="#facc15" stroke="#a16207" />
+          </g>
+        )}
         {s.walls.map(([x1, y1, x2, y2], i) => <line key={i} x1={X(x1)} y1={Y(y1)} x2={X(x2)} y2={Y(y2)} className="rb-wall" />)}
         {robot.objects.map((o) => (
           <rect key={o.id} data-cube={o.id} data-held={robot.held === o.id || undefined} x={X(o.x - o.half)} y={Y(o.y + o.half)} width={o.half * 2 * CM} height={o.half * 2 * CM} rx={1}
@@ -72,7 +80,7 @@ function TopView({ robot, en, label }: { robot: DriveBase; en: boolean; label: s
         <path d={trail} className="rb-trail" />
         <g transform={`translate(${X(robot.x)} ${Y(robot.y)}) rotate(${deg})`} data-testid="robot-body">
           {dist != null && (p.mounts?.distance
-            ? <line x1={p.mounts.distance.x * CM} y1={-p.mounts.distance.y * CM} x2={p.mounts.distance.x * CM + Math.cos(p.mounts.distance.rot ?? 0) * Math.min(dist, 250)} y2={-p.mounts.distance.y * CM - Math.sin(p.mounts.distance.rot ?? 0) * Math.min(dist, 250)} className="rb-ray" />
+            ? <line x1={p.mounts.distance.x * CM} y1={-p.mounts.distance.y * CM} x2={p.mounts.distance.x * CM + Math.cos((p.mounts.distance.rot ?? 0) + robot.servoDeg * Math.PI / 180) * Math.min(dist, 250)} y2={-p.mounts.distance.y * CM - Math.sin((p.mounts.distance.rot ?? 0) + robot.servoDeg * Math.PI / 180) * Math.min(dist, 250)} className="rb-ray" />
             : <line x1={R * 0.8} y1={0} x2={ray} y2={0} className="rb-ray" />)}
           {p.design ? <DesignTop robot={robot} light={light} /> : p.id === 'kiskac' ? (
             <>
@@ -81,6 +89,16 @@ function TopView({ robot, en, label }: { robot: DriveBase; en: boolean; label: s
               <rect x={-R * 0.55} y={R - 3} width={R * 1.1} height={4} rx={1} className="rb-wheel" />
               <rect x={-R * 0.35} y={-R * 0.35} width={R * 0.7} height={R * 0.7} rx={2} fill={light} className="rb-hub" />
               {[-1, 1].map((sd) => <rect key={sd} x={R * 0.75} y={sd * (robot.gripClosed ? 3 : 4.8) - 1} width={R * 0.75} height={2} rx={1} className="rb-jaw" />)}
+            </>
+          ) : p.id === 'rover' ? (
+            <>
+              <rect x={-R * 0.95} y={-R * 0.62} width={R * 1.9} height={R * 1.24} rx={3} className="rb-body rover" fill="#1e3a5f" />
+              {[-1, 1].flatMap((fx) => [-1, 1].map((sy) => <rect key={`${fx}${sy}`} x={fx * R * 0.55 - R * 0.3} y={sy > 0 ? R * 0.62 : -R * 0.62 - 5} width={R * 0.6} height={5} rx={1} className="rb-wheel" />))}
+              <rect x={-R * 0.6} y={-R * 0.35} width={R * 0.8} height={R * 0.7} rx={1.5} fill="#0e7490" />
+              <rect x={R * 0.95} y={-R * 0.5} width={3} height={R} rx={1} className="rb-bumper" data-pressed={robot.pressed || undefined} />
+              <g transform={`translate(${R * 0.8} 0) rotate(${-robot.servoDeg})`}><rect x={-2} y={-5} width={4} height={10} rx={1} fill="#94a3b8" /><circle cx={2} cy={-2.5} r={1.6} fill="#e2e8f0" /><circle cx={2} cy={2.5} r={1.6} fill="#e2e8f0" /></g>
+              <circle cx={R * 0.7} cy={-R * 0.45} r={1.8} fill={light} className="rb-eye" />
+              <circle cx={R * 0.7} cy={R * 0.45} r={1.8} fill={light} className="rb-eye" />
             </>
           ) : p.id === 'blok' ? (
             <>
