@@ -39,12 +39,12 @@ interface Row {
   id: string; classId: string | null; task: unknown; data: Partial<RoverData>; report: Partial<RoverReport>; status: string
   grade: number | null; rubric: Record<string, number> | null; feedback: string | null; submittedAt: string | null
 }
-interface Props { en: boolean; userName: string; teacher?: { classId: string; projectId: string }; robot?: RobotId }
+interface Props { en: boolean; userName: string; teacher?: { classId: string; projectId: string }; robot?: RobotId; initialClassId?: string }
 
 const normData = (d: Partial<RoverData> | undefined): RoverData => ({ ...emptyData(), ...(d ?? {}), assembly: { ...emptyData().assembly, ...(d?.assembly ?? {}) } })
 const normReport = (r: Partial<RoverReport> | undefined): RoverReport => ({ ...emptyReport(), ...(r ?? {}) })
 
-export function RoverProje({ en, userName, teacher, robot }: Props) {
+export function RoverProje({ en, userName, teacher, robot, initialClassId }: Props) {
   const L = (tr: string, e: string) => (en ? e : tr)
   const [row, setRow] = useState<Row | null>(null)
   const [classes, setClasses] = useState<Array<{ id: string; name: string }>>([])
@@ -53,7 +53,7 @@ export function RoverProje({ en, userName, teacher, robot }: Props) {
   const [data, setData] = useState<RoverData>(emptyData())
   const [report, setReport] = useState<RoverReport>(emptyReport())
   const [saveState, setSaveState] = useState<'' | 'kaydediliyor' | 'kaydedildi' | 'hata'>('')
-  const [classId, setClassId] = useState<string | null | undefined>(undefined)
+  const [classId, setClassId] = useState<string | null | undefined>(initialClassId)
   const [needRobot, setNeedRobot] = useState(false)
   const [robotPick, setRobotPick] = useState<RobotId | null>(robot ?? null)
 

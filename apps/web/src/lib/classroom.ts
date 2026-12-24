@@ -26,7 +26,7 @@ export function randomJoinCode(): string {
 /** Kullanıcının yazdığı kodu sadeleştirir (boşluk/tire atılır, büyük harf). */
 export const normalizeJoinCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
-async function uniqueJoinCode(db: Db): Promise<string> {
+export async function uniqueJoinCode(db: Db): Promise<string> {
   for (let i = 0; i < 10; i++) {
     const code = randomJoinCode()
     const [hit] = await db.select({ id: classes.id }).from(classes).where(eq(classes.joinCode, code)).limit(1)

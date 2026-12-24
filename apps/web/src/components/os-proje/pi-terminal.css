@@ -1,0 +1,30 @@
+.ospi { display: grid; grid-template-columns: minmax(140px, 210px) minmax(0, 1fr); gap: 10px; }
+.ospi-files, .ospi-editor, .ospi-term { border: 1px solid var(--border); border-radius: var(--radius-xs); overflow: hidden; min-width: 0; }
+.ospi-files { background: var(--surface-2); padding: 8px; max-height: calc(60vh + 44px); overflow-y: auto; }
+.ospi-files ul { list-style: none; margin: 0; padding: 0; }
+.ospi-files button, .ospi-dir { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 6px; padding: 5px 8px; color: var(--text); font: .8rem ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.ospi-files button { cursor: pointer; }
+.ospi-files button[aria-current='true'] { background: var(--primary-soft); font-weight: 700; }
+.ospi-files small { color: var(--ok); }
+.ospi-dir { color: var(--muted); font-weight: 700; }
+.ospi-h { margin: 0 0 6px; font: 700 .8rem ui-monospace, Menlo, monospace; color: var(--muted); }
+.ospi-hint { margin: 8px 0 0; font-size: .74rem; color: var(--muted); }
+.ospi-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 10px; background: var(--surface-2); font-size: .82rem; }
+.ospi-bar b { margin-right: auto; font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.ospi-bar small { color: var(--muted); }
+.ospi-bar .ospi-dirty { color: var(--warn); }
+.ospi-ro { margin: 0; min-height: 376px; max-height: 60vh; overflow: auto; padding: 8px 12px; background: #12161f; color: #e6edf7; font: 14px/22.5px ui-monospace, Menlo, Consolas, monospace; }
+.ospi-term { grid-column: 1 / -1; background: #17110d; }
+.ospi-out { font: .8rem/1.5 ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace; color: #e9dfd3; padding: 10px 12px; height: 340px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ospi-in { color: #7ee2b8; }
+.ospi-err { color: #ff8f86; }
+.ospi-info { color: #c4ad99; }
+.ospi-in-row { display: flex; gap: 6px; align-items: baseline; color: #7ee2b8; }
+.ospi-in-row span { white-space: nowrap; }
+.ospi-in-row input { flex: 1; min-width: 0; font: inherit; background: transparent; border: 0; outline: none; color: #fff; padding: 0; }
+@media (max-width: 640px) {
+  .ospi { grid-template-columns: minmax(0, 1fr); }
+  .ospi-files { max-height: 220px; }
+  .ospi-in-row { align-items: center; }
+  .ospi-in-row input { min-height: 44px; }
+}

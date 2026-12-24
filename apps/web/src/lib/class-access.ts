@@ -1,5 +1,6 @@
 // Öğretmen paneli yetkisi: sınıfın kurumunda owner/admin/teacher olmalı. Her öğretmen sayfası ve API'si buradan geçer.
-import { and, classes, eq, organizationMembers, organizations, type Db } from '@ask/db'
+import { and, classes, classMembers, eq, organizationMembers, organizations, type Db } from '@ask/db'
+import { isLmsOrgSlug } from './lms/constants'
 
 export type OrgRole = 'owner' | 'admin' | 'teacher' | 'student' | 'parent'
 export const STAFF_ROLES: readonly OrgRole[] = ['owner', 'admin', 'teacher']
@@ -41,6 +42,15 @@ export async function requireClassStaff(
   if (!cls) return { ok: false, status: 404, error: 'Sınıf bulunamadı' }
   const role = await orgRoleOf(db, userId, cls.organizationId)
   if (!role || !roles.includes(role)) return DENY
+  // Çevrimiçi üniversite kurumlarında öğretmen yalnız öğretmeni olduğu sınıfı yönetir (ikinci güvence; şube zaten ayrı kurumdur).
+  if (role === 'teacher' && cls.teacherId !== userId) {
+    const [org] = await db.select({ slug: organizations.slug }).from(organizations).where(eq(organizations.id, cls.organizationId)).limit(1)
+    if (isLmsOrgSlug(org?.slug)) {
+      const [m] = await db.select({ role: classMembers.role }).from(classMembers)
+        .where(and(eq(classMembers.classId, classId), eq(classMembers.userId, userId))).limit(1)
+      if (m?.role !== 'teacher') return DENY
+    }
+  }
   return { ok: true, cls, role }
 }
 

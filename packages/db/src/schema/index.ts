@@ -557,3 +557,53 @@ export const roverProjects = pgTable('rover_projects', {
   check('rover_projects_status', sql`${t.status} IN ('taslak','teslim','notlandi','iade')`),
   check('rover_projects_grade', sql`${t.grade} IS NULL OR (${t.grade} BETWEEN 0 AND 100)`),
 ])
+
+// ESOF 301 İşletim Sistemleri final projesi (Pi terminalinde Python; rapor; teslim; rubrik). Biçim: apps/web/src/lib/os-proje/contract.ts
+export const osProjects = pgTable('os_projects', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  // Sınıfsız (bireysel üye) projede boş
+  classId: uuid('class_id').references(() => classes.id, { onDelete: 'set null' }),
+  task: jsonb('task').$type<{ kind: string; seed: number }>().notNull(),
+  data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+  report: jsonb('report').$type<Record<string, unknown>>().notNull().default({}),
+  status: text('status').notNull().default('taslak'),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }),
+  grade: integer('grade'),
+  rubric: jsonb('rubric').$type<Record<string, number>>(),
+  feedback: text('feedback'),
+  gradedBy: uuid('graded_by').references(() => users.id, { onDelete: 'set null' }),
+  gradedAt: timestamp('graded_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('os_projects_user_class').on(t.userId, t.classId),
+  uniqueIndex('os_projects_user_solo').on(t.userId).where(sql`${t.classId} IS NULL`),
+  index('os_projects_class').on(t.classId, t.status),
+  check('os_projects_status', sql`${t.status} IN ('taslak','teslim','notlandi','iade')`),
+  check('os_projects_grade', sql`${t.grade} IS NULL OR (${t.grade} BETWEEN 0 AND 100)`),
+])
+
+// ---------------- Çevrimiçi üniversite (Lovable/Supabase) entegrasyonu: tek giriş + not aktarımı ----------------
+// Dış kullanıcı ↔ bizim kullanıcı. E-postayla eşleştirme YAPILMAZ (başkasının hesabına girişi önler); yalnız dış kimlikle.
+export const lmsLinks = pgTable('lms_links', {
+  provider: text('provider').notNull(),
+  externalId: text('external_id').notNull(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('lms_links_pk').on(t.provider, t.externalId), index('lms_links_user').on(t.userId)])
+
+// Ders + şube → bizim sınıf (ilk tek girişte kendiliğinden açılır).
+export const lmsClasses = pgTable('lms_classes', {
+  provider: text('provider').notNull(),
+  course: text('course').notNull(),
+  section: text('section').notNull(),
+  classId: uuid('class_id').notNull().references(() => classes.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('lms_classes_pk').on(t.provider, t.course, t.section)])
+
+// Tek kullanımlık giriş jetonları (yeniden oynatmaya karşı); süresi geçenler silinebilir.
+export const lmsSsoNonces = pgTable('lms_sso_nonces', {
+  jti: text('jti').primaryKey(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+})

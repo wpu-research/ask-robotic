@@ -8,7 +8,7 @@ import { isRobotId } from '@/lib/rover/kit'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Robot dönem sonu projesi' }
 
-type SP = Promise<{ ogretmen?: string | string[]; proje?: string | string[]; robot?: string | string[] }>
+type SP = Promise<{ ogretmen?: string | string[]; proje?: string | string[]; robot?: string | string[]; sinif?: string | string[] }>
 
 export default async function RoverPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams
@@ -16,7 +16,8 @@ export default async function RoverPage({ searchParams }: { searchParams: SP }) 
   const teacher = isUuid(o) && isUuid(p) ? { classId: o, projectId: p } : undefined
   // ?robot=rover: ESOF 323 finali yalnız rover; seçim ekranı atlanır
   const robot = isRobotId(sp.robot) ? sp.robot : undefined
-  const user = await requireUserPage(teacher ? `/rover?ogretmen=${o}&proje=${p}` : robot ? `/rover?robot=${robot}` : '/rover')
+  const sinif = typeof sp.sinif === 'string' && isUuid(sp.sinif) ? sp.sinif : undefined
+  const user = await requireUserPage(teacher ? `/rover?ogretmen=${o}&proje=${p}` : robot ? `/rover?robot=${robot}${sinif ? `&sinif=${sinif}` : ''}` : '/rover')
   const en = (await getLocale()) === 'en'
   return (
     <div className="page page-tool">
@@ -28,7 +29,7 @@ export default async function RoverPage({ searchParams }: { searchParams: SP }) 
           : 'Robotunu sıfırdan kendin kur: monte et, kablola, programla, simülasyonda dene, raporunu yaz ve teslim et.'}</p>
       </header>
       <div className="tool-body">
-        <RoverProje en={en} userName={user.name} teacher={teacher} robot={robot} />
+        <RoverProje en={en} userName={user.name} teacher={teacher} robot={robot} initialClassId={sinif} />
       </div>
     </div>
   )

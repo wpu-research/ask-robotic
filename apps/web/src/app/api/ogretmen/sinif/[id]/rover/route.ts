@@ -3,6 +3,7 @@ import { guardResponse, isUuid, requireClassStaff } from '@/lib/class-access'
 import { bad, currentUserId, readJson } from '@/lib/teacher-page'
 import { classProject, classProjects, gradeProject, rerollTask, returnProject } from '@/lib/rover/projects'
 import { fromResult } from '@/lib/rover/http'
+import { pushLmsGrade } from '@/lib/lms/grades'
 
 export const dynamic = 'force-dynamic'
 type Ctx = { params: Promise<{ id: string }> }
@@ -38,5 +39,6 @@ export async function POST(req: Request, { params }: Ctx) {
     : body.action === 'yeniden' ? await rerollTask(db, id, pid)
     : null
   if (!r) return bad('Geçersiz işlem')
+  if (r.ok && (body.action === 'notla' || body.action === 'iade')) await pushLmsGrade(db, 'esof323', id, pid)
   return r.ok ? Response.json(r) : fromResult(r)
 }

@@ -141,6 +141,20 @@
       "when": 1796800000000,
       "tag": "0020_rover_projeleri",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796900000000,
+      "tag": "0021_os_projeleri",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797000000000,
+      "tag": "0022_lms_entegrasyonu",
+      "breakpoints": true
     }
   ]
 }
