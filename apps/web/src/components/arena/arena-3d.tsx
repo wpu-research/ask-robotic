@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import type { ArenaScene, ArenaSnapshot, ArmScene, ArmSnapshot, BalancerSnapshot, RoverScene, RoverSnapshot } from '@/lib/arena/types'
 import { applyCamera, createStage, fitShadow, makeFloor, makeTrail, makeWall, mesh, placeWall, std, wallMaterial, type CamMode, type FloorSpec, type Stage } from '../three/core'
+import { FLOOR_COLORS, type FloorColor } from '@/lib/mikro/robot'
 import { useT } from '@/i18n/client'
 import { sceneText } from './scene-text'
 import { makeArenaRover, makeArm, makeBalancer, poseArm, poseBalancer, poseMobile } from '../three/models'
@@ -55,12 +56,18 @@ function buildRover(stage: Stage, live: { current: Props }, label: { current: (s
   fitShadow(stage, w / 2, -h / 2, Math.max(w, h))
   const spec = (snap: RoverSnapshot): FloorSpec => ({
     w, h, lines: scene.lines, lineWidth: scene.lineWidth ?? 0.02,
+    patches: (scene.patches ?? []).map((q) => ({ ...q, css: FLOOR_COLORS[q.color as FloorColor]?.css ?? '#f8fafc' })),
     zones: scene.zones.map((z) => ({ ...z, label: z.label ? label.current(z.label) : z.label, color: ZONE_CSS[z.kind] ?? '#6366f1', visited: snap.visited.has(z.id) })),
   })
   const floor = makeFloor(spec(snap0))
   stage.scene.add(floor.mesh)
   const wm = wallMaterial()
   for (const seg of scene.walls) stage.scene.add(makeWall(seg, wm))
+  if (scene.lamp) {
+    // lamba: direk + ışıyan küre (LDR'lerin gördüğü kaynak)
+    stage.scene.add(mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.22, 12), std(0x475569), [scene.lamp.x, 0.11, -scene.lamp.y]))
+    stage.scene.add(mesh(new THREE.SphereGeometry(0.045, 24, 16), std(0xfde047, { emissive: 0xfacc15, emissiveIntensity: 1.4 }), [scene.lamp.x, 0.25, -scene.lamp.y]))
+  }
   const moverMat = std(0xf59e0b)
   const movers = new Map(snap0.movers.map((m) => { const mm = makeWall(m.wall, moverMat); stage.scene.add(mm); return [m.id, mm] as const }))
   const trail = makeTrail(4000, 0x6366f1)

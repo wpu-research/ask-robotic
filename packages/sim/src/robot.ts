@@ -1,7 +1,7 @@
 // 2B robot benzetimi: Arduino pinlerini okuyup (PWM, yön) tekerlek hızına çevirir, sensörleri besler.
 // Fizik 1 ms adımla çevrim-doğrulukta saatle birlikte ilerler. Birimler: metre, saniye, radyan.
 import type { Pin, Sim } from './sim.js'
-import type { HCSR04, MPU6050, MPU6050Options } from './devices.js'
+import type { HCSR04, MPU6050, MPU6050Options, TCS34725 } from './devices.js'
 
 const CYCLES_PER_MS = 16000
 
@@ -16,11 +16,26 @@ export type Wall = [number, number, number, number]
 /** Zemin çizgisi: [x, y] noktaları. */
 export type Polyline = Array<[number, number]>
 
-/** Arena: duvarlar (kesmeler) ve zemin çizgileri (çoklu nokta). */
+/** Zemindeki renkli dikdörtgen (m). `color`: `TCS_SURFACES` anahtarı. */
+export interface FloorPatch { x1: number; y1: number; x2: number; y2: number; color: string }
+
+/** Arena: duvarlar (kesmeler), zemin çizgileri (çoklu nokta), renkli zemin parçaları ve isteğe bağlı lamba. */
 export class Arena {
   walls: Wall[] = []
   lines: Polyline[] = []
   lineWidth = 0.02
+  patches: FloorPatch[] = []
+  /** Işık kaynağı (LDR'ler görür); yoksa ortam karanlık. */
+  lamp: { x: number; y: number } | null = null
+  /** Noktadaki zemin rengi: çizgi siyah, sonra en üstteki (son eklenen) parça, yoksa beyaz. */
+  floorAt(px: number, py: number): string {
+    if (this.lines.some((pl) => pl.slice(1).some((pt, i) => distToSeg(px, py, ...pl[i], ...pt) < this.lineWidth / 2))) return 'siyah'
+    for (let i = this.patches.length - 1; i >= 0; i--) {
+      const p = this.patches[i]
+      if (px >= Math.min(p.x1, p.x2) && px <= Math.max(p.x1, p.x2) && py >= Math.min(p.y1, p.y2) && py <= Math.max(p.y1, p.y2)) return p.color
+    }
+    return 'beyaz'
+  }
   static box(w = 2, h = 2): Arena {
     const a = new Arena()
     a.walls.push([0, 0, w, 0], [w, 0, w, h], [w, h, 0, h], [0, h, 0, 0])
@@ -90,6 +105,10 @@ export interface RoverConfig {
   ultrasonic?: { trig: Pin; echo: Pin; servo?: Pin; beamDeg?: number }
   lineSensors?: LineSensor[]
   bumpers?: { left?: Pin; right?: Pin }
+  /** TCS34725 (I2C 0x29) gövdenin altında, zemine bakar. Konum gövdeye göre ileri / sola (m); varsayılan x=0.04, y=0. */
+  colorSensor?: { x?: number; y?: number }
+  /** Işık algılayıcılar (LDR + direnç, gerilim bölücü): ADC kanal numarası (A2 → 2). Aydınlıkta gerilim yükselir. */
+  ldrs?: { left?: Pin; right?: Pin }
   gain?: { left?: number; right?: number }
   deadband?: number
   wheelBase?: number
@@ -116,6 +135,10 @@ export interface RoverState {
   distanceM: number
   frontCm: number
   collided: boolean
+  /** Renk sensörünün altındaki zemin (sensör yoksa boş). */
+  floor: string
+  /** LDR ışık düzeyi, %0-100 (takılı olmayan taraf 0). */
+  lightL: number; lightR: number
   trail: Array<[number, number, number]>
 }
 export interface Rover {
@@ -123,6 +146,7 @@ export interface Rover {
   arena: Arena
   params: RoverConfig & { wheelBase: number; wheelRadius: number; radius: number; maxOmega: number; tau: number; deadband: number; slots: number; noiseCm: number }
   imu: MPU6050 | null
+  color: TCS34725 | null
   readonly headingDeg: number
 }
 
@@ -139,7 +163,7 @@ export function attachRover(sim: Sim, cfg: RoverConfig): Rover {
   const rnd = mulberry32(cfg.seed ?? 1)
   const s: RoverState = {
     x: cfg.pose?.x ?? 0.5, y: cfg.pose?.y ?? 0.5, theta: cfg.pose?.theta ?? 0,
-    wL: 0, wR: 0, angL: 0, angR: 0, ticksL: 0, ticksR: 0, distanceM: 0, frontCm: 400, collided: false, trail: [],
+    wL: 0, wR: 0, angL: 0, angR: 0, ticksL: 0, ticksR: 0, distanceM: 0, frontCm: 400, collided: false, floor: '', lightL: 0, lightR: 0, trail: [],
   }
   const sides = ['left', 'right'] as const
   const duties = {} as Record<'left' | 'right', () => number>
@@ -157,6 +181,7 @@ export function attachRover(sim: Sim, cfg: RoverConfig): Rover {
   }
   // İsteğe bağlı IMU (MPU6050 0x68): gz = yaw hızı (°/s) + sabit sapma (gyroBiasDps) + gürültü (gyroNoiseDps)
   const imu: MPU6050 | null = p.imu ? sim.mpu6050({}) : null
+  const tcs: TCS34725 | null = p.colorSensor ? sim.tcs34725({}) : null
   const us: HCSR04 | null = p.ultrasonic ? sim.hcsr04({ trig: p.ultrasonic.trig, echo: p.ultrasonic.echo, cm: 400 }) : null
   const encLevel = { left: false, right: false }
   for (const m of sides) { const e = p.encoders?.[m]; if (e !== undefined) sim.drive(e, false) }
@@ -206,6 +231,30 @@ export function attachRover(sim: Sim, cfg: RoverConfig): Rover {
       if (ls.kind === 'digital') sim.drive(ls.pin, on)
       else sim.analog(ls.pin, on ? 4.2 : 0.8)
     }
+    // renk sensörü
+    if (tcs) {
+      const cx = p.colorSensor?.x ?? 0.04, cy = p.colorSensor?.y ?? 0
+      s.floor = arena.floorAt(s.x + Math.cos(s.theta) * cx - Math.sin(s.theta) * cy, s.y + Math.sin(s.theta) * cx + Math.cos(s.theta) * cy)
+      tcs.color = s.floor
+    }
+    // LDR'ler: gözler önden 20° yana bakar; lambaya yaklaştıkça ve ona döndükçe aydınlanır (lamba yoksa %2)
+    if (p.ldrs) {
+      for (const [side, sign] of [['left', 1], ['right', -1]] as const) {
+        const ch = p.ldrs[side]
+        if (ch === undefined) continue
+        let pct = 2
+        if (arena.lamp) {
+          const ox = s.x + Math.cos(s.theta) * 0.08 - Math.sin(s.theta) * 0.03 * sign
+          const oy = s.y + Math.sin(s.theta) * 0.08 + Math.cos(s.theta) * 0.03 * sign
+          const dx = arena.lamp.x - ox, dy = arena.lamp.y - oy, d = Math.hypot(dx, dy)
+          const look = s.theta + 0.35 * sign
+          const cos = (Math.cos(look) * dx + Math.sin(look) * dy) / (d || 1)
+          pct = Math.min(100, 2 + (98 * Math.max(0, cos)) / (1 + (d / 0.7) ** 2))
+        }
+        s[side === 'left' ? 'lightL' : 'lightR'] = pct
+        sim.analog(ch, (pct / 100) * 5)
+      }
+    }
     // tamponlar (basılı = LOW)
     if (p.bumpers) {
       for (const [side, sign] of [['left', 1], ['right', -1]] as const) {
@@ -222,7 +271,7 @@ export function attachRover(sim: Sim, cfg: RoverConfig): Rover {
   const loop = (): void => { step(0.001); sim.cpu.addClockEvent(loop, CYCLES_PER_MS) }
   sim.cpu.addClockEvent(loop, CYCLES_PER_MS)
   step(0.001) // başlangıç sensör değerleri
-  return { state: s, arena, params: p, imu, get headingDeg() { return ((s.theta * 180) / Math.PI) % 360 } }
+  return { state: s, arena, params: p, imu, color: tcs, get headingDeg() { return ((s.theta * 180) / Math.PI) % 360 } }
 }
 
 export interface BalancerConfig {

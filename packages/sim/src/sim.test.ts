@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { STD_MOTORS, Sim, pinInfo } from './index.js'
+import { Arena, STD_MOTORS, Sim, pinInfo } from './index.js'
 import { ANALOG_HEX, BLINK_HEX, BUTTON_HEX, SERIAL_HEX } from './test-fixtures.js'
 
 const lines = (s: string): string[] => s.trim().split(/\r?\n/)
+
+describe('Arena zemini', () => {
+  it('çizgi siyah, üstteki parça kazanır, boş zemin beyaz', () => {
+    const a = Arena.box(1, 1).line([[0.1, 0.5], [0.9, 0.5]])
+    a.patches.push({ x1: 0.2, y1: 0.2, x2: 0.4, y2: 0.4, color: 'kirmizi' }, { x1: 0.4, y1: 0.3, x2: 0.3, y2: 0.6, color: 'yesil' })
+    expect(a.floorAt(0.5, 0.505)).toBe('siyah')
+    expect(a.floorAt(0.25, 0.25)).toBe('kirmizi')
+    expect(a.floorAt(0.35, 0.35)).toBe('yesil')
+    expect(a.floorAt(0.35, 0.5)).toBe('siyah')
+    expect(a.floorAt(0.8, 0.8)).toBe('beyaz')
+  })
+})
 
 describe('Sim (önceden derlenmiş hex)', () => {
   it('Blink: 1 Hz, %50 doluluk', () => {

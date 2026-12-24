@@ -208,6 +208,57 @@ export function attachMPU6050(
   return dev
 }
 
+// ---- TCS34725 ----
+export interface TCS34725Options { address?: number; color?: string }
+export interface TCS34725 {
+  /** Sensörün altındaki yüzey rengi (`TCS_SURFACES` anahtarı; bilinmeyen ad beyaz sayılır). */
+  color: string
+  /** Yazmaç ayarlarıyla ölçeklenmiş son ham sayımlar (16 bit): açık, kırmızı, yeşil, mavi. */
+  readonly raw: { c: number; r: number; g: number; b: number }
+}
+
+/** Yüzeylerin yansıtma oranları (0-1): açık kanal ve üç renk kanalı. 4x kazanç ve 0xEB ölçüm süresinde beyaz kâğıt c ≈ 1850 verir. */
+export const TCS_SURFACES: Record<string, { c: number; r: number; g: number; b: number }> = {
+  beyaz: { c: 0.92, r: 0.31, g: 0.31, b: 0.28 },
+  siyah: { c: 0.07, r: 0.025, g: 0.025, b: 0.02 },
+  kirmizi: { c: 0.58, r: 0.4, g: 0.1, b: 0.08 },
+  yesil: { c: 0.34, r: 0.07, g: 0.2, b: 0.08 },
+  mavi: { c: 0.27, r: 0.04, g: 0.07, b: 0.17 },
+  sari: { c: 0.81, r: 0.39, g: 0.33, b: 0.08 },
+}
+
+/**
+ * TCS34725 renk sensörü (I2C 0x29). Komut baytı 0x80 | yazmaç (0xA0: otomatik artış). ENABLE'da PON + AEN (0x03)
+ * yazılmadan veri 0 kalır. Sayım = yansıtma × kazanç (1/4/16/60) × ölçüm çevrimi (256 − ATIME), çevrim başına 1024 ile sınırlı.
+ */
+export function attachTCS34725(sim: Sim, { address = 0x29, color = 'beyaz' }: TCS34725Options = {}): TCS34725 {
+  const mem = new Uint8Array(32)
+  mem[0x01] = 0xff
+  const UNIT = 24 // yansıtma 1, kazanç 1x, tek çevrim için sayım
+  const dev = {
+    color,
+    get raw() {
+      if ((mem[0x00] & 0x03) !== 0x03) return { c: 0, r: 0, g: 0, b: 0 }
+      const cycles = 256 - mem[0x01], gain = [1, 4, 16, 60][mem[0x0f] & 3]
+      const max = Math.min(65535, cycles * 1024)
+      const s = TCS_SURFACES[dev.color] ?? TCS_SURFACES.beyaz
+      const n = (v: number): number => Math.min(max, Math.round(v * UNIT * gain * cycles))
+      return { c: n(s.c), r: n(s.r), g: n(s.g), b: n(s.b) }
+    },
+  }
+  sim.i2c.add(registerDevice(address, {
+    read(p) {
+      const r = p & 0x1f
+      if (r === 0x12) return 0x44
+      if (r === 0x13) return (mem[0x00] & 0x03) === 0x03 ? 0x01 : 0x00
+      if (r >= 0x14 && r <= 0x1b) { const v = dev.raw; const w = [v.c, v.r, v.g, v.b][(r - 0x14) >> 1]; return r & 1 ? w >> 8 : w & 0xff }
+      return mem[r]
+    },
+    write(p, v) { mem[p & 0x1f] = v },
+  }))
+  return dev
+}
+
 // ---- DS3231 / DS1307 ----
 export interface RTCOptions { address?: number; start?: Date }
 export interface RTC { base: number; baseSimMs: number; now: () => Date }

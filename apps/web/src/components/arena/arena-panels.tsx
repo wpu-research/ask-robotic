@@ -1,6 +1,7 @@
 'use client'
 import type { ArenaGoalResult, ArenaScene, ArenaSnapshot, ArmSnapshot, BalancerSnapshot, RoverScene, RoverSnapshot } from '@/lib/arena/types'
 import type { Locale } from '@/i18n'
+import { FLOOR_COLORS, type FloorColor } from '@/lib/mikro/robot'
 import { useLocale, useT } from '@/i18n/client'
 
 /** Sayı biçimi: Türkçede ondalık virgül, İngilizcede nokta. */
@@ -92,6 +93,16 @@ export function SensorPanel({ scene, snap, onButton, onNudge }: { scene: ArenaSc
           <dl>
             <Row id="bl" k={t('lab.arena.panel.left')} v={s.bumperL ? t('lab.arena.panel.pressed') : t('lab.arena.panel.released')} />
             <Row id="br" k={t('lab.arena.panel.right')} v={s.bumperR ? t('lab.arena.panel.pressed') : t('lab.arena.panel.released')} />
+          </dl>
+        </div>
+      )}
+      {(s.floor !== undefined || s.lightL !== undefined) && (
+        <div className="arena-panel-col">
+          <h4>{t('lab.arena.panel.colorLight')}</h4>
+          <dl>
+            {s.floor !== undefined && <Row id="floor" k={t('lab.arena.panel.floor')} v={t(`lab.arena.panel.colors.${s.floor in FLOOR_COLORS ? (s.floor as FloorColor) : 'beyaz'}`)} />}
+            {s.lightL !== undefined && <Row id="ldrl" k={t('lab.arena.panel.lightL')} v={`%${f(s.lightL ?? 0, 0)}`} />}
+            {s.lightR !== undefined && <Row id="ldrr" k={t('lab.arena.panel.lightR')} v={`%${f(s.lightR ?? 0, 0)}`} />}
           </dl>
         </div>
       )}

@@ -69,7 +69,7 @@ export function roverConfigFor(scene: RoverScene, arena: Arena): RoverConfig {
     bumpers: s.bumpers ? { left: 2, right: 3 } : undefined,
     imu: s.imu,
     ...scene.extra,
-    ...(scene.hardware ? { motors: scene.hardware.motors ?? STD_MOTORS, encoders: scene.hardware.encoders, ultrasonic: scene.hardware.ultrasonic, lineSensors: scene.hardware.lineSensors, bumpers: scene.hardware.bumpers } : {}),
+    ...(scene.hardware ? { motors: scene.hardware.motors ?? STD_MOTORS, encoders: scene.hardware.encoders, ultrasonic: scene.hardware.ultrasonic, lineSensors: scene.hardware.lineSensors, bumpers: scene.hardware.bumpers, colorSensor: scene.hardware.colorSensor, ldrs: scene.hardware.ldrs } : {}),
   }
 }
 
@@ -78,6 +78,8 @@ export function buildArena(scene: RoverScene): Arena {
   a.walls = scene.walls.map((w) => [...w] as [number, number, number, number])
   a.lines = scene.lines.map((l) => l.map((p) => [...p] as [number, number]))
   if (scene.lineWidth) a.lineWidth = scene.lineWidth
+  a.patches = (scene.patches ?? []).map((p) => ({ ...p }))
+  a.lamp = scene.lamp ? { ...scene.lamp } : null
   return a
 }
 
@@ -201,7 +203,7 @@ function createRoverRuntime(hex: string, scene: RoverScene): ArenaRuntime {
   }
 
   const snapshot = (): RoverSnapshot => ({
-    kind: 'rover', beeps, timeS: sim.nowMs() / 1000, x: s.x, y: s.y, theta: s.theta, thetaDeg: wrapPi(s.theta) * DEG,
+    kind: 'rover', beeps, beepAgeS: (sim.nowMs() - lastBuzz) / 1000, ...(rover.color ? { floor: s.floor } : {}), ...(cfg.ldrs ? { lightL: s.lightL, lightR: s.lightR } : {}), timeS: sim.nowMs() / 1000, x: s.x, y: s.y, theta: s.theta, thetaDeg: wrapPi(s.theta) * DEG,
     v, omega: om, distanceM: s.distanceM, coverCells: cells.size, turnedDeg: turned, headingChangeDeg: headChange, ticksL: s.ticksL, ticksR: s.ticksR, wL: s.wL, wR: s.wR, frontCm: s.frontCm, frontTrueCm: frontTrue, minFrontTrueCm: minFrontTrue,
     collided: s.collided, collisions,
     line: (P.lineSensors ?? []).map((x) => ({ pin: typeof x.pin === 'number' ? x.pin : Number(String(x.pin).replace(/\D/g, '')), on: !!x.on, adc: x.on ? 860 : 164, x: x.x ?? 0.07, y: x.y ?? 0 })),

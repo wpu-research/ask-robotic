@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react'
 import { DEG } from '@/lib/arena/geometry'
 import { armTip } from '@/lib/arena/runtime'
 import type { ArenaScene, ArenaSnapshot, ArmScene, ArmSnapshot, BalancerScene, BalancerSnapshot, RoverScene, RoverSnapshot } from '@/lib/arena/types'
+import { FLOOR_COLORS, type FloorColor } from '@/lib/mikro/robot'
 import { useT } from '@/i18n/client'
 import { useSceneText } from './scene-text'
 
@@ -81,6 +82,8 @@ function RoverCanvas({ scene, snap, trail, servoDeg, onDrag }: { scene: RoverSce
           {z.label && <text x={X(z.x)} y={Y(z.y) + 3} textAnchor="middle" className="arena-ztext">{st(z.label)}</text>}
         </g>
       ))}
+      {(scene.patches ?? []).map((p, i) => <rect key={i} data-patch={p.color} x={X(Math.min(p.x1, p.x2))} y={Y(Math.max(p.y1, p.y2))} width={Math.abs(p.x2 - p.x1) * CM} height={Math.abs(p.y2 - p.y1) * CM} fill={FLOOR_COLORS[p.color as FloorColor]?.css ?? '#f8fafc'} />)}
+      {scene.lamp && <circle data-testid="arena-lamp" cx={X(scene.lamp.x)} cy={Y(scene.lamp.y)} r={0.05 * CM} fill="#fde047" stroke="#ca8a04" />}
       {scene.lines.map((l, i) => <polyline key={i} className="arena-line" points={l.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ')} strokeWidth={lineW} />)}
       {scene.walls.map((w, i) => <line key={i} className="arena-wall" x1={X(w[0])} y1={Y(w[1])} x2={X(w[2])} y2={Y(w[3])} />)}
       {snap.movers.map((m) => <line key={m.id} className="arena-wall mover" data-mover={m.id} x1={X(m.wall[0])} y1={Y(m.wall[1])} x2={X(m.wall[2])} y2={Y(m.wall[3])} />)}

@@ -10,8 +10,8 @@ import { roverIno } from './ino'
 import type { RoverMission } from './missions'
 import { roverProfile } from './wiring'
 
-/** IDE'de çözülebilen görev türleri (öbürleri renk sensörü / LDR benzetimi gelene kadar blok editöründe kalır). */
-export const ARENA_KINDS = ['kasif', 'cizgi', 'park'] as const
+/** IDE'de çözülebilen görev türleri (rover'ın bütün görevleri). */
+export const ARENA_KINDS = ['kasif', 'cizgi', 'labirent', 'park', 'isik', 'kurtarma'] as const
 export const isArenaKind = (kind: string): boolean => (ARENA_KINDS as readonly string[]).includes(kind)
 
 type Pin = number
@@ -50,14 +50,20 @@ export function roverHardware(w: WiringResult): { hardware: NonNullable<RoverSce
     }
   }
   const bumper = has('force') ? pinNo(p.BUMPER) : undefined
+  // renk sensörü I2C hattında (kablolama denetimi SDA/SCL'yi A4/A5'te ister); LDR'ler analog kanalda
+  const colorSensor = has('color') ? { ...(ROBOT_PROFILES.rover.mounts?.color ?? { x: 0.04, y: 0 }) } : undefined
+  const adc = (v: string | null) => { const n = pinNo(v); return n !== undefined && n >= 14 ? n - 14 : undefined }
+  const ldrL = has('ldr') ? adc(p.LDR_L) : undefined, ldrR = has('ldr') ? adc(p.LDR_R) : undefined
+  const ldrs = ldrL !== undefined || ldrR !== undefined ? { left: ldrL, right: ldrR } : undefined
   return {
     hardware: {
       motors: { left: side(p.ENA, p.IN1, p.IN2, prof.deadL, prof.invertL), right: side(p.ENB, p.IN3, p.IN4, prof.deadR, prof.invertR) },
       ultrasonic, lineSensors: lineSensors.length ? lineSensors : undefined, lineDigital,
       bumpers: bumper !== undefined ? { left: bumper } : undefined,
       buzzer: has('buzzer') ? pinNo(p.BUZZER) : undefined,
+      colorSensor, ldrs,
     },
-    sensors: { line: lineSensors.length > 0, ultrasonic: !!ultrasonic, bumpers: bumper !== undefined, imu: has('gyro') },
+    sensors: { line: lineSensors.length > 0, ultrasonic: !!ultrasonic, bumpers: bumper !== undefined, imu: has('gyro'), color: !!colorSensor, ldr: !!ldrs },
   }
 }
 
@@ -69,7 +75,7 @@ export function roverArenaScene(m: RoverMission, w: WiringResult, en = false): R
   const zones: Zone[] = s.zones.filter((z) => z.kind !== 'penalty').map((z) => ({ id: z.id, label: z.label, kind: z.kind as Zone['kind'], x: z.x, y: z.y, r: z.r }))
   return {
     kind: 'rover', id: m.id, title: en ? m.en.title : m.title, width: s.width, height: s.height,
-    walls: s.walls, lines: s.lines, lineWidth: s.lineWidth, pose: s.pose, zones,
+    walls: s.walls, lines: s.lines, lineWidth: s.lineWidth, patches: s.patches, lamp: s.lamp, pose: s.pose, zones,
     sensors: hw.sensors, hardware: hw.hardware,
     // deadband 0: güç ile hız doğru orantılı (kodda "git" süreyle yol tahmin eder: tam hızda ~34 cm/sn)
     extra: { wheelBase: prof.wheelBase, wheelRadius: prof.wheelDiameter / 2, radius: prof.radius, maxOmega: (prof.maxDegPerS * Math.PI) / 180, tau: prof.tauS, deadband: 0 },
@@ -111,6 +117,31 @@ export function roverArenaGoals(m: RoverMission, en = false): ArenaGoal[] {
     return [
       goal('kare', ({ snap }) => ['c1', 'c2', 'c3'].every((id) => snap.visited.has(id))),
       goal('park', ({ snap }) => snap.inZone.has('garaj') && stopped(snap) && snap.collisions === 0 && Math.abs(angleDiffDeg(snap.thetaDeg, 90)) <= tol && snap.visited.has('c3'), false),
+    ]
+  }
+  // çıkış / lamba / güvenli alan: bölgede, durmuş, çarpmamış
+  const arrived = (zone: string) => ({ snap }: R) => snap.inZone.has(zone) && stopped(snap) && snap.collisions === 0
+  if (kind === 'labirent') {
+    const rule = (c: { code: string }) => codeHas(/servoBak\s*\(|\.write\s*\(/)(c) && codeHas(/\b(?:while|for)\s*\(/)(c) && codeHas(/\bif\s*\(/)(c)
+    return [
+      goal('kural', rule, false),
+      goal('cikis', (c) => arrived('cikis')(c) && (c.snap.beeps ?? 0) > 0, false),
+    ]
+  }
+  if (kind === 'isik') {
+    const both = (c: { code: string }) => codeHas(/isik\s*\(\s*SOL|LDR_L/)(c) && codeHas(/isik\s*\(\s*SAG|LDR_R/)(c)
+    return [
+      goal('ldr', both, false),
+      goal('lamba', (c) => arrived('lamba')(c) && (c.snap.beeps ?? 0) > 0, false),
+    ]
+  }
+  if (kind === 'kurtarma') {
+    const count = m.scene().patches.filter((q) => q.color === 'kirmizi').length
+    return [
+      goal('say', codeHas(/\+\+|\+=|=\s*\w+\s*\+\s*1\b/), false),
+      goal('alan', arrived('guvenli'), false),
+      // 1 sn sessizlik: sayı tamamlanınca değil, ötme bitince ölçülür (fazla öttüren geçemesin)
+      goal('sayi', (c) => arrived('guvenli')(c) && c.snap.beeps === count && (c.snap.beepAgeS ?? 0) >= 1, false),
     ]
   }
   return []

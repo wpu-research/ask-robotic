@@ -23,6 +23,10 @@ export interface SceneSensors {
   bumpers?: boolean
   /** MPU6050 (0x68). */
   imu?: boolean
+  /** TCS34725 renk sensörü (0x29), zemine bakar. Yalnız `hardware.colorSensor` ile. */
+  color?: boolean
+  /** Sol ve sağ ışık algılayıcı (LDR). Yalnız `hardware.ldrs` ile. */
+  ldr?: boolean
 }
 
 export interface Pose { x: number; y: number; theta: number }
@@ -45,13 +49,17 @@ export interface RoverScene {
   walls: Wall[]
   lines: Polyline[]
   lineWidth?: number
+  /** Renkli zemin parçaları (renk sensörü okur). `color`: zemin rengi adı (kirmizi, yesil…). */
+  patches?: Array<{ x1: number; y1: number; x2: number; y2: number; color: string }>
+  /** Işık kaynağı (LDR'ler görür). */
+  lamp?: { x: number; y: number }
   pose: Pose
   sensors: SceneSensors
   /** Robot fiziği ayarları (gain, noiseCm, seed, deadband, gyroBiasDps…). */
   extra?: Partial<Pick<RoverConfig, 'gain' | 'noiseCm' | 'seed' | 'deadband' | 'wheelBase' | 'wheelRadius' | 'radius' | 'maxOmega' | 'tau' | 'slots' | 'gyroBiasDps' | 'gyroNoiseDps'>>
   /** Standart pinlerin yerine geçen donanım (rover projesi: pinler öğrencinin kablolamasından gelir). `lineDigital[i]`: i. çizgi sensörünün
    *  durumu bu dijital pine de yansıtılır (analog kanala bağlı modül `digitalRead` ile de okunabilsin). `buzzer`: bip sayacı bu pini dinler. */
-  hardware?: Partial<Pick<RoverConfig, 'motors' | 'ultrasonic' | 'lineSensors' | 'bumpers' | 'encoders'>> & { lineDigital?: Array<number | string>; buzzer?: number | string }
+  hardware?: Partial<Pick<RoverConfig, 'motors' | 'ultrasonic' | 'lineSensors' | 'bumpers' | 'encoders' | 'colorSensor' | 'ldrs'>> & { lineDigital?: Array<number | string>; buzzer?: number | string }
   zones: Zone[]
   /** Zamana bağlı hareket eden duvar parçaları (ör. takip edilecek hedef tahtası). Konum = wall + doğrusal ara değerli (dx, dy). */
   movers?: Mover[]
@@ -132,6 +140,13 @@ export interface RoverSnapshot {
   kind: 'rover'
   /** Buzzer pininde duyulan ayrı bip sayısı (yalnız `hardware.buzzer` verilmişse). */
   beeps?: number
+  /** Buzzer'ın son ötüşünden beri geçen süre (sn); hiç ötmediyse Infinity. */
+  beepAgeS?: number
+  /** Renk sensörünün altındaki zemin rengi (sensör varsa). */
+  floor?: string
+  /** LDR ışık düzeyleri, %0-100 (LDR varsa). */
+  lightL?: number
+  lightR?: number
   /** Benzetim zamanı (sn). */
   timeS: number
   x: number

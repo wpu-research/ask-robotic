@@ -19,12 +19,16 @@ describe('rover → arena köprüsü', () => {
     expect(hardware.lineSensors?.map((l) => [l.pin, l.kind])).toEqual([[0, 'analog'], [1, 'analog']])
     expect(hardware.lineDigital).toEqual([14, 15])
     expect(hardware.buzzer).toBe(10)
-    expect(sensors).toEqual({ line: true, ultrasonic: true, bumpers: true, imu: true })
+    expect(hardware.colorSensor).toEqual({ x: 0.04, y: 0 })
+    expect(hardware.ldrs).toEqual({ left: 2, right: 3 })
+    expect(sensors).toEqual({ line: true, ultrasonic: true, bumpers: true, imu: true, color: true, ldr: true })
   })
 
   it('kablosuz devrede sensör yok, motorlar ölü pine bağlı', () => {
     const { hardware, sensors } = roverHardware(analyzeRoverWiring(starterRoverCircuit()) as WiringResult)
-    expect(sensors).toEqual({ line: false, ultrasonic: false, bumpers: false, imu: false })
+    expect(sensors).toEqual({ line: false, ultrasonic: false, bumpers: false, imu: false, color: false, ldr: false })
+    expect(hardware.colorSensor).toBeUndefined()
+    expect(hardware.ldrs).toBeUndefined()
     expect(hardware.motors!.left.en).toBe(hardware.motors!.right.en)
     expect(hardware.ultrasonic).toBeUndefined()
   })
@@ -53,6 +57,15 @@ describe('rover → arena köprüsü', () => {
         expect(out.results.filter((x) => !x.done).map((x) => x.id)).toEqual([])
       }, 300_000)
     }
+    if (kind === 'kurtarma') it.skipIf(!hasCli)('kurtarma: fazla öttüren çözüm "sayı" hedefini geçemez', async () => {
+      const m = mission(kind)
+      const code = roverSolutionSketch(m, ref().pins).replace(/(\n\s*)(bip\(200\);)/, '$1$2$1bekle(150);$1$2')
+      expect(code.match(/bip\(200\);/g)?.length).toBe(2)
+      const r = await compileSketch(code)
+      if (!r.ok) throw new Error('derlenmedi: ' + JSON.stringify(r))
+      const out = runHeadless({ scene: roverArenaScene(m, ref()), goals: roverArenaGoals(m), starter: () => '' } as never, r.hex, code)
+      expect(out.results.filter((x) => !x.done).map((x) => x.id)).toEqual(['sayi'])
+    }, 300_000)
     it.skipIf(!hasCli)(`${kind}: iskelet derlenir ve hedefleri sağlamaz`, async () => {
       const m = mission(kind)
       const code = roverSkeleton(m, ref().pins)

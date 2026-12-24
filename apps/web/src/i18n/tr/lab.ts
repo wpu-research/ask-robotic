@@ -475,6 +475,8 @@ export const lab = {
       offLine: 'Dışarıda',
       sec: '{n} sn',
       distSensor: 'Mesafe sensörü',
+      colorLight: 'Renk ve ışık', floor: 'Zemin rengi', lightL: 'Sol ışık', lightR: 'Sağ ışık',
+      colors: { beyaz: 'beyaz', siyah: 'siyah', kirmizi: 'kırmızı', yesil: 'yeşil', mavi: 'mavi', sari: 'sarı' },
       front: 'Ön mesafe',
       bumpers: 'Tamponlar',
       left: 'Sol',

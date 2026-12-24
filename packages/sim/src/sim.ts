@@ -121,6 +121,7 @@ export class Sim {
   dht(o: dev.DHTOptions): dev.DHT { return dev.attachDHT(this, o) }
   bmp280(o?: dev.BMP280Options): dev.BMP280 { return dev.attachBMP280(this, o) }
   mpu6050(o?: dev.MPU6050Options): dev.MPU6050 { return dev.attachMPU6050(this, o) }
+  tcs34725(o?: dev.TCS34725Options): dev.TCS34725 { return dev.attachTCS34725(this, o) }
   rtc(o?: dev.RTCOptions): dev.RTC { return dev.attachRTC(this, o) }
   lcd(o: dev.LCDOptions): dev.HD44780 { return dev.attachLCD(this, o) }
   lcdI2C(o?: dev.LCDI2COptions): dev.LCDI2C { return dev.attachLCDI2C(this, o) }

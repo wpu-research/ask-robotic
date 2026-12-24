@@ -468,6 +468,8 @@ export const lab = {
       offLine: 'Off the line',
       sec: '{n} s',
       distSensor: 'Distance sensor',
+      colorLight: 'Color and light', floor: 'Floor color', lightL: 'Left light', lightR: 'Right light',
+      colors: { beyaz: 'white', siyah: 'black', kirmizi: 'red', yesil: 'green', mavi: 'blue', sari: 'yellow' },
       front: 'Front distance',
       bumpers: 'Bumpers',
       left: 'Left',
