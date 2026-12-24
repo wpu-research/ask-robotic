@@ -321,6 +321,7 @@ export const lab = {
     lm7805: 'LM7805 regulator (5 V)',
     buck: 'Buck (step-down) module',
     max17048: 'MAX17048 fuel gauge',
+    pca9685: 'PCA9685 servo driver (I2C)',
   },
   short: {
     ldr: 'LDR',
@@ -362,6 +363,7 @@ export const lab = {
     lm7805: 'LM7805',
     buck: 'Buck',
     max17048: 'MAX17048',
+    pca9685: 'PCA9685',
   },
   propLabel: {
     led: { color: 'Color' },

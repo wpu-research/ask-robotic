@@ -41,6 +41,45 @@ describe('robot köpek kiti', () => {
     expect(kopekKit.profile(empty).sensors).toEqual([])
   })
 
+  // kablo değiştirme yardımcısı: `drop` ucuna giden kabloları çıkarır, `add` kablosunu ekler
+  const rewire = (drop: string[], add: Array<[string, string]> = []) => {
+    const c = kopekKit.referenceCircuit(), R = (s: string) => ({ part: s.split('.')[0], pin: s.split('.')[1] })
+    const hit = (r: { part: string; pin: string }) => drop.includes(`${r.part}.${r.pin}`)
+    return kopekKit.analyzeWiring({ ...c, wires: [...c.wires.filter((w) => !hit(w.a) && !hit(w.b)), ...add.map(([x, y], i) => ({ ...c.wires[0], id: `yeni${i}`, a: R(x), b: R(y) }))] })
+  }
+  const bad = (w: ReturnType<typeof kopekKit.analyzeWiring>) => w.checks.filter((c) => !c.ok).map((c) => c.id)
+
+  it('PCA9685: servo yalnız kendi kanalında çalışır', () => {
+    // sol ön kalça ve diz sinyalleri yer değiştirmiş
+    const w = rewire(['servoSolOnKalca.SIG', 'servoSolOnDiz.SIG'], [['servoSolOnKalca.SIG', 'pca.S1'], ['servoSolOnDiz.SIG', 'pca.S0']])
+    expect(w.pins).toMatchObject({ CH0: 'PCA 1', CH1: 'PCA 0' })
+    expect(w.servo).toEqual([0, 0, 1, 1, 1, 1, 1, 1])
+    expect(bad(w)).toEqual(['servo-0', 'servo-1'])
+    // sinyali Uno'ya bağlamak yetmez
+    expect(rewire(['servoSolOnKalca.SIG'], [['servoSolOnKalca.SIG', 'uno.D2']]).servo).toEqual([0, 1, 1, 1, 1, 1, 1, 1])
+  })
+  it('PCA9685: V+, I2C ya da mantık beslemesi yoksa hiçbir servo dönmez', () => {
+    const v = rewire(['pca.V+'], [['pca.V+', 'uno.5V']])
+    expect(v.driveOk).toBe(false); expect(bad(v)).toContain('pca-guc')
+    expect(v.checks.find((c) => c.id === 'pca-guc')!.tr).toContain('Arduino 5V')
+    for (const pin of ['pca.SDA', 'pca.SCL', 'pca.VCC']) {
+      const w = rewire([pin])
+      expect(w.servo, pin).toEqual([0, 0, 0, 0, 0, 0, 0, 0]); expect(bad(w), pin).toContain('pca-mantik'); expect(w.sensors, pin).not.toContain('legs')
+    }
+  })
+  it('PCA9685: jiroskop bağlı olmasa da servolar çalışır', () => {
+    const w = rewire(['imu.SDA'])
+    expect(bad(w)).toEqual(['i2c']); expect(w.servo).toEqual([1, 1, 1, 1, 1, 1, 1, 1]); expect(w.sensors).not.toContain('gyro')
+  })
+  it('kartsız eski kayıt (servolar Uno pinlerinde) eskisi gibi tam geçer', () => {
+    const c = kopekKit.referenceCircuit(), R = (part: string, pin: string) => ({ part, pin })
+    const ids = c.parts.filter((p) => p.type === 'servo').map((p) => p.id)
+    const wires = c.wires.filter((w) => w.a.part !== 'pca' && w.b.part !== 'pca')
+    ids.forEach((id, i) => { for (const [k, [a, b]] of ([[R(id, 'VCC'), R('reg', 'VOUT')], [R(id, 'GND'), R('reg', 'GND')], [R(id, 'SIG'), R('uno', `D${i + 2}`)]] as const).entries()) wires.push({ ...c.wires[0], id: `e${i}-${k}`, a, b }) })
+    const w = kopekKit.analyzeWiring({ parts: c.parts.filter((p) => p.id !== 'pca'), wires })
+    expect(bad(w)).toEqual([]); expect(w.driveOk).toBe(true); expect(w.pins).toMatchObject({ CH0: 'D2', CH7: 'D9' })
+  })
+
   it('montaj sırayla tamamlanır', () => {
     let s: AssemblyState = { done: [], mistakes: 0 }
     for (const id of kopekKit.assembly.order) {

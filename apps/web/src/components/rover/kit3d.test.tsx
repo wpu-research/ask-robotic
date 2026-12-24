@@ -32,6 +32,11 @@ it('kıskaçlı 3B montaj ve kablolamaya sahiptir, arenası henüz yoktur', () =
   expect(KITS.kiskac.three?.arena).toBeUndefined()
 })
 
+it('robot köpek 3B montaj ve kablolamaya sahiptir, arenası henüz yoktur', () => {
+  for (const list of [withAssembly, withWiring]) expect(list.map(([id]) => id)).toContain('kopek')
+  expect(KITS.kopek.three?.arena).toBeUndefined()
+})
+
 describe.each(withAssembly)('3B montaj verisi: %s', (id, kit) => {
   const bench = kit.three!.assembly!
   const { order, steps, slots, boxes, tray } = kit.assembly

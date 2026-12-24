@@ -13,7 +13,7 @@ const ACTIVE: readonly PartType[] = [
   'hcsr04', 'dht', 'pir', 'irobstacle', 'bmp280', 'mpu6050', 'joystick', 'encoder', 'keypad', 'rtc', 'mq2', 'flame', 'sound', 'soil', 'rain', 'waterlevel',
   'mq3', 'mq4', 'mq7', 'mq135', 'sharpir', 'l298n', 'tb6612', 'drv8833', 'bts7960', 'md10c', 'stepper', 'esc',
   'oled', 'bme280', 'ds18b20', 'vl53l0x', 'hc05',
-  'battery', 'lm7805', 'buck', 'max17048',
+  'battery', 'lm7805', 'buck', 'max17048', 'pca9685',
 ]
 
 /** Besleme pinleri (modül/entegre): VCC 5 V hattında (ya da bir Uno pininde), GND toprakta olmalı. */
@@ -56,6 +56,7 @@ const POWER: Partial<Record<PartType, { vcc: string[]; gnd: string; name: string
   ds18b20: { vcc: ['VCC'], gnd: 'GND', name: 'DS18B20', v33: true },
   vl53l0x: { vcc: ['VCC'], gnd: 'GND', name: 'VL53L0X', v33: true },
   hc05: { vcc: ['VCC'], gnd: 'GND', name: 'HC-05' },
+  pca9685: { vcc: ['VCC'], gnd: 'GND', name: 'PCA9685', v33: true },
 }
 
 /** Doğrudan bir Uno pinine bağlanması gereken sinyal uçları (Sim cihaz modelleri bu pinleri kullanır). */
@@ -68,7 +69,7 @@ const DIRECT_PINS: Partial<Record<PartType, { pins: string[]; name: string }>> =
   ds18b20: { pins: ['DQ'], name: 'DS18B20' },
 }
 /** I2C sensörleri: SDA A4'e, SCL A5'e bağlı olmalı. */
-const I2C_PARTS: readonly PartType[] = ['bmp280', 'mpu6050', 'rtc', 'oled', 'bme280', 'vl53l0x', 'max17048']
+const I2C_PARTS: readonly PartType[] = ['bmp280', 'mpu6050', 'rtc', 'oled', 'bme280', 'vl53l0x', 'max17048', 'pca9685']
 
 /** 1-Wire pull-up için kabul edilen en büyük direnç (Ω): gerçekte 4,7 kΩ; 1-10 kΩ arası çalışır. */
 export const ONEWIRE_PULLUP_MAX_OHMS = 10_000

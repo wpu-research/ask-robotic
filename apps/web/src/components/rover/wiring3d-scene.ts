@@ -77,7 +77,7 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents, layout: KitWiri
   controls.maxDistance = 14
   controls.enablePan = true
   // dar kutuda bütün tezgâh görünsün diye kamera en-boy oranına göre uzaklaşır
-  const home = () => { const f = Math.max(1, 1.45 / (Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight))); stage.view([0, 6.7 * f, 4.1 * f], [0, 0, 0.35]) }
+  const home = () => { const f = Math.max(1, board.w / 860) * Math.max(1, 1.45 / (Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight))); stage.view([0, 6.7 * f, 4.1 * f], [0, 0, 0.35]) }
   home()
 
   const root = new THREE.Group()
@@ -120,7 +120,10 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents, layout: KitWiri
         pins.set(keyOf(ref), { ref, pos: new THREE.Vector3(...w) })
         // pin adı parçanın dışına doğru; küçük parçalarda pinin önüne düz
         const flat = part.type === 'ldr' || part.type === 'resistor' || part.type === 'led' || part.type === 'buzzer'
-        const text = textPlane(pin, 6.4, '#ffffff', 'rgba(17,24,39,.85)')
+        // PCA9685 kanalları sık dizilidir: yalnız kanal numarası, dış sıranın önüne yazılır (uç adı ipucunda ve kartta)
+        const channel = part.type === 'pca9685' && /^[SVG]\d$/.test(pin)
+        if (channel && pin[0] !== 'G') continue
+        const text = textPlane(channel ? pin[1] : pin, 6.4, '#ffffff', 'rgba(17,24,39,.85)')
         const len = (text.geometry as THREE.PlaneGeometry).parameters.width
         const [dx, dz] = labelDir(part.type, pin)
         if (flat) text.position.set(x, 1, z + 12)
@@ -130,7 +133,7 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents, layout: KitWiri
           const off = (terminal ? 15 : 5.5) + len / 2
           text.position.set(x + dx * off, y - 1, z + dz * off)
           // z yönündekiler yana yatık: komşu pinin adıyla çakışmaz
-          if (dz) text.rotation.y = Math.PI / 2
+          if (dz && !channel) text.rotation.y = Math.PI / 2
         }
         g.add(text)
       }

@@ -180,8 +180,8 @@ export function mountBench(host: HTMLElement, ev: BenchEvents, kit: RobotKit): B
   /** Seçili parça: gideceği yer yeşil yanar; sürüklenebilir ya da yeşil yere tıklanarak takılır. */
   let selected: Piece | null = null, shown: string[] = [], pulse = 0
   const nextStep = () => stepOrder.find((id) => !done.includes(id)) ?? null
-  /** Parçanın şu an takılabileceği yuvalar (yalnız sıradaki adımın boş yuvaları). */
-  const targetsOf = (p: Piece): string[] => (p.seat.step === nextStep() ? slotsOf(p.seat.step).filter((sl) => (openSlots(done, partial, bench) as string[]).includes(sl)) : [])
+  /** Parçanın şu an takılabileceği yuvalar (yalnız sıradaki adımın boş yuvaları; ayna parçalarda kendi tarafı). */
+  const targetsOf = (p: Piece): string[] => (p.seat.step === nextStep() ? slotsOf(p.seat.step).filter((sl) => seats[sl].kind === p.seat.kind && (openSlots(done, partial, bench) as string[]).includes(sl)) : [])
   const select = (p: Piece | null) => { selected = p; shown = p ? targetsOf(p) : []; showMarks(shown, null) }
   const tryPlace = (p: Piece, slot: string) => { if (ev.onDrop(p.id, slot)) { seat(p, slot); select(null) } }
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Vector3()
@@ -316,7 +316,7 @@ export function mountBench(host: HTMLElement, ev: BenchEvents, kit: RobotKit): B
         const taken = new Set(mine.map((p) => p.at).filter(Boolean))
         for (const s of want) {
           if (taken.has(s)) continue
-          const free = mine.find((p) => p.at === null && p.id === s) ?? mine.find((p) => p.at === null)
+          const free = mine.find((p) => p.at === null && p.id === s) ?? mine.find((p) => p.at === null && p.seat.kind === seats[s].kind) ?? mine.find((p) => p.at === null)
           if (free) { seat(free, s); taken.add(s) }
         }
       }

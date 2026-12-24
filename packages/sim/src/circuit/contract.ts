@@ -21,6 +21,8 @@ export type PartType =
   | 'oled' | 'bme280' | 'ds18b20' | 'vl53l0x' | 'hc05'
   // Aşama F (güç): pil, doğrusal regülatör, buck modülü, yakıt göstergesi
   | 'battery' | 'lm7805' | 'buck' | 'max17048'
+  // Aşama G (robot kitleri): 16 kanallı servo sürücü. Laboratuvar paletinde yoktur, çalışma zamanı modellenmez (yalnız kablolama)
+  | 'pca9685'
 
 /**
  * Parça pin kimlikleri (devrede kablo uçları böyle adlandırılır). `Record<PartType, readonly string[]>`
@@ -99,6 +101,10 @@ export const PINS: Record<PartType, readonly string[]> = {
   lm7805: ['IN', 'GND', 'OUT'], // TO-220 bacak sırası
   buck: ['VIN', 'GND', 'VOUT'], // modülde IN− ve OUT− ortak (GND)
   max17048: ['CELL', 'GND', 'SDA', 'SCL'], // I2C 0x36; hücrenin + ucu CELL'e
+  // I2C 0x40. VCC mantık beslemesi, V+ servo beslemesi (ayrı hat); GND2 klemensteki toprak. Kanal n: Sn sinyal, Vn = V+, Gn = GND.
+  // Kartta 16 kanal var; ilk sekizi kullanılır.
+  pca9685: ['GND', 'SCL', 'SDA', 'VCC', 'V+', 'GND2',
+    'S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7'],
 }
 
 export interface PropDef {
@@ -274,6 +280,7 @@ export const PROPS: Record<PartType, readonly PropDef[]> = {
     { key: 'vout', label: 'Çıkış (trimpot)', kind: 'number', default: 5, min: 0.8, max: 24, step: 0.05, unit: 'V', live: true },
   ],
   max17048: [],
+  pca9685: [],
 }
 
 export interface PartInstance {

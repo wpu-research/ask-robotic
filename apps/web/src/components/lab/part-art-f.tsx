@@ -110,6 +110,35 @@ function Max17048Art(c: Ctx) {
   )
 }
 
+/** PCA9685: kanal başlıkları gerçek karttaki gibi üç sıra (sarı sinyal, kırmızı V+, siyah GND). */
+function Pca9685Art() {
+  const pins = PART_DEFS.pca9685.pins
+  const fill: Record<string, string> = { S: '#facc15', V: '#dc2626', G: '#111827' }
+  return (
+    <g data-pads="pca9685">
+      <Board w={230} h={116} fill="#1d4ed8" stroke="#0b2a7a" hi="#60a5fa" r={5} />
+      <rect x={92} y={0} width={46} height={17} rx={2} fill="#15803d" stroke="#052e16" />
+      <Chip x={96} y={32} w={38} h={13} />
+      <text x={115} y={57} textAnchor="middle" fontSize={7} fontWeight={800} fill="#dbeafe">PCA9685 · 0x40</text>
+      {Object.entries(pins).map(([n, p]) => {
+        const ch = /^[SVG]\d$/.test(n)
+        return (
+          <g key={n}>
+            {ch && <rect x={p.x - 6} y={p.y - 6} width={12} height={12} rx={1.5} fill={fill[n[0]]} />}
+            <circle cx={p.x} cy={p.y} r={2.8} fill={GOLD} stroke="#7c5a00" strokeWidth={0.6} />
+            <circle cx={p.x} cy={p.y} r={1} fill="#1f2937" />
+            {!ch && (p.y > 10
+              ? <text x={p.x + 6} y={p.y + 2} fontSize={5.6} fontWeight={800} fill="#e2e8f0">{n}</text>
+              : <text x={p.x} y={24} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#e2e8f0">{n === 'GND2' ? 'GND' : n}</text>)}
+            {n[0] === 'S' && ch && <text x={p.x} y={69} textAnchor="middle" fontSize={6} fontWeight={800} fill="#e2e8f0">{n[1]}</text>}
+          </g>
+        )
+      })}
+      {([['PWM', 80], ['V+', 94], ['GND', 108]] as const).map(([t, y]) => <text key={t} x={46} y={y} textAnchor="end" fontSize={5.4} fontWeight={800} fill="#e2e8f0">{t}</text>)}
+    </g>
+  )
+}
+
 /** Aşama F parçası değilse null. */
 export function StageFArt({ part, runtime }: { part: Ctx['part']; runtime?: PartRuntime }) {
   const c: Ctx = { part, rt: runtime }
@@ -118,6 +147,7 @@ export function StageFArt({ part, runtime }: { part: Ctx['part']; runtime?: Part
     case 'lm7805': return Lm7805Art(c)
     case 'buck': return BuckArt(c)
     case 'max17048': return Max17048Art(c)
+    case 'pca9685': return Pca9685Art()
     default: return null
   }
 }

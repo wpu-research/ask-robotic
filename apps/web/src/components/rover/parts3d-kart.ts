@@ -1,7 +1,7 @@
 // Elektronik kartlar ve küçük elemanlar, gerçek ölçüleriyle (mm). +x ileri, +y yukarı, +z sağ; y=0 oturma yüzeyi.
 // Pin/klemens/bacak yerleri lib/rover/wiring3d PIN_MM'den gelir: elektronik sahnesindeki hedeflerle birebir aynı.
 import * as THREE from 'three'
-import { PIN_MM } from '@/lib/rover/wiring3d'
+import { PCA_CH, PIN_MM } from '@/lib/rover/wiring3d'
 import { M, box, capacitor, chip, cyl, dome, geo, lead, mesh, pcb, pins, plastic, plate, rod, silk, smd, socket, std, trimpot, type Silk } from './parts3d-ortak'
 
 const xz = (type: 'irobstacle' | 'l298n', names: string[]): Array<[number, number]> =>
@@ -215,6 +215,62 @@ export function mpu6050(g: THREE.Group) {
   box(g, M.chip, [2.8, 1.1, 1.6], [6.5, 4.2, -0.8])
   box(g, std(0x6cf07c, 0.3), [1.6, 0.7, 1], [-6.5, 4, -0.8])
   pins(g, Array.from({ length: 8 }, (_, i) => [-8.89 + i * 2.54, -6.5] as [number, number]), 3.6)
+}
+
+// ---------- PCA9685 16 kanal servo sürücü (62,5 × 25,4) ----------
+export function pca9685(g: THREE.Group) {
+  const pinAt = PIN_MM.pca9685!
+  plate(g, pcb(0x1550a8), 62.5, 25.4, 1.6, 2, 3.6, [[-28.6, -10, 1.6], [28.6, -10, 1.6], [-28.6, 10, 1.6], [28.6, 10, 1.6]])
+  silk(g, 'pca9685', 62, 25, 3.62, 0x1550a8, (s) => {
+    for (const x of [-28.6, 28.6]) for (const z of [-10, 10]) ringAt(s, x, z, 2.2)
+    ;['GND', 'OE', 'SCL', 'SDA', 'VCC', 'V+'].forEach((n, i) => s.text(n, -25.4, -6.35 + i * 2.54, 1.5))
+    s.text('PCA9685', 9, -9.6, 2); s.text('16 KANAL PWM · 0x40', 13, 0.6, 1.5)
+    s.text('V+  GND', 0, -3.4, 1.6)
+    for (let i = 0; i < 16; i++) s.text(String(i), PCA_CH(i), 1.9, 1.5)
+  })
+  feet(g, 28.6, 10, 2)
+  chip(g, -12, 3.6, -3.2, 9.6, 4.4, 1.1, 14)
+  capacitor(g, 20, 3.6, -5.5, 4, 9)
+  for (const x of [-14.5, -11.5, -8.5]) smd(g, x, 3.6, -8.6, 'z')
+  box(g, std(0x6cf07c, 0.3), [1.6, 0.7, 1], [12, 4, -4.6])
+  // iki uçta I2C başlığı (öbür uçtaki zincirleme içindir); OE ve V+ pinleri de çizilir
+  for (const x of [-29.8, 29.8]) pins(g, Array.from({ length: 6 }, (_, i) => [x, -6.35 + i * 2.54] as [number, number]), 3.6)
+  // servo besleme klemensi (yeşil)
+  box(g, plastic(0x1f9d55), [10.4, 8.6, 7.6], [0, 7.9, -8.6])
+  for (const n of ['V+', 'GND2']) {
+    const [x, , z] = pinAt[n]
+    cyl(g, M.silver, 1.7, 0.4, [x, 12.3, z + 1], 'y', 18)
+    box(g, M.black, [2.6, 0.15, 0.5], [x, 12.55, z + 1])
+    box(g, M.black, [3, 3.4, 0.3], [x, 6.6, -12.45])
+  }
+  // 16 × 3 kanal başlığı: sarı sinyal, kırmızı V+, siyah GND
+  for (const [z, c] of [[4.4, 0xf2c21a], [6.94, 0xc62828], [9.48, 0x17181b]] as const) for (let i = 0; i < 16; i++) {
+    box(g, plastic(c), [2.45, 2.5, 2.45], [PCA_CH(i), 4.85, z])
+    box(g, M.gold, [0.66, 6, 0.66], [PCA_CH(i), 9.1, z])
+  }
+}
+
+// ---------- LM2596 buck modülü (43 × 21) ----------
+export function buckModul(g: THREE.Group) {
+  plate(g, pcb(0x1d4fb4), 43, 21, 1.6, 1, 3.6, [[-15.5, -8.2, 1.5], [15.5, 8.2, 1.5]])
+  silk(g, 'buck', 42.6, 20.6, 3.62, 0x1d4fb4, (s) => {
+    s.text('IN+', -15.2, -6, 1.7); s.text('IN-', -17, 5.4, 1.7); s.text('OUT+', 15.4, -6, 1.7); s.text('OUT-', 15.4, 5.2, 1.7)
+    s.text('LM2596', 0, 9, 1.7)
+  })
+  feet(g, 15.5, 8.2, 2)
+  for (const x of [-19.4, 19.4]) for (const z of [-8, 8]) {
+    cyl(g, M.gold, 1.5, 0.3, [x, 3.7, z], 'y', 18)
+    cyl(g, M.gold, 0.55, 5, [x, 6, z], 'y', 10)
+  }
+  // toroid bobin, iki kondansatör, trimpot, TO-263 regülatör
+  box(g, M.black, [11.5, 6.6, 11.5], [2.4, 6.9, 2.6])
+  mesh(g, geo('buck-bobin', () => new THREE.TorusGeometry(3.6, 1.2, 10, 28).rotateX(Math.PI / 2)), M.copper, [2.4, 10, 2.6])
+  capacitor(g, -11.6, 3.6, 1.6, 4, 9)
+  capacitor(g, 14, 3.6, -0.6, 4, 9)
+  box(g, M.chip, [8.6, 3.6, 7.4], [-2.8, 5.5, -6.4])
+  box(g, M.silver, [8.6, 0.6, 1.8], [-2.8, 4, -9.6])
+  box(g, plastic(0x2a75e6), [9.4, 5.6, 4.2], [7.6, 6.4, -7.8])
+  cyl(g, M.brass, 1.1, 1, [11, 9.6, -7.8], 'y', 14)
 }
 
 // ---------- HC-SR04 (45 × 20): dik duran kart, dönüştürücüler +x'e bakar; y 2..22 ----------

@@ -141,6 +141,17 @@ export const PART_DEFS: Record<PartType, PartDef> = {
   lm7805: { name: 'LM7805 regülatör (5 V)', w: 62, h: 92, ownLabels: true, pins: hdr(['IN', 'GND', 'OUT'], 62, 88, 18) },
   buck: { name: 'Buck (düşürücü) modül', w: 124, h: 66, ownLabels: true, pins: { VIN: { x: 4, y: 20 }, GND: { x: 4, y: 46 }, VOUT: { x: 120, y: 20 } } },
   max17048: { name: 'MAX17048 yakıt göstergesi', w: 84, h: 56, ownLabels: true, pins: hdr(['CELL', 'GND', 'SDA', 'SCL'], 84, 52) },
+  // Solda I2C başlığı, üstte servo besleme klemensi, altta kanal başlıkları (üstten alta sinyal, V+, GND)
+  pca9685: {
+    name: 'PCA9685 servo sürücü (I2C)', w: 230, h: 116, ownLabels: true,
+    pins: {
+      ...col(['GND', 'SCL', 'SDA', 'VCC'], 5, 22, 16),
+      ...row(['V+', 'GND2'], 105, 20, 6),
+      ...row(['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7'], 56, 22, 78),
+      ...row(['V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7'], 56, 22, 92),
+      ...row(['G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7'], 56, 22, 106),
+    },
+  },
 }
 
 export type Rotation = PartInstance['rotation']

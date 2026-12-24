@@ -13,7 +13,7 @@ type Pins = Record<string, Vec3>
 /** Modellerin tezgâhtaki büyütmesi: pin aralığı en az 8 mm olsun, küçük parçalar tanınsın. */
 export const PART_SCALE: Partial<Record<PartType, number>> = {
   uno: 3.6, l298n: 3.3, battery: 1.5, dcmotor: 1.6, servo: 3.2, hcsr04: 3.2, irobstacle: 3.3,
-  button: 2.4, ldr: 3, resistor: 3.5, mpu6050: 3.6, buzzer: 3, led: 3,
+  button: 2.4, ldr: 3, resistor: 3.5, mpu6050: 3.6, buzzer: 3, led: 3, pca9685: 3.6, buck: 2.6,
 }
 
 /** `names` sırasıyla, x ya da z boyunca `pitch` (mm) aralıklı pin sırası; ilki `from`. */
@@ -23,6 +23,9 @@ function row(names: string[], axis: 'x' | 'z', from: number, y: number, other: n
     return [n, axis === 'x' ? [t, y, other] : [other, y, t]] as [string, Vec3]
   }))
 }
+
+/** PCA9685 kanal başlığının x'i (mm): dörtlü öbekler, kanal 0 solda. */
+export const PCA_CH = (i: number): number => Math.round((-22.9 + i * 2.54 + Math.floor(i / 4) * 2.55) * 100) / 100
 
 /**
  * Pin uçlarının GERÇEK parça üzerindeki yeri (mm, büyütülmemiş model çerçevesi). Modeller (components/rover/parts3d*)
@@ -58,6 +61,13 @@ export const PIN_MM: Partial<Record<PartType, Pins>> = {
   mpu6050: row(['VCC', 'GND', 'SCL', 'SDA'], 'x', -8.89, 12.1, -6.5),
   buzzer: { '+': [-7.4, 2, 0], '-': [7.4, 2, 0] },
   led: { A: [-3, 3, 0], K: [3, 3, 0] },
+  // sol başlık GND OE SCL SDA VCC V+ sırasında (OE ve ikinci V+ kullanılmaz); klemens arkada, kanallar önde
+  pca9685: {
+    GND: [-29.8, 12.1, -6.35], SCL: [-29.8, 12.1, -1.27], SDA: [-29.8, 12.1, 1.27], VCC: [-29.8, 12.1, 3.81],
+    'V+': [-2.5, 12.6, -9.6], GND2: [2.5, 12.6, -9.6],
+    ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [[`S${i}`, 4.4], [`V${i}`, 6.94], [`G${i}`, 9.48]] as Array<[string, number]>).flatMap((ch, i) => ch.map(([n, z]) => [n, [PCA_CH(i), 12.1, z] as Vec3]))),
+  },
+  buck: { VIN: [-19.4, 8.5, -8], GND: [-19.4, 8.5, 8], VOUT: [19.4, 8.5, -8] },
 }
 
 /** Parça türüne göre pin uçları (parça-yerel, tezgâh ölçeğinde). */
@@ -73,6 +83,8 @@ export function labelDir(type: PartType, pin: string): [number, number] {
   const z = PIN_MM[type]?.[pin]?.[2] ?? 0
   if (type === 'uno' || (type === 'l298n' && pin.startsWith('OUT'))) return [0, Math.sign(z)]
   if (type === 'mpu6050') return [0, -1]
+  if (type === 'pca9685') return pin === 'V+' || pin === 'GND2' ? [0, -1] : /^[SVG]\d$/.test(pin) ? [0, 1] : [-1, 0]
+  if (type === 'buck' && pin === 'VOUT') return [1, 0]
   if (type === 'ldr' || type === 'resistor' || type === 'led' || type === 'buzzer') return [0, 1]
   return [-1, 0]
 }
@@ -92,6 +104,8 @@ export const FOOTPRINT: Partial<Record<PartType, [number, number, number, number
   mpu6050: [-40, 40, -48, 30],
   buzzer: [-28, 28, -20, 20],
   led: [-14, 14, -11, 18],
+  pca9685: [-140, 116, -72, 58],
+  buck: [-82, 82, -30, 30],
 }
 
 /** y ekseni etrafında dönüş (three.js ile aynı yön). */
@@ -171,11 +185,11 @@ export const CABLE_PALETTE: Array<{ color: string; tr: string; en: string }> = [
     .map(([tr, en], i) => ({ color: SIGNAL_COLORS[i], tr, en })),
 ]
 
-const POWER = new Set(['5V', '3V3', 'VIN', 'VCC', '12V'])
+const POWER = new Set(['5V', '3V3', 'VIN', 'VCC', '12V', 'VOUT', 'V+', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7'])
 
 /** Pin adına göre kablo rengi: besleme kırmızı, GND siyah, sinyal paletteki sıradaki renk. */
 export function defaultWireColor(c: Circuit, a: PinRef, b: PinRef): string {
-  const isGnd = (r: PinRef) => r.pin.startsWith('GND') || (r.pin === '-' && c.parts.find((p) => p.id === r.part)?.type === 'battery')
+  const isGnd = (r: PinRef) => r.pin.startsWith('GND') || /^G\d$/.test(r.pin) || (r.pin === '-' && c.parts.find((p) => p.id === r.part)?.type === 'battery')
   const isPower = (r: PinRef) => POWER.has(r.pin) || (r.pin === '+' && c.parts.find((p) => p.id === r.part)?.type === 'battery')
   if (isGnd(a) || isGnd(b)) return CABLE_BLACK
   if (isPower(a) || isPower(b)) return CABLE_RED

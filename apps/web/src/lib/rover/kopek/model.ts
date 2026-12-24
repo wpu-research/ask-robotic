@@ -1,6 +1,7 @@
 // Robot köpek (dört bacak, 8× SG90) kiti: montaj adımları, kablolama denetimi ve kablolamaya göre simülasyon profili.
-// Saf modül. Not: devre kütüphanesinde PCA9685 parçası yok; tuvalde her servonun sinyal kablosu bir Uno pinine gider ve
-// bu pinler sırasıyla PCA9685 kanallarını (0-7) temsil eder. Üretilen .ino kodu servoları PCA9685 üzerinden (I2C) sürer.
+// Saf modül. Servolar PCA9685 kartının 0-7 kanallarına takılır (kanal başına sinyal, V+, GND); kart I2C ile Uno'ya bağlıdır,
+// üretilen .ino kodu da servoları bu karttan sürer. ESKİ KAYITLAR: kartın devrede olmadığı dönemde her servonun sinyali bir
+// Uno pinine gidiyordu; `pca` parçası bulunmayan devreler o kuralla denetlenir (teslim edilmiş işlerin sonucu değişmesin).
 import { analyzeCircuit } from '@ask/sim'
 import type { Circuit, PartType, PinRef } from '@/lib/lab/contract'
 import { addPart, addWire } from '@/lib/lab/ops'
@@ -131,11 +132,11 @@ const SERVO_EN = ['front-left hip', 'front-left knee', 'front-right hip', 'front
 export const KOPEK_PIN_ROLES = ['CH0', 'CH1', 'CH2', 'CH3', 'CH4', 'CH5', 'CH6', 'CH7', 'TRIG', 'ECHO', 'BUZZER', 'SDA', 'SCL'] as const
 export type KopekRole = (typeof KOPEK_PIN_ROLES)[number]
 export const KOPEK_DEFAULT_PINS: Record<string, string | null> = {
-  CH0: 'D2', CH1: 'D3', CH2: 'D4', CH3: 'D5', CH4: 'D6', CH5: 'D7', CH6: 'D8', CH7: 'D9', TRIG: 'D12', ECHO: 'D11', BUZZER: 'D10', SDA: 'A4', SCL: 'A5',
+  CH0: 'PCA 0', CH1: 'PCA 1', CH2: 'PCA 2', CH3: 'PCA 3', CH4: 'PCA 4', CH5: 'PCA 5', CH6: 'PCA 6', CH7: 'PCA 7', TRIG: 'D12', ECHO: 'D11', BUZZER: 'D10', SDA: 'A4', SCL: 'A5',
 }
 
 const LAYOUT: Array<[string, PartType, number, number]> = [
-  ['uno', 'uno', 470, 250], ['pil', 'battery', 30, 470], ['reg', 'buck', 200, 470],
+  ['uno', 'uno', 470, 420], ['pil', 'battery', 30, 470], ['reg', 'buck', 200, 470], ['pca', 'pca9685', 620, 210],
   ...SERVO_IDS.map((id, i): [string, PartType, number, number] => [id, 'servo', 20 + (i % 4) * 130, i < 4 ? 30 : 140]),
   ['imu', 'mpu6050', 640, 600], ['mesafe', 'hcsr04', 820, 40], ['buzzer', 'buzzer', 340, 640],
 ]
@@ -151,7 +152,9 @@ export function starterKopekCircuit(): Circuit {
 
 export const KOPEK_REFERENCE_WIRES: Array<[string, string]> = [
   ['pil.+', 'reg.VIN'], ['pil.-', 'reg.GND'], ['reg.GND', 'uno.GND'], ['pil.+', 'uno.VIN'],
-  ...SERVO_IDS.flatMap((id, i): Array<[string, string]> => [[`${id}.VCC`, 'reg.VOUT'], [`${id}.GND`, 'reg.GND'], [`${id}.SIG`, `uno.${KOPEK_DEFAULT_PINS[`CH${i}`]}`]]),
+  ...SERVO_IDS.flatMap((id, i): Array<[string, string]> => [[`${id}.VCC`, `pca.V${i}`], [`${id}.GND`, `pca.G${i}`], [`${id}.SIG`, `pca.S${i}`]]),
+  ['reg.VOUT', 'pca.V+'], ['reg.GND', 'pca.GND2'],
+  ['pca.VCC', 'uno.5V'], ['pca.GND', 'uno.GND'], ['pca.SDA', 'uno.A4'], ['pca.SCL', 'uno.A5'],
   ['imu.VCC', 'uno.5V'], ['imu.GND', 'uno.GND2'], ['imu.SDA', 'uno.A4'], ['imu.SCL', 'uno.A5'],
   ['mesafe.VCC', 'uno.5V'], ['mesafe.GND', 'uno.GND2'], ['mesafe.TRIG', 'uno.D12'], ['mesafe.ECHO', 'uno.D11'],
   ['buzzer.+', 'uno.D10'], ['buzzer.-', 'uno.GND3'],
@@ -196,7 +199,14 @@ export function analyzeKopekWiring(circuit: Circuit | null): KopekWiring {
 
   // ---- pinler ----
   const pins: Record<string, string | null> = Object.fromEntries(KOPEK_PIN_ROLES.map((r) => [r, null]))
-  SERVO_IDS.forEach((id, i) => { pins[`CH${i}`] = toUno(`${id}.SIG`) })
+  const pca = c.parts.find((p) => p.type === 'pca9685')?.id ?? null
+  /** Servonun sinyalinin bağlı olduğu tek kanal; kartsız eski kayıtta Uno pini. */
+  const channel = (id: string): string | null => {
+    if (!pca) return toUno(`${id}.SIG`)
+    const hits = SERVO_IDS.map((_, n) => n).filter((n) => same(`${id}.SIG`, `${pca}.S${n}`))
+    return hits.length === 1 ? `PCA ${hits[0]}` : null
+  }
+  SERVO_IDS.forEach((id, i) => { pins[`CH${i}`] = channel(id) })
   pins.TRIG = toUno('mesafe.TRIG'); pins.ECHO = toUno('mesafe.ECHO'); pins.BUZZER = toUno('buzzer.+')
   pins.SDA = toUno('imu.SDA'); pins.SCL = toUno('imu.SCL')
   const used = new Map<string, string[]>()
@@ -206,28 +216,41 @@ export function analyzeKopekWiring(circuit: Circuit | null): KopekWiring {
     clash.length ? `Two connections on one pin: ${clash.map(([p, rs]) => `${p} (${rs.join(', ')})`).join('; ')}` : 'Every pin has a single job')
   for (const [, rs] of clash) for (const r of rs) pins[r] = null
 
+  // ---- servo sürücü ----
+  const pcaI2c = !pca || (same(`${pca}.SDA`, `${uno}.A4`) && same(`${pca}.SCL`, `${uno}.A5`))
+  let pcaOk = true
+  if (pca) {
+    const vPlus5 = v5(`${pca}.V+`)
+    const vPlus = chk('pca-guc', !vPlus5 && same(`${pca}.V+`, 'reg.VOUT') && same(`${pca}.GND2`, 'reg.GND'),
+      vPlus5 ? 'PCA9685 V+ ucu Arduino 5V’a bağlı: servoların akımını Arduino veremez. V+ ucunu regülatör çıkışına (VOUT) bağla.' : 'PCA9685 servo beslemesi: V+ regülatör çıkışında (VOUT), GND ortak',
+      vPlus5 ? 'PCA9685 V+ is on the Arduino 5V, which cannot supply the servos. Connect V+ to the regulator output (VOUT).' : 'PCA9685 servo supply: V+ on the regulator output (VOUT), common GND')
+    const logicOk = chk('pca-mantik', (v5(`${pca}.VCC`) || same(`${pca}.VCC`, `${uno}.3V3`)) && gnd(`${pca}.GND`) && pcaI2c,
+      'PCA9685 mantık ve I2C: VCC → 5V, GND, SDA → A4, SCL → A5', 'PCA9685 logic and I2C: VCC → 5V, GND, SDA → A4, SCL → A5')
+    pcaOk = vPlus && logicOk
+  }
+
   // ---- servolar ----
   const onUno5 = SERVO_IDS.some((id) => v5(`${id}.VCC`))
-  const servo = SERVO_IDS.map((id, i) => (powered && same(`${id}.VCC`, 'reg.VOUT') && same(`${id}.GND`, 'reg.GND') && !!pins[`CH${i}`] ? 1 : 0))
+  const servo = SERVO_IDS.map((id, i) => (powered && pcaOk && same(`${id}.VCC`, 'reg.VOUT') && same(`${id}.GND`, 'reg.GND') && (pca ? pins[`CH${i}`] === `PCA ${i}` : !!pins[`CH${i}`]) ? 1 : 0))
   chk('servo-guc', !onUno5 && SERVO_IDS.every((id) => same(`${id}.VCC`, 'reg.VOUT')),
-    onUno5 ? 'Servolar Arduino 5V’a bağlı: 8 servo ~2 A çeker, Arduino bunu veremez. Servo VCC’leri regülatör çıkışına (VOUT) bağla.' : 'Bütün servoların VCC’si regülatör çıkışında (VOUT)',
-    onUno5 ? 'Servos on the Arduino 5V: 8 servos draw ~2 A, the Arduino cannot supply that. Connect servo VCC to the regulator output (VOUT).' : 'All servo VCC pins on the regulator output (VOUT)')
+    onUno5 ? 'Servolar Arduino 5V’a bağlı: 8 servo ~2 A çeker, Arduino bunu veremez. Servo VCC’lerini PCA9685 V+ sırasına bağla.' : 'Bütün servoların VCC’si regülatörden besleniyor (PCA9685 V+ sırası)',
+    onUno5 ? 'Servos on the Arduino 5V: 8 servos draw ~2 A, the Arduino cannot supply that. Connect servo VCC to the PCA9685 V+ row.' : 'All servo VCC pins are fed by the regulator (PCA9685 V+ row)')
   SERVO_IDS.forEach((id, i) => chk(`servo-${i}`, servo[i] === 1,
-    `Servo ${i} (${SERVO_TR[i]}): VCC regülatörde, GND ortak, sinyal PCA9685 kanal ${i} hattında`,
-    `Servo ${i} (${SERVO_EN[i]}): VCC on the regulator, GND common, signal on PCA9685 channel ${i}`))
+    `Servo ${i} (${SERVO_TR[i]}): üç ucu da PCA9685 kanal ${i}’de (sinyal, V+, GND)`,
+    `Servo ${i} (${SERVO_EN[i]}): all three wires on PCA9685 channel ${i} (signal, V+, GND)`))
 
   // ---- sensörler ----
   const sensors: string[] = []
   const legsOk = servo.every((s) => s === 1)
   if (servo.some((s) => s === 1)) sensors.push('legs')
   const i2c = (v5('imu.VCC') || same('imu.VCC', `${uno}.3V3`)) && gnd('imu.GND') && pins.SDA === 'A4' && pins.SCL === 'A5'
-  if (chk('i2c', i2c, 'I2C hattı: MPU6050 ve PCA9685 SDA → A4, SCL → A5', 'I2C bus: MPU6050 and PCA9685 SDA → A4, SCL → A5')) sensors.push('gyro')
+  if (chk('i2c', i2c, 'MPU6050: VCC, GND, SDA → A4, SCL → A5', 'MPU6050: VCC, GND, SDA → A4, SCL → A5')) sensors.push('gyro')
   if (chk('mesafe', v5('mesafe.VCC') && gnd('mesafe.GND') && !!pins.TRIG && !!pins.ECHO, 'Mesafe sensörü: VCC 5V, GND, TRIG ve ECHO dijital pinlerde', 'Distance sensor: VCC 5V, GND, TRIG and ECHO on digital pins')) sensors.push('distance')
   if (chk('buzzer', !!pins.BUZZER && gnd('buzzer.-'), 'Buzzer: + bir pine, - GND’ye', 'Buzzer: + to a pin, - to GND')) sensors.push('buzzer')
 
-  // PCA9685 I2C üzerinden sürülür: I2C yoksa hiçbir servo çalışmaz
-  const servoFinal = i2c ? servo : servo.map(() => 0)
-  return { pins, sensors: servoFinal.some((s) => s) ? sensors : sensors.filter((s) => s !== 'legs'), driveOk: powered && legsOk && i2c, checks, servo: servoFinal }
+  // Kartsız eski kayıtta I2C hattını MPU6050 temsil ediyordu: o hat yoksa servolar çalışmaz. Kartlı devrede `pcaOk` yeter.
+  const servoFinal = pca || i2c ? servo : servo.map(() => 0)
+  return { pins, sensors: servoFinal.some((s) => s) ? sensors : sensors.filter((s) => s !== 'legs'), driveOk: powered && legsOk && (!!pca || i2c), checks, servo: servoFinal }
 }
 
 /** Temel robot köpek profili (sağlam kablolama). */

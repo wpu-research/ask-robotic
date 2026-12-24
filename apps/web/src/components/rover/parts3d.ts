@@ -8,6 +8,7 @@ import type { PartKind } from '@/lib/rover/bench3d'
 import { DIM_2WD } from '@/lib/rover/kits/ortak-2wd'
 import * as K from './parts3d-kart'
 import { KISKAC_BUILDERS, addFingers, type KiskacKind } from './parts3d-kiskac'
+import { KOPEK_BUILDERS, type KopekKind } from './parts3d-kopek'
 import * as Mk from './parts3d-mek'
 import { M, assemble, cyl } from './parts3d-ortak'
 
@@ -29,13 +30,15 @@ function hang(g: THREE.Group, board: (b: THREE.Group) => void, pcbMid: number, p
 
 /** 2WD kitlerin (çizgi izleyen, kıskaçlı) ortak parçaları; rover'ınkiler `PartKind`. */
 export const PARTS_2WD = ['sasi-2wd', 'tt-motor-alt', 'sarhos-teker', 'ir-direkli', 'led-kart'] as const
-export type MechKind = PartKind | (typeof PARTS_2WD)[number] | KiskacKind
+export type MechKind = PartKind | (typeof PARTS_2WD)[number] | KiskacKind | KopekKind | 'pca9685'
 
 /** IR kartının üst yüzey yüksekliği: en alt nokta zeminden `irClear` yukarıda kalır (kartın altı pcb'den 8,3 mm sarkar). */
 const IR_PCB = -(DIM_2WD.casterDrop - DIM_2WD.irClear) + 8.3
 
 const BUILDERS: Record<MechKind, (g: THREE.Group) => void> = {
   ...KISKAC_BUILDERS,
+  ...KOPEK_BUILDERS,
+  pca9685: K.pca9685,
   'sasi-2wd': Mk.sasi2wd,
   'tt-motor-alt': Mk.ttMotorAlt,
   'sarhos-teker': Mk.sarhosTeker,
@@ -86,6 +89,8 @@ const ELECTRONIC: Partial<Record<PartType, (g: THREE.Group, ohms: number) => voi
   mpu6050: K.mpu6050,
   buzzer: (g) => K.buzzer(g, 'out'),
   led: K.led,
+  pca9685: K.pca9685,
+  buck: K.buckModul,
 }
 
 export function buildElectronic(type: PartType, ohms = 330): THREE.Group | null {
@@ -124,5 +129,13 @@ export const PART_BOX: Record<MechKind, { min: [number, number, number]; max: [n
   'mesafe-braket': { min: [-12, 0, -22.5], max: [14, 22, 22.5] },
   'kiskac-mek': { min: [-32, -34.4, -33], max: [70.5, 5.4, 33] },
   'ir-renk': { min: [-2, -7, -16], max: [9.2, 11, 16] },
+  'kopek-govde': { min: [-80, -21.4, -40], max: [80, 1.4, 40] },
+  'kalca-servo': { min: [-21.2, -6.4, 0], max: [11.2, 6.4, 29.6] },
+  'kalca-servo-ters': { min: [-11.2, -6.4, 0], max: [21.2, 6.4, 29.6] },
+  'bacak-sol': { min: [-39, -99.5, -12], max: [9.5, 9.5, 23.2] },
+  'bacak-sag': { min: [-39, -99.5, -23.2], max: [9.5, 9.5, 12] },
+  'buck-alt': { min: [-10.6, -13.6, -21.6], max: [10.6, 0, 21.6] },
+  'kopek-bas': { min: [-8, 0, -28], max: [29, 60, 28] },
+  pca9685: { min: [-31.4, 0, -12.8], max: [31.4, 13.6, 12.8] },
   buzzer: { min: [-6, -3, -6], max: [6, 9.7, 6] },
 }

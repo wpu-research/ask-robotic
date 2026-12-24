@@ -73,6 +73,14 @@ export function buildNetlist(circuit: Circuit): Netlist {
     union(add(key(uno.id, 'GND')), add(key(uno.id, 'GND3')))
     union(add(key(uno.id, '5V')), add(key(uno.id, 'VIN')))
   }
+  // PCA9685: kanalların V ve GND sıraları kartın V+ ve GND hatlarına içeriden bağlıdır (VCC ayrı hattır)
+  for (const p of circuit.parts) if (p.type === 'pca9685') {
+    union(add(key(p.id, 'GND')), add(key(p.id, 'GND2')))
+    for (let i = 0; i < 8; i++) {
+      union(add(key(p.id, 'V+')), add(key(p.id, `V${i}`)))
+      union(add(key(p.id, 'GND')), add(key(p.id, `G${i}`)))
+    }
+  }
   const wired = new Set<string>()
   const valid = (r: PinRef): boolean => { const p = partById.get(r.part); return !!p && (PINS[p.type] ?? []).includes(r.pin) }
   for (const w of circuit.wires) {

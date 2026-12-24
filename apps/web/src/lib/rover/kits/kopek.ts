@@ -4,6 +4,7 @@ import type { RobotKit } from '../kit'
 import { KOPEK_ASSEMBLY, KOPEK_DEFAULT_PINS, KOPEK_PIN_ROLES, analyzeKopekWiring, kopekProfile, referenceKopekCircuit, starterKopekCircuit } from '../kopek/model'
 import { KOPEK_TASK_KINDS, KOPEK_TASK_TITLES, kopekMission, kopekPractice } from '../kopek/missions'
 import { kopekIno } from '../kopek/ino'
+import { KOPEK_BENCH, KOPEK_WIRING } from './kopek-3d'
 
 export const kopekKit: RobotKit = {
   id: 'kopek',
@@ -23,4 +24,5 @@ export const kopekKit: RobotKit = {
   mission: kopekMission,
   practice: kopekPractice,
   ino: kopekIno,
+  three: { assembly: KOPEK_BENCH, wiring: KOPEK_WIRING },
 }

@@ -325,6 +325,7 @@ export const lab = {
     lm7805: 'LM7805 regülatör (5 V)',
     buck: 'Buck (düşürücü) modül',
     max17048: 'MAX17048 yakıt göstergesi',
+    pca9685: 'PCA9685 servo sürücü (I2C)',
   },
   /** Paletteki kısa adlar (SHORT_NAME). */
   short: {
@@ -367,6 +368,7 @@ export const lab = {
     lm7805: 'LM7805',
     buck: 'Buck',
     max17048: 'MAX17048',
+    pca9685: 'PCA9685',
   },
   /** Özellik etiketleri: parça türü → özellik anahtarı (packages/sim PROPS[tür][].label). */
   propLabel: {

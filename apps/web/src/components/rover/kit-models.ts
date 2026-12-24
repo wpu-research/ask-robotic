@@ -16,7 +16,7 @@ export interface PartModels {
 // Parça türleri bütün kitlerde ortak kayıttan gelir (parts3d); kit yalnız kendi `partKinds` listesini kullanır.
 const PARTS: PartModels = { build: (kind) => buildPart(kind as MechKind), box: PART_BOX }
 
-export const PART_MODELS: Partial<Record<RobotId, PartModels>> = { rover: PARTS, cizgi: PARTS, kiskac: PARTS }
+export const PART_MODELS: Partial<Record<RobotId, PartModels>> = { rover: PARTS, cizgi: PARTS, kiskac: PARTS, kopek: PARTS }
 
 /** Arenadaki kurulu robot; ek tutamaçlar (arka teker, ışın başlangıcı) isteğe bağlı. */
 export type ArenaKitModel = MobileModel & Partial<Pick<RoverKitModel, 'rearL' | 'rearR' | 'spin' | 'rayX'>>
