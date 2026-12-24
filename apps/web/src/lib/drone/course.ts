@@ -5,6 +5,7 @@ import type { SimId } from '@/components/robotik/sim-meta'
 import type { CodeBlock, QuizItem } from '@/lib/robotik/course'
 import type { DronePartKey } from './parts'
 import { UNITS_DATA } from './units'
+import { DRONE_UNIT_TOTAL } from './total'
 
 export type Lang = 'tr' | 'en'
 export type Pillar = 'parca' | 'sim' | 'yazilim'
@@ -37,8 +38,7 @@ export interface Unit {
   en: UnitText
 }
 
-/** Müfredattaki toplam ünite sayısı (6 seviye). */
-export const DRONE_UNIT_TOTAL = 24
+export { DRONE_UNIT_TOTAL }
 /** Eski 10 ünitelik numaralamadan 24 ünitelik müfredata (PLAN §2). Eski /unite/N adresleri bu eşlemeyle /ders/M'e kalıcı yönlenir (next.config.ts). */
 export const OLD_UNIT_REDIRECTS: Record<number, number> = { 1: 2, 2: 5, 3: 5, 4: 11, 5: 12, 6: 13, 7: 15, 8: 17, 9: 23, 10: 24 }
 /** 6 seviye (PLAN §2). Ünite numaraları sürekli aralıklardır. */

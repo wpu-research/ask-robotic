@@ -1,32 +1,33 @@
 import Link from 'next/link'
 import type { CatalogModule } from '@/lib/catalog'
-import { BANDS, bandText, TOPICS, topicText } from '@/lib/learning-paths'
+import { KADEMELER, kademeUrunleri, katalogHref, URUNLER, type Kademe } from '@/lib/urunler'
 import { Mascot } from '@/components/lesson-v2/mascot'
 import { dictionaries, type Locale } from '@/i18n'
 import { ContinueLink, HeroDemo, MeetTabs } from './landing-client'
 import { HeroScene } from './hero-scene'
-import { ProgramArt } from './program-art'
+import { ProgramArt, type ProgramArtKind } from './program-art'
 import { CAREER_PHOTOS } from '@/lib/career-photos'
 import { CAREERS, careerHours } from '@/lib/kariyer'
-import { WorkshopCards } from '@/components/kids/workshop-cards'
-import { WORKSHOPS } from '@/components/kids/workshops'
-import { AgeLadder } from '@/components/kids/age-ladder'
 import '@/app/landing.css'
+
+const ART: Partial<Record<Kademe, ProgramArtKind>> = { ilkokul: 'kids', ortaokul: 'teen', lise: 'eng', universite: 'uni' }
+/** Ana sayfada ilk dört kariyer; tamamı /yol-haritasi'nde. */
+const HOME_CAREERS = CAREERS.slice(0, 4)
 
 /** "Bugünün planı" kartındaki örnek ustalık değerleri (belirsizlik aralığıyla; Macademia'daki "TUS örneği" gibi örnek olarak işaretli). */
 const SAMPLE = [{ p: 31, u: 17 }, { p: 58, u: 14 }, { p: 72, u: 11 }]
 
 /**
  * Tanıtım ana sayfası (giriş yapmamış ziyaretçi için "/"), macademia.online'ın bölüm sırasıyla: kahraman (çizim sahne + Mac'in
- * konuşma balonu "bugünün planı") · nasıl çalışır (dört adım) · programlarımız (kartlar) · hemen dene · Mac · yaşa göre yol · kurumsal bant ·
+ * konuşma balonu "bugünün planı") · nasıl çalışır (dört adım) · programlarımız (yaş kademesi kartları, araçlar, kariyerler) · hemen dene · Mac · kurumsal bant ·
  * hakkımızda ilkeleri · başla. Sayılar katalogdan gelir (uydurma istatistik yok).
  */
 export function Landing({ catalog, parts, locale }: { catalog: CatalogModule[]; parts: number; locale: Locale }) {
   const L = dictionaries[locale].landing
-  const H = dictionaries[locale].home
   const X = L.mx
   const lessons = catalog.reduce((n, m) => n + m.weeks.reduce((k, w) => k + w.lessons.length, 0), 0)
-  const fill = (s: string) => s.replace('{lessons}', String(lessons)).replace('{courses}', String(catalog.length)).replace('{parts}', String(parts))
+  const products = URUNLER.filter((x) => x.kademe !== 'yol').length
+  const fill = (s: string) => s.replace('{products}', String(products)).replace('{lessons}', String(lessons)).replace('{courses}', String(catalog.length)).replace('{parts}', String(parts))
   return (
     <div className="mx-home">
       <section className="mx-hero">
@@ -75,26 +76,32 @@ export function Landing({ catalog, parts, locale }: { catalog: CatalogModule[]; 
             <div><p className="eyebrow">{X.programs.eyebrow}</p><h2>{X.programs.title}</h2></div>
             <p>{fill(X.programs.lead)}</p>
           </div>
-          <div className="mx-cards mx-feature">
-            <Link href="/robot-atolyesi" className="mx-card">
-              <span className="mx-card-img"><ProgramArt kind="kids" /></span>
-              <span className="mx-card-body"><h3>{X.programs.kidsTitle}</h3><span className="mx-card-meta">{X.programs.kidsMeta}</span><p>{X.programs.kidsText}</p></span>
-            </Link>
-            <Link href="/muhendislik" className="mx-card">
-              <span className="mx-card-img"><ProgramArt kind="eng" /></span>
-              <span className="mx-card-body"><h3>{X.programs.engTitle}</h3><span className="mx-card-meta">{X.programs.engMeta}</span><p>{X.programs.engText}</p></span>
-            </Link>
-            <Link href="/konular" className="mx-card">
-              <span className="mx-card-img"><ProgramArt kind="topics" /></span>
-              <span className="mx-card-body"><h3>{X.programs.allTopics}</h3><span className="mx-card-meta">{lessons} {L.stats.lessons} · {catalog.length} {L.stats.courses}</span><p>{L.catalog.lead}</p></span>
-            </Link>
+          <div className="mx-cards mx-feature mx-kademeler" data-testid="home-levels">
+            {KADEMELER.map((k) => {
+              const items = kademeUrunleri(k.key)
+              return (
+                <article key={k.key} className="mx-card" data-kademe={k.key}>
+                  <Link href={katalogHref({ kademe: k.key })} className="mx-card-img" aria-hidden="true" tabIndex={-1}><ProgramArt kind={ART[k.key]!} /></Link>
+                  <div className="mx-card-body">
+                    <h3><Link href={katalogHref({ kademe: k.key })}>{k.title[locale]}</Link></h3>
+                    <span className="mx-card-meta">{k.yas[locale]} · {X.programs.productCount.replace('{n}', String(items.length))}</span>
+                    <ul className="mx-kademe-list">{items.map((x) => <li key={x.key}><Link href={x.href}>{x.title[locale]}</Link></li>)}</ul>
+                    <Link className="mx-link" href={katalogHref({ kademe: k.key })}>{X.programs.seeAll} →</Link>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+          <div className="mx-tools" data-testid="home-tools">
+            <b>{X.programs.tools}</b>
+            {kademeUrunleri('arac').map((x) => <Link key={x.key} href={x.href}>{x.title[locale]}</Link>)}
           </div>
           <div className="mx-subhead mx-careers-head" id="hedefler">
             <h3>{X.programs.careersTitle}</h3>
             <span className="mx-careers-links"><Link href="/yol-haritasi/anket">{X.programs.careersSurvey} →</Link><Link href="/yol-haritasi">{X.programs.careersLink} →</Link></span>
           </div>
           <div className="mx-cards mx-feature mx-adult" data-testid="home-careers">
-            {CAREERS.map((c) => (
+            {HOME_CAREERS.map((c) => (
               <Link key={c.slug} href={`/yol-haritasi#hedef-${c.slug}`} className="mx-card">
                 <span className="mx-card-img"><img src={CAREER_PHOTOS[c.slug].file} alt={CAREER_PHOTOS[c.slug].alt[locale]} width={800} height={500} loading="lazy" /><span className="mx-adult-tag">{X.programs.careersTag}</span></span>
                 <span className="mx-card-body"><h3>{c[locale].title}</h3><span className="mx-card-meta">{X.programs.careersMeta.replace('{n}', String(c.core.length)).replace('{h}', String(careerHours(c)))}</span><p>{c[locale].summary}</p></span>
@@ -104,14 +111,10 @@ export function Landing({ catalog, parts, locale }: { catalog: CatalogModule[]; 
           <details className="mx-photo-credits">
             <summary>{X.programs.careersCredits}</summary>
             <ul>
-              {CAREERS.map((c) => { const p = CAREER_PHOTOS[c.slug]; return <li key={c.slug}><a href={p.source} rel="noopener">{p.title}</a> · {p.creator} · <a href={p.licenseUrl} rel="license noopener">{p.license}</a></li> })}
+              {HOME_CAREERS.map((c) => { const p = CAREER_PHOTOS[c.slug]; return <li key={c.slug}><a href={p.source} rel="noopener">{p.title}</a> · {p.creator} · <a href={p.licenseUrl} rel="license noopener">{p.license}</a></li> })}
             </ul>
             <p>{X.programs.careersCreditsNote}</p>
           </details>
-          <h3 className="mx-subhead">{locale === 'en' ? 'Where to start at your age' : 'Yaşına göre nereden başlamalı?'}</h3>
-          <AgeLadder />
-          <h3 className="mx-subhead">{H.kids.workshops}</h3>
-          <WorkshopCards items={WORKSHOPS} />
         </div>
       </section>
 
@@ -133,33 +136,6 @@ export function Landing({ catalog, parts, locale }: { catalog: CatalogModule[]; 
             <p>{L.meet.lead}</p>
           </div>
           <MeetTabs L={L} />
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="wrap">
-          <div className="section-head">
-            <div><p className="eyebrow">{X.bands.eyebrow}</p><h2>{L.catalog.title}</h2></div>
-            <p>{L.catalog.lead}</p>
-          </div>
-          <div className="mx-bands">
-            {BANDS.map((b) => {
-              const bt = bandText(b, locale)
-              return (
-                <div key={b.key} className="mx-band">
-                  <span className="mx-card-meta">{bt.grades} · {bt.ages}</span>
-                  <h3>{bt.title}</h3>
-                  <p>{bt.blurb}</p>
-                  <ul>
-                    {TOPICS.filter((t) => t.bands.includes(b.key)).map((t) => {
-                      const first = catalog.find((m) => m.slug === t.courses[0])
-                      return <li key={t.key}><Link href={first ? `/moduller/${first.slug}` : '/konular'}>{topicText(t, locale).title} →</Link></li>
-                    })}
-                  </ul>
-                </div>
-              )
-            })}
-          </div>
         </div>
       </section>
 

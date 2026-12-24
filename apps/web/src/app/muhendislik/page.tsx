@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { InstructorCard } from '@/components/egitmen/instructor-card'
 import { Icon } from '@/components/shell/icons'
 import { getLocale } from '@/i18n/server'
+import { DRONE_UNIT_TOTAL } from '@/lib/drone/total'
 import { ENG_PARTS, LEVELS, labHref, levelText, partText, partsOfLevel } from '@/lib/muhendislik/catalog'
 
 export const metadata: Metadata = {
@@ -91,7 +92,7 @@ export default async function Muhendislik() {
         <span className="eng-course-code">DRONE</span>
         <span className="eng-level-body">
           <b>{en ? 'Course: Drone engineering' : 'Ders: Drone mühendisliği'}</b>
-          <span className="eng-level-text">{en ? '10 units with parts, simulation and software together: frame, motor, ESC, LiPo and flight controller; thrust, PID and sensor fusion; PX4, MAVLink, MAVSDK and ROS 2. 7 in-browser simulations and a capstone mission with precision landing.' : 'Parça, simülasyon ve yazılım birlikte 10 ünite: gövde, motor, ESC, LiPo ve uçuş kontrolcüsü; itki, PID ve sensör füzyonu; PX4, MAVLink, MAVSDK ve ROS 2. Tarayıcıda 7 simülasyon ve hassas inişli bir bitirme görevi.'}</span>
+          <span className="eng-level-text">{en ? `${DRONE_UNIT_TOTAL} units with parts, simulation and software together: frame, motor, ESC, LiPo and flight controller; thrust, PID and sensor fusion; PX4, MAVLink, MAVSDK and ROS 2. 7 in-browser simulations and a capstone mission with precision landing.` : `Parça, simülasyon ve yazılım birlikte ${DRONE_UNIT_TOTAL} ünite: gövde, motor, ESC, LiPo ve uçuş kontrolcüsü; itki, PID ve sensör füzyonu; PX4, MAVLink, MAVSDK ve ROS 2. Tarayıcıda 7 simülasyon ve hassas inişli bir bitirme görevi.`}</span>
         </span>
         <Icon name="chevronRight" size={18} className="eng-level-go" />
       </Link>

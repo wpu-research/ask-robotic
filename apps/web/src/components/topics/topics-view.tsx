@@ -1,37 +1,36 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { useMemo } from 'react'
 import type { CatalogModule } from '@/lib/catalog'
 import { localizeCatalog } from '@/lib/catalog-en'
 import { countDone, moduleLessonIds } from '@/lib/dashboard'
-import { BANDS, bandForAge, bandText, SECTIONS, sectionLabel, TOPICS, topicText, type BandKey } from '@/lib/learning-paths'
 import { useLocale, useT } from '@/i18n/client'
 import { useProfile } from '@/lib/profile'
 import { useDoneIds } from '@/lib/progress-store'
-
-const ICON: Record<string, string> = { 'blokla-kodlama': '🧩', 'oyun-yapimi': '🎮', 'mikro-kart': '🔆', arduino: '💡', 'elektronik-muhendisligi': '🔌', robotik: '🤖', 'robotik-muhendisligi': '🚁', 'yapay-zeka': '🧠' }
+import { ALANLAR, isAlan, isKademe, katalogHref, suzUrunler, TUM_GRUPLAR, TUR_ADI, URUNLER, type Alan, type Kademe } from '@/lib/urunler'
+import { boyutText, type Boyut } from '@/lib/urunler-boyut-metin'
 
 /**
- * Konu kataloğu (Brilliant "Topics" gibi): bölüm → konu satırı (seviye etiketi, ad, tek cümlelik vaat).
- * Satır açılınca konunun kursları önerilen sırayla; profil varsa öğrencinin bandı seçili gelir.
+ * Bütün ürünlerin tek kataloğu (lib/urunler.ts): yaş kademesi başlıklarıyla kartlar; kademe ve alan filtresi adres
+ * çubuğunda (?kademe=, ?alan=) durur, paylaşılabilir. Modül kurslarında ders sayısı ve ilerleme katalogdan gelir.
  */
-export function TopicsView({ catalog: catalogTr }: { catalog: CatalogModule[] }) {
+export function TopicsView({ catalog: catalogTr, sizes }: { catalog: CatalogModule[]; sizes: Record<string, Boyut> }) {
   const profile = useProfile()
   const t = useT()
   const locale = useLocale()
   // Modül adı/tanıtımı ve ders başlıkları dile göre (lib/catalog-en.ts)
   const catalog = useMemo(() => localizeCatalog(catalogTr, locale), [catalogTr, locale])
   const done = useDoneIds()
-  const [band, setBand] = useState<BandKey | 'hepsi'>('hepsi')
-  const [open, setOpen] = useState<string | null>(null)
-  useEffect(() => {
-    if (!profile) return
-    setBand(bandForAge(profile.age).key)
-    setOpen(TOPICS.find((x) => x.courses.includes(profile.course))?.key ?? null)
-  }, [profile])
+  const params = useSearchParams()
+  const qk = params?.get('kademe')
+  const qa = params?.get('alan')
+  const kademe: Kademe | null = isKademe(qk) ? qk : null
+  const alan: Alan | null = isAlan(qa) ? qa : null
+  // Next yönlendiricisi replaceState'i useSearchParams ile eşitler; sunucuya yeni istek gitmez
+  const go = (f: { kademe: Kademe | null; alan: Alan | null }) => window.history.replaceState(null, '', katalogHref(f))
+  const list = suzUrunler(URUNLER, { kademe, alan })
 
-  const topics = TOPICS.filter((x) => band === 'hepsi' || x.bands.includes(band))
-  const sel = band === 'hepsi' ? null : bandText(BANDS.find((b) => b.key === band)!, locale)
   return (
     <div className="page topics">
       <header className="page-title">
@@ -41,74 +40,54 @@ export function TopicsView({ catalog: catalogTr }: { catalog: CatalogModule[] })
       </header>
 
       <div className="tp-bands" role="group" aria-label={t('topics.bandGroup')}>
-        <button type="button" aria-pressed={band === 'hepsi'} onClick={() => setBand('hepsi')}>{t('topics.all')}</button>
-        {BANDS.map((b) => (
-          <button key={b.key} type="button" aria-pressed={band === b.key} onClick={() => setBand(b.key)}>
-            <b>{bandText(b, locale).title}</b><small>{bandText(b, locale).ages}</small>
+        <button type="button" aria-pressed={!kademe} onClick={() => go({ kademe: null, alan })}>{t('topics.all')}</button>
+        {TUM_GRUPLAR.map((k) => (
+          <button key={k.key} type="button" aria-pressed={kademe === k.key} onClick={() => go({ kademe: k.key, alan: k.key === 'universite' ? alan : null })}>
+            <b>{k.title[locale]}</b><small>{k.yas[locale]}</small>
           </button>
         ))}
       </div>
-      {sel && <p className="tp-band-blurb">{sel.grades} · {sel.blurb}</p>}
+      <div className="tp-bands tp-fields" role="group" aria-label={t('topics.fieldGroup')}>
+        {ALANLAR.map((a) => (
+          <button key={a.key} type="button" aria-pressed={alan === a.key} onClick={() => go({ kademe: alan === a.key ? kademe : 'universite', alan: alan === a.key ? null : a.key })}>{a.title[locale]}</button>
+        ))}
+      </div>
 
-      {SECTIONS.map((sec) => {
-        const list = topics.filter((x) => x.section === sec)
-        if (!list.length) return null
+      {TUM_GRUPLAR.map((g) => {
+        const items = list.filter((x) => x.kademe === g.key)
+        if (!items.length) return null
         return (
-          <section key={sec} aria-labelledby={`sec-${sec}`}>
-            <h2 id={`sec-${sec}`} className="tp-section">{sectionLabel(sec, locale)}</h2>
-            <ul className="tp-list">
-              {list.map((tp) => {
-                const tt = topicText(tp, locale)
-                const isOpen = open === tp.key
-                const mine = profile && tp.courses.includes(profile.course)
+          <section key={g.key} aria-labelledby={`sec-${g.key}`}>
+            <h2 id={`sec-${g.key}`} className="tp-section">{g.title[locale]} <small>{g.yas[locale]}</small></h2>
+            <ul className="ur-grid">
+              {items.map((x) => {
+                const m = x.modul ? catalog.find((c) => c.slug === x.modul) : undefined
+                const ids = m ? moduleLessonIds(m) : []
+                const c = m ? countDone(ids, done) : null
+                const first = m?.weeks[0]?.lessons[0]
+                const v2 = m?.weeks.reduce((n, w) => n + w.lessons.filter((l) => l.steps).length, 0)
+                const size = sizes[x.key]
+                const field = ALANLAR.find((a) => a.key === x.alan)
                 return (
-                  <li key={tp.key} className={`tp-row ${isOpen ? 'open' : ''}`}>
-                    <button type="button" className="tp-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : tp.key)}>
-                      <span className="tp-icon" aria-hidden="true">{ICON[tp.key]}</span>
-                      <span className="tp-text">
-                        <small>{tt.label}{mine && <span className="tp-mine">{t('topics.yourPlan')}</span>}</small>
-                        <b>{tt.title}</b>
-                        <span>{tt.promise}</span>
-                      </span>
-                      <span className="tp-chev" aria-hidden="true">⌄</span>
-                    </button>
-                    {isOpen && (
-                      <ol className="tp-courses">
-                        {tp.courses.map((slug, i) => {
-                          const m = catalog.find((x) => x.slug === slug)
-                          if (!m) return null
-                          const ids = moduleLessonIds(m)
-                          const c = countDone(ids, done)
-                          const first = m.weeks[0]?.lessons[0]
-                          const v2 = m.weeks.reduce((n, w) => n + w.lessons.filter((l) => l.steps).length, 0)
-                          return (
-                            <li key={slug} className="tp-course">
-                              <span className="tp-step" aria-hidden="true">{i + 1}</span>
-                              <div>
-                                <b>{m.title}</b>
-                                <p className="muted">{m.tagline}</p>
-                                <small>{t('topics.lessons', { n: ids.length })} · {t('topics.weeks', { n: m.weeks.length })}{v2 ? ` · ${t('topics.interactive', { n: v2 })}` : ''}{c.done ? ` · ${t('topics.donePct', { n: c.pct })}` : ''}</small>
-                              </div>
-                              <div className="tp-go">
-                                <Link className="v2-btn ghost" href={`/moduller/${slug}`}>{t('topics.map')}</Link>
-                                {first && <Link className="v2-btn accent" href={`/ders/${first.id}`}>{c.done ? t('topics.continue') : t('topics.start')}</Link>}
-                              </div>
-                            </li>
-                          )
-                        })}
-                        {tp.links?.map((l, i) => {
-                          const lt = locale === 'en' ? l.en : l
-                          return (
-                            <li key={l.href} className="tp-course">
-                              <span className="tp-step" aria-hidden="true">{tp.courses.length + i + 1}</span>
-                              <div><b>{lt.title}</b><p className="muted">{lt.text}</p></div>
-                              <div className="tp-go"><Link className="v2-btn accent" href={l.href}>{t('topics.start')}</Link></div>
-                            </li>
-                          )
-                        })}
-                        {tt.soon?.map((s) => <li key={s} className="tp-course soon"><span className="tp-step" aria-hidden="true">…</span><div><b>{s}</b><small>{t('topics.soon')}</small></div></li>)}
-                      </ol>
-                    )}
+                  <li key={x.key} className="ur-card" data-urun={x.key}>
+                    <small className="ur-meta">
+                      {TUR_ADI[x.tur][locale]} · {x.yas[locale]}{field ? ` · ${field.title[locale]}` : ''}
+                      {profile && x.modul === profile.course && <span className="tp-mine">{t('topics.yourPlan')}</span>}
+                    </small>
+                    <h3><Link href={x.href}>{x.title[locale]}</Link></h3>
+                    <p className="muted">{x.text[locale]}{x.ek && <> <Link href={x.ek.href}>{x.ek[locale]} →</Link></>}</p>
+                    {m && c ? (
+                      <small>{t('topics.lessons', { n: ids.length })} · {t('topics.weeks', { n: m.weeks.length })}{v2 ? ` · ${t('topics.interactive', { n: v2 })}` : ''}{c.done ? ` · ${t('topics.donePct', { n: c.pct })}` : ''}</small>
+                    ) : size && <small>{boyutText(size, locale)}</small>}
+                    <div className="tp-go">
+                      {m && first ? (
+                        <>
+                          <Link className="v2-btn ghost" href={x.href.startsWith('/moduller/') ? x.href : `/moduller/${m.slug}`}>{t('topics.map')}</Link>
+                          {!x.href.startsWith('/moduller/') && <Link className="v2-btn ghost" href={x.href}>{t('topics.open')}</Link>}
+                          <Link className="v2-btn accent" href={`/ders/${first.id}`}>{c?.done ? t('topics.continue') : t('topics.start')}</Link>
+                        </>
+                      ) : <Link className="v2-btn accent" href={x.href}>{t('topics.open')}</Link>}
+                    </div>
                   </li>
                 )
               })}

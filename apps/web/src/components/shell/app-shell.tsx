@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ThemeToggle } from '../theme-toggle'
 import { CommandPalette } from './command-palette'
 import { Icon } from './icons'
@@ -21,7 +21,7 @@ import { VoiceProvider } from '../lesson-v2/voice'
 
 /**
  * Site kabuğu, macademia.online düzeniyle: espresso üst bant (kısa bağlantılar, dil, tema, hesap), beyaz yapışkan başlık
- * (fındık logosu + MacademiaX, ana menü, Eğitimler mega menüsü, arama, "Ücretsiz Seviye Tespit"), koyu dört sütunlu alt bilgi.
+ * (fındık logosu + MacademiaX, ana menü, Eğitimler mega menüsü, arama, "Ücretsiz Seviye Tespit"), koyu beş sütunlu alt bilgi.
  */
 export function AppShell({ children, authOn, robiOn = false, ttsOn = false }: { children: ReactNode; authOn: boolean; robiOn?: boolean; ttsOn?: boolean }) {
   const pathname = usePathname()
@@ -57,9 +57,11 @@ export function AppShell({ children, authOn, robiOn = false, ttsOn = false }: { 
     return <main id="icerik" tabIndex={-1} className="exam-bare">{children}</main>
   }
 
-  // Alt bilgide kademeler iki sütunda (alt bağlantılar atlanır); ortak bağlantılar "Destek" sütunundadır
-  const level = (tone: string) => NAV.find((g) => g.tone === tone)!
-  const footGroup = (tone: string) => { const g = level(tone); return <><h4>{t(g.key)}</h4>{g.items.filter((i) => !i.sub).map((i) => <Link key={i.href} href={i.href}>{t(i.key)}</Link>)}</> }
+  // Alt bilgi: menüyle aynı katalog; kademe başlıkları, alt öğeler girintili. Hesap öğeleri "Destek" sütunundadır
+  const footGroup = (tone: string) => {
+    const g = NAV.find((x) => x.tone === tone)!
+    return <><h4>{t(g.key)}</h4>{g.items.map((i) => <Fragment key={i.href}>{i.heading && <h5>{t(i.heading)}</h5>}<Link href={i.href} className={i.sub ? 'sub' : undefined}>{t(i.key)}</Link></Fragment>)}</>
+  }
 
   return (
     <VoiceProvider natural={ttsOn}>
@@ -131,6 +133,11 @@ export function AppShell({ children, authOn, robiOn = false, ttsOn = false }: { 
             <div>
               {footGroup('high')}
               <div className="foot-gap" />
+              {footGroup('tools')}
+              <div className="foot-gap" />
+              {footGroup('paths')}
+            </div>
+            <div>
               {footGroup('advanced')}
             </div>
             <div>
@@ -139,9 +146,6 @@ export function AppShell({ children, authOn, robiOn = false, ttsOn = false }: { 
               {!partner && <a href="/#yontem">{t('shell.mnav.method')}</a>}
               <Link href={partner ? '/#teklif' : '/okullar'}>{t('shell.foot.corporate')}</Link>
               <a href={brand.contactHref}>{t('shell.mnav.contact')}</a>
-              <Link href="/basla">{t('shell.foot.level')}</Link>
-              <Link href="/konular">{t('shell.nav.topics')}</Link>
-              <Link href="/programlar">{t('shell.nav.paths')}</Link>
               <Link href="/fiyatlar">{t('shell.footerPricing')}</Link>
               <Link href="/yasal/kvkk-aydinlatma">{t('shell.footerKvkk')}</Link>
             </div>

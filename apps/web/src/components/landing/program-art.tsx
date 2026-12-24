@@ -2,7 +2,7 @@
  * "Programlarımız" kart çizimleri (fotoğraf yerine): her program kendi renginde küçük bir sahne. Dekoratif; renkler
  * playful.css'teki yardımcı renk değişkenlerinden (pa-* sınıfları) gelir, koyu temada da çalışır.
  */
-export type ProgramArtKind = 'kids' | 'eng' | 'uni' | 'topics'
+export type ProgramArtKind = 'kids' | 'teen' | 'eng' | 'uni' | 'topics'
 
 const Star = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
   <path className="pa-star" transform={`translate(${x} ${y}) scale(${s})`} d="M0 -10 L3 -3 L10 -2 L4 3 L6 10 L0 6 L-6 10 L-4 3 L-10 -2 L-3 -3 Z" />
@@ -36,6 +36,29 @@ function Kids() {
         <text x="38" y="19" textAnchor="middle" className="pa-label">zıpla!</text>
       </g>
       <Star x={60} y={120} /><Star x={250} y={150} s={0.7} /><Star x={100} y={22} s={0.6} />
+    </>
+  )
+}
+
+function Teen() {
+  return (
+    <>
+      <circle cx="54" cy="42" r="20" className="pa-sun" />
+      <path d="M0 162 C80 150 150 176 220 160 C260 152 296 158 320 154 V200 H0 Z" className="pa-ground" />
+      {/* sensörlü gezgin robot */}
+      <g transform="translate(92 82)">
+        <rect x="0" y="22" width="124" height="46" rx="14" className="pa-sky" />
+        <rect x="24" y="0" width="68" height="26" rx="8" className="pa-sprout" />
+        <circle cx="46" cy="13" r="7" className="pa-white" /><circle cx="70" cy="13" r="7" className="pa-white" />
+        <circle cx="47" cy="13" r="3" className="pa-ink" /><circle cx="71" cy="13" r="3" className="pa-ink" />
+        <circle cx="28" cy="70" r="17" className="pa-ink" /><circle cx="96" cy="70" r="17" className="pa-ink" />
+        <circle cx="28" cy="70" r="6" className="pa-white" /><circle cx="96" cy="70" r="6" className="pa-white" />
+      </g>
+      {/* mesafe sensörü dalgaları */}
+      <path d="M228 108 q10 14 0 28 M242 100 q16 22 0 44 M256 92 q22 30 0 60" className="pa-stroke" />
+      {/* LED */}
+      <g transform="translate(246 46)"><circle cx="0" cy="0" r="20" className="pa-glow" /><path d="M-9 6 v-11 a9 9 0 0 1 18 0 v11 z" className="pa-coral" /></g>
+      <Star x={140} y={34} s={0.7} /><Star x={40} y={120} s={0.6} />
     </>
   )
 }
@@ -112,7 +135,7 @@ function Topics() {
   )
 }
 
-const SCENES = { kids: Kids, eng: Eng, uni: Uni, topics: Topics }
+const SCENES = { kids: Kids, teen: Teen, eng: Eng, uni: Uni, topics: Topics }
 
 export function ProgramArt({ kind }: { kind: ProgramArtKind }) {
   const Scene = SCENES[kind]

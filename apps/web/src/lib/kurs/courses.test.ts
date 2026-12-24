@@ -62,7 +62,8 @@ function checkCourse<S extends string>(name: string, meta: CourseMeta, units: re
     it('kayıtlı: menü, komut paleti, site haritası, /muhendislik kartı', () => {
       const href = `/muhendislik/${meta.slug}`
       const items = NAV.flatMap((g) => g.items)
-      expect([...items, ...ML_NEXT].filter((i) => i.href === href)).toHaveLength(1)
+      expect(items.filter((i) => i.href === href)).toHaveLength(1)
+      expect(ML_NEXT.filter((i) => i.href === href).length).toBeLessThanOrEqual(1)
       expect(isActive(href, `${href}/unite/2`)).toBe(true)
       expect(isActive('/muhendislik', `${href}/unite/2`)).toBe(false)
       expect(STATIC_ITEMS.some((c) => c.href === href)).toBe(true)

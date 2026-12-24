@@ -58,9 +58,9 @@ describe('programlar verisi', () => {
 })
 
 describe('kayıtlar: menü, komut paleti, site haritası, mühendislik sayfası', () => {
-  it('LLM dersi Yapay Zekâ sayfasından (ileri adım), Programlar (Yollar) Ortak menüsünden bağlanır', () => {
+  it('LLM dersi Yapay Zekâ sayfasından (ileri adım), Hazır yollar (programlar) Yol bulma menüsünden bağlanır', () => {
     expect(ML_NEXT.map((i) => i.href)).toContain('/muhendislik/llm')
-    expect(NAV.find((g) => g.tone === 'learning')!.items.map((i) => i.href)).toContain('/programlar')
+    expect(NAV.find((g) => g.tone === 'paths')!.items.map((i) => i.href)).toContain('/programlar')
     expect(isActive('/muhendislik', '/muhendislik/llm/unite/3')).toBe(false)
     expect(isActive('/muhendislik/llm', '/muhendislik/llm/unite/3')).toBe(true)
   })

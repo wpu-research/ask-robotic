@@ -1,9 +1,9 @@
 // topics ad alanı (Türkçe kaynak): /konular kataloğu. İngilizcesi: ../en/topics.ts
 export const topics = {
-  metaTitle: 'Konular',
-  title: 'Konular',
-  intro: 'Bloklarla kodlamadan yapay zekâ mühendisliğine. Yaş bandını seç, konuyu aç, kursa başla.',
-  bandGroup: 'Yaş bandı',
+  metaTitle: 'Bütün eğitimler',
+  title: 'Bütün eğitimler',
+  intro: 'Kurslar, atölyeler, laboratuvarlar ve projeler tek yerde. Yaşını ya da alanını seç.',
+  bandGroup: 'Yaş kademesi',
   all: 'Tümü',
   yourPlan: 'Senin planın',
   lessons: '{n} ders',
@@ -16,4 +16,6 @@ export const topics = {
   soon: 'Yakında',
   ctaQuestion: 'Nereden başlayacağını bilmiyor musun?',
   ctaLink: '1 dakikalık planlama',
+  fieldGroup: 'Alan (16+)',
+  open: 'Aç',
 }

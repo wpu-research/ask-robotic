@@ -1,4 +1,7 @@
 // Komut paleti: öğe üretimi ve süzme. Saf (DOM yok), Türkçe büyük/küçük harf ve aksan duyarsız.
+import { DRONE_UNIT_TOTAL } from './drone/total'
+import { URUNLER } from './urunler'
+
 export type PaletteGroup = 'Sayfa' | 'Araç' | 'Modül' | 'Ders' | 'Parça'
 
 export interface PaletteItem {
@@ -52,12 +55,12 @@ export function filterPalette(items: PaletteItem[], query: string, limit = 24): 
   return GROUP_ORDER.flatMap((g) => top.filter((x) => x.item.group === g).map((x) => x.item))
 }
 
-export const STATIC_ITEMS: PaletteItem[] = [
+const ELLE_ITEMS: PaletteItem[] = [
   { id: 'p:panel', group: 'Sayfa', title: 'Panel', subtitle: 'Ana sayfa', href: '/panel', keywords: 'ana sayfa devam ilerleme' },
   { id: 'p:moduller', group: 'Sayfa', title: 'Modüller', subtitle: 'Tüm modüller', href: '/moduller', keywords: 'müfredat dersler' },
   { id: 'p:parcalar', group: 'Sayfa', title: 'Parçalar', subtitle: 'Parça ansiklopedisi', href: '/parcalar', keywords: 'led direnç buton potansiyometre buzzer arduino uno ansiklopedi bileşen' },
   { id: 'p:muhendislik', group: 'Sayfa', title: 'Mühendislik yolu', subtitle: 'Büyükler için robotik: 128 parça, 7 seviye', href: '/muhendislik', keywords: 'büyükler yetişkin üniversite mühendislik hyvex sensör motor sürücü l298n esc drone step servo mq gaz lidar imu güç batarya' },
-  { id: 'p:drone', group: 'Sayfa', title: 'Drone dersi', subtitle: 'Büyükler için: parça, simülasyon, yazılım; 10 ünite', href: '/muhendislik/drone', keywords: 'drone İHA multirotor quadcopter quad uçuş fırçasız motor esc pervane lipo batarya pdb bec uçuş kontrolcüsü stm32 imu jiroskop barometre pusula gps px4 ardupilot mavlink mavsdk ros 2 gazebo sitl pid itki ağırlık uçuş süresi karıştırıcı tamamlayıcı süzgeç aruco hassas iniş failsafe shgm' },
+  { id: 'p:drone', group: 'Sayfa', title: 'Drone dersi', subtitle: `Büyükler için: parça, simülasyon, yazılım; ${DRONE_UNIT_TOTAL} ünite`, href: '/muhendislik/drone', keywords: 'drone İHA multirotor quadcopter quad uçuş fırçasız motor esc pervane lipo batarya pdb bec uçuş kontrolcüsü stm32 imu jiroskop barometre pusula gps px4 ardupilot mavlink mavsdk ros 2 gazebo sitl pid itki ağırlık uçuş süresi karıştırıcı tamamlayıcı süzgeç aruco hassas iniş failsafe shgm' },
   { id: 'p:drone-sim', group: 'Sayfa', title: 'Drone simülasyonları', subtitle: 'İtki/ağırlık, uçuş süresi, PID, karıştırıcı, füzyon, görev', href: '/muhendislik/drone/simulasyon', keywords: 'drone simülasyon itki ağırlık askıda gaz uçuş süresi irtifa pid roll yönelim motor karıştırıcı mixer tamamlayıcı süzgeç ara nokta görev gps' },
   { id: 'p:raspberry-pi', group: 'Sayfa', title: 'Raspberry Pi ile Robotik Programlama', subtitle: 'Büyükler için: Linux, GPIO, OpenCV, Flask, ROS 2; 10 ünite', href: '/muhendislik/raspberry-pi', keywords: 'raspberry pi rpi tek kartlı bilgisayar linux terminal bash ssh apt systemd gpio gpiozero led buton servo pwm i2c spi 1-wire ds18b20 picamera2 kamera opencv l298n enkoder motor diferansiyel sürüş odometri flask web panel ros 2 keşif robotu' },
   { id: 'p:arm-stm32', group: 'Sayfa', title: 'ARM (STM32) ile Gömülü Programlama', subtitle: 'Büyükler için: yazmaçlar, HAL, PWM, kesmeler, FreeRTOS; 11 ünite', href: '/muhendislik/arm-stm32', keywords: 'stm32 arm cortex-m gömülü embedded c hal register yazmaç moder odr idr bsrr rcc pll saat timer zamanlayıcı pwm psc arr nvic exti kesme uart usart adc dma i2c spi düşük güç stop standby freertos rtos cubeide platformio wokwi nucleo' },
@@ -91,7 +94,15 @@ export const STATIC_ITEMS: PaletteItem[] = [
   { id: 'p:insansi', group: 'Sayfa', title: 'İnsansı robot (ileri seviye)', subtitle: 'İleri ve ters kinematik, ağırlık merkezi, LIPM yürüyüşü', href: '/muhendislik/insansi', keywords: 'insansı humanoid iki ayaklı biped kinematik ileri kinematik ters kinematik ik fk ağırlık merkezi com destek çokgeni zmp lipm ters sarkaç yürüyüş gait servo eklem kalça diz bilek python c++' },
   { id: 'a:oyun-atolyesi', group: 'Araç', title: 'Oyun atölyesi', subtitle: 'Bloklarla kendi oyununu yap', href: '/oyun-atolyesi', keywords: 'oyun yap sprite harita piksel karakter platform' },
   { id: 'a:sahne-atolyesi', group: 'Araç', title: 'Sahne atölyesi', subtitle: 'Karakterlerini bloklarla canlandır', href: '/sahne-atolyesi', keywords: 'sahne sprite kostüm animasyon hikâye karakter arka plan ses scratch' },
-  { id: 'a:cv-demolar', group: 'Araç', title: 'Gerçek hayat demoları', subtitle: 'Görüntü işleme: düşme, bölge ihlali, nabız, trafik, meyve olgunluğu', href: '/robotun-gozleri/demolar', keywords: 'görüntü işleme bilgisayarlı görü computer vision opencv mediapipe kamera düşme tespiti bölge ihlali güvenlik gece kamera iş güvenliği el ocak duruş postür nabız rppg trafik araç sayma hız meyve olgunluk hsv yorgunluk esneme ear sürücü' },
+  { id: 'a:cv-demolar', group: 'Araç', title: 'Görü demoları', subtitle: 'Görüntü işleme: düşme, bölge ihlali, nabız, trafik, meyve olgunluğu', href: '/robotun-gozleri/demolar', keywords: 'gerçek hayat demoları görüntü işleme bilgisayarlı görü computer vision opencv mediapipe kamera düşme tespiti bölge ihlali güvenlik gece kamera iş güvenliği el ocak duruş postür nabız rppg trafik araç sayma hız meyve olgunluk hsv yorgunluk esneme ear sürücü' },
   { id: 'a:robotun-gozleri', group: 'Araç', title: 'Robotun Gözleri', subtitle: 'Çocuklar için görüntü işleme ve kamera oyunları', href: '/robotun-gozleri', keywords: 'kamera oyun piksel renk maske yüz el vücut çocuk' },
   { id: 'a:ai-atolyesi', group: 'Araç', title: 'AI atölyesi', subtitle: 'Token, prompt, RAG, ajan ve eval araçları', href: '/ai-atolyesi', keywords: 'yapay zekâ ai llm token bpe prompt rag embedding ajan eval injection dil modeli' },
+]
+
+/** Elle yazılmış öğeler (zengin anahtar sözcüklü) + katalogda olup burada bulunmayan bütün ürünler. */
+export const STATIC_ITEMS: PaletteItem[] = [
+  ...ELLE_ITEMS,
+  ...URUNLER.filter((x) => !ELLE_ITEMS.some((i) => i.href === x.href)).map((x): PaletteItem => ({
+    id: `u:${x.key}`, group: x.tur === 'kurs' || x.kademe === 'yol' ? 'Sayfa' : 'Araç', title: x.title.tr, subtitle: x.text.tr, href: x.href, keywords: `${x.title.en} ${x.key}`,
+  })),
 ]

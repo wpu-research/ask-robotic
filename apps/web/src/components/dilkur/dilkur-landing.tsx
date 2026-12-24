@@ -3,6 +3,7 @@ import { dictionaries, type Locale } from '@/i18n'
 import { BRANDS } from '@/lib/brand'
 import { PHOTO_CREDITS, STAGES } from '@/lib/dilkur-landing'
 import { ENG_PARTS } from '@/lib/muhendislik/catalog'
+import { DRONE_UNIT_TOTAL } from '@/lib/drone/total'
 import { LeadForm } from './lead-form'
 import { WorkshopCards } from '@/components/kids/workshop-cards'
 import { WORKSHOPS } from '@/components/kids/workshops'
@@ -18,7 +19,7 @@ const ENG: Array<{ href: string; photo: string; tr: [string, string, string]; en
   { href: '/laboratuvar', photo: 'gomulu-yazilim', tr: ['Sanal devre laboratuvarı', '72 parça · Arduino Uno', 'Devreyi kur, kodu yaz, çalıştır; kablolar ve ölçümler gerçek gibi.'], en: ['Virtual circuit lab', '72 parts · Arduino Uno', 'Build the circuit, write the code, run it; wires and measurements behave like the real thing.'] },
   { href: '/muhendislik#parcalar', photo: 'iot', tr: ['Mühendislik parçaları (3B)', `${ENG_PARTS.length} parça · 7 seviye`, 'Sensör, sürücü ve kartları döndürülebilir 3B modelle tanı, laboratuvarda takılı aç.'], en: ['Engineering parts (3D)', `${ENG_PARTS.length} parts · 7 levels`, 'Get to know sensors, drivers and boards as rotatable 3D models and open them wired up in the lab.'] },
   { href: '/muhendislik/robot-kolu', photo: 'endustriyel-robot', tr: ['Robot kolu mühendisliği', '6 eksen · 10 ünite', 'Kinematik, tutucu, çarpışmasız planlama ve hücre güvenliği; sanal kolla.'], en: ['Robot arm engineering', '6 axes · 10 units', 'Kinematics, grippers, collision-free planning and cell safety, with a virtual arm.'] },
-  { href: '/muhendislik/drone', photo: 'drone-iha', tr: ['Drone mühendisliği', '10 ünite · 7 simülasyon', 'Motor, ESC, PID, PX4 ve hassas inişli otonom görev.'], en: ['Drone engineering', '10 units · 7 simulations', 'Motors, ESCs, PID, PX4 and an autonomous mission with precision landing.'] },
+  { href: '/muhendislik/drone', photo: 'drone-iha', tr: ['Drone mühendisliği', `${DRONE_UNIT_TOTAL} ünite · 7 simülasyon`, 'Motor, ESC, PID, PX4 ve hassas inişli otonom görev.'], en: ['Drone engineering', `${DRONE_UNIT_TOTAL} units · 7 simulations`, 'Motors, ESCs, PID, PX4 and an autonomous mission with precision landing.'] },
   { href: '/makine-ogrenmesi', photo: 'makine-ogrenmesi', tr: ['Yapay zekâ ve makine öğrenmesi', 'Kod tarayıcıda çalışır', 'Regresyondan sinir ağına; algoritmalar sıfırdan, adım adım.'], en: ['AI and machine learning', 'Code runs in the browser', 'From regression to neural networks; algorithms from scratch, step by step.'] },
   { href: '/yol-haritasi/anket', photo: 'yapay-zeka-uygulama', tr: ['Kariyer anketi ve yol haritası', '10 meslek · 9 soru', 'Öğrenci hangi mühendisliğe yatkın, hangi dersleri sırayla bitirmeli?'], en: ['Career survey and roadmap', '10 careers · 9 questions', 'Which engineering suits the student, and which courses to finish in order?'] },
 ]

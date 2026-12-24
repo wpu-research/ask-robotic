@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useGame } from '@/lib/gamification'
 import { streak } from '@/lib/gamification-core'
 import { useT } from '@/i18n/client'
@@ -11,7 +11,7 @@ const Chevron = () => <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l
 
 /**
  * Ana menü: Anasayfa · Hakkımızda · Yöntemimiz · Eğitimler ▾ · İletişim
- * + "Ücretsiz Seviye Tespit" (/basla: robotik başlangıç seviyesi, yaş ve ilgiyle). Eğitimler mega menüsü: Çocuklar için, Büyükler için, Öğrenme ve Macademia'nın diğer programları.
+ * + "Ücretsiz Seviye Tespit" (/basla: robotik başlangıç seviyesi, yaş ve ilgiyle). Eğitimler mega menüsü: yaş kademeleri (16+ alan alt başlıklarıyla), araçlar, yol bulma, hesap (lib/urunler.ts).
  * Geniş ekranda üzerine gelince, dar ekranda dokununca açılır. `open`: dar ekranda menünün açık olup olmadığı (hamburger).
  */
 export function MainNav({ pathname, open, actions }: { pathname: string; open: boolean; actions?: React.ReactNode }) {
@@ -33,6 +33,7 @@ export function MainNav({ pathname, open, actions }: { pathname: string; open: b
   }, [mega])
   const wide = () => typeof window !== 'undefined' && window.innerWidth > 960
   const groups = NAV
+  const columns = [...new Set(groups.map((g) => g.column))].map((c) => groups.filter((g) => g.column === c))
   const programsActive = groups.some((g) => g.items.some((i) => isActive(i.href, pathname)))
   return (
     <nav className={`main-nav${open ? ' open' : ''}`} id="main-nav" aria-label={t('shell.mainMenu')}>
@@ -44,11 +45,18 @@ export function MainNav({ pathname, open, actions }: { pathname: string; open: b
                 {t(it.key)} <Chevron />
               </button>
               <div className="mega" id="mega" hidden={!mega}>
-                {groups.map((g) => (
-                  <div key={g.key}>
-                    <h4>{t(g.key)}</h4>
-                    {g.items.map((i) => (
-                      <Link key={i.href} href={i.href} className={[i.sub ? 'sub' : '', i.featured ? 'feat' : ''].filter(Boolean).join(' ') || undefined} aria-current={isActive(i.href, pathname) ? 'page' : undefined}>{t(i.key)}</Link>
+                {columns.map((col) => (
+                  <div key={col[0]!.key} className="mega-col">
+                    {col.map((g) => (
+                      <div key={g.key}>
+                        <h4>{t(g.key)}</h4>
+                        {g.items.map((i) => (
+                          <Fragment key={i.href}>
+                            {i.heading && <h5>{t(i.heading)}</h5>}
+                            <Link href={i.href} className={[i.sub ? 'sub' : '', i.featured ? 'feat' : ''].filter(Boolean).join(' ') || undefined} aria-current={isActive(i.href, pathname) ? 'page' : undefined}>{t(i.key)}</Link>
+                          </Fragment>
+                        ))}
+                      </div>
                     ))}
                   </div>
                 ))}

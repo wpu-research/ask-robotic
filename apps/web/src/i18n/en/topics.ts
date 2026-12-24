@@ -1,9 +1,9 @@
 import type { topics as Tr } from '../tr/topics'
 
 export const topics: typeof Tr = {
-  metaTitle: 'Topics',
-  title: 'Topics',
-  intro: 'From block coding to AI engineering. Pick your age group, open a topic, start a course.',
+  metaTitle: 'All courses',
+  title: 'All courses',
+  intro: 'Courses, workshops, labs and projects in one place. Pick your age group or field.',
   bandGroup: 'Age group',
   all: 'All',
   yourPlan: 'Your plan',
@@ -17,4 +17,6 @@ export const topics: typeof Tr = {
   soon: 'Soon',
   ctaQuestion: 'Not sure where to start?',
   ctaLink: 'Plan it in 1 minute',
+  fieldGroup: 'Field (16+)',
+  open: 'Open',
 }

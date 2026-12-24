@@ -39,8 +39,8 @@ describe('kayıtlar', () => {
     }
     expect(urls.filter((u) => u.includes('/robot-kolu/unite/'))).toHaveLength(10)
   })
-  it('Lise / kolej menüsünde, doğru işaretlenir ve çevirisi iki dilde var', () => {
-    const adults = NAV.find((g) => g.tone === 'high')!
+  it('16+ (Robotik ve drone) menüsünde, doğru işaretlenir ve çevirisi iki dilde var', () => {
+    const adults = NAV.find((g) => g.tone === 'advanced')!
     const item = adults.items.find((i) => i.href === '/muhendislik/robot-kolu')!
     expect(item).toBeDefined()
     expect(item.key).toBe('shell.nav.robotArm')

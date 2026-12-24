@@ -136,15 +136,6 @@
 .step:nth-child(4n+4) { border-top-color: var(--sun); } .step:nth-child(4n+4)::before { background: var(--sun-soft); color: var(--sun-ink); transform: rotate(5deg); }
 
 /* ---------- Yaşa göre yol: çıkartmalı yaş kartları ---------- */
-.mx-bands { gap: 16px; }
-.mx-band { background: var(--surface); border: 2px solid var(--line); border-top-width: 6px; border-radius: var(--radius-lg); }
-.mx-band > .mx-card-meta { width: fit-content; padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 12px; transform: rotate(-2deg); }
-.mx-band > .mx-card-meta::before { display: none; }
-.mx-band:nth-child(5n+1) { border-top-color: var(--coral); } .mx-band:nth-child(5n+1) > .mx-card-meta { background: var(--coral-soft); color: var(--coral-ink); }
-.mx-band:nth-child(5n+2) { border-top-color: var(--sun); } .mx-band:nth-child(5n+2) > .mx-card-meta { background: var(--sun-soft); color: var(--sun-ink); }
-.mx-band:nth-child(5n+3) { border-top-color: var(--sprout); } .mx-band:nth-child(5n+3) > .mx-card-meta { background: var(--sprout-soft); color: var(--sprout-ink); }
-.mx-band:nth-child(5n+4) { border-top-color: var(--sky); } .mx-band:nth-child(5n+4) > .mx-card-meta { background: var(--sky-soft); color: var(--sky-ink); }
-.mx-band:nth-child(5n) { border-top-color: var(--grape); } .mx-band:nth-child(5n) > .mx-card-meta { background: var(--grape-soft); color: var(--grape-ink); }
 
 /* ---------- İlkeler, özellik listeleri ---------- */
 .principles > div { border-left-width: 4px; border-radius: 2px; }
