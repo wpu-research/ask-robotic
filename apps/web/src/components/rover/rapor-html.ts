@@ -34,6 +34,12 @@ export function safeResults(v: unknown): ScenarioResult[] {
 }
 
 /** Atanan görevin sonucu mu? (`task` ya da o göreve özel sahne kimliği) */
+/** Öğrencinin .ino kodu; boşsa ya da yoksa null (eski kayıtlar, bloklu akış). */
+export const MAX_SKETCH_CHARS = 40_000
+export function safeSketch(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() ? v.slice(0, MAX_SKETCH_CHARS) : null
+}
+
 export const isTaskResult = (r: ScenarioResult, task: RoverTask) => r.missionId.endsWith(`-${task.kind}-${task.seed}`)
 
 export function lastTaskResult(results: ScenarioResult[], task: RoverTask): ScenarioResult | null {
@@ -60,18 +66,21 @@ export const resultCells = (r: ScenarioResult, task: RoverTask, en: boolean) =>
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** Yazdır / PDF olarak kaydet için HTML belgesi. */
-export function reportHtml({ report, results, task, studentName, en }: { report: RoverReport; results: ScenarioResult[]; task: RoverTask; studentName: string; en: boolean }): string {
+export function reportHtml({ report, results, task, studentName, en, sketch }: { report: RoverReport; results: ScenarioResult[]; task: RoverTask; studentName: string; en: boolean; sketch?: string | null }): string {
   const r = safeReport(report)
   const rows = safeResults(results)
   const title = en ? 'Rover Term Project Report' : 'Rover Dönem Sonu Proje Raporu'
   const table = rows.length
     ? `<table><thead><tr>${resultHeads(en).map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((x) => `<tr>${resultCells(x, task, en).map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
     : `<p>${en ? 'No simulation results yet.' : 'Henüz simülasyon sonucu yok.'}</p>`
-  const sections = REPORT_SECTIONS.map((s) => `<section><h2>${esc(en ? s.en : s.tr)}</h2><p class="text">${esc(r.sections[s.id]?.trim() || '—')}</p>${s.id === 'test' ? table : ''}</section>`).join('')
+  const ino = safeSketch(sketch)
+  const code = ino ? `<h3>${en ? 'Arduino C++ code (.ino)' : 'Arduino C++ kodu (.ino)'}</h3><pre class="code">${esc(ino)}</pre>` : ''
+  const sections = REPORT_SECTIONS.map((s) => `<section><h2>${esc(en ? s.en : s.tr)}</h2><p class="text">${esc(r.sections[s.id]?.trim() || '—')}</p>${s.id === 'test' ? table : s.id === 'yazilim' ? code : ''}</section>`).join('')
   const images = r.images.map((i) => `<figure><img src="${i.dataUrl}" alt="${esc(i.caption)}"><figcaption>${esc(i.caption)}</figcaption></figure>`).join('')
   return `<!doctype html><html lang="${en ? 'en' : 'tr'}"><head><meta charset="utf-8"><title>${esc(`${title} - ${studentName}`)}</title><style>
 body{font:12pt/1.5 system-ui,sans-serif;color:#111;margin:24px}h1{font-size:18pt;margin:0 0 4px}h2{font-size:13pt;margin:18px 0 6px;break-after:avoid}
 .text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}table{border-collapse:collapse;width:100%;margin-top:8px;font-size:10pt}th,td{border:1px solid #999;padding:4px 6px;text-align:left}
+h3{font-size:11pt;margin:10px 0 4px;break-after:avoid}.code{font:9pt/1.35 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #999;padding:8px;margin:0}
 figure{margin:12px 0;break-inside:avoid}img{max-width:100%;max-height:18cm}figcaption{font-size:10pt;color:#444}@page{margin:18mm}
 </style></head><body><h1>${title}</h1><p>${en ? 'Student' : 'Öğrenci'}: <b>${esc(studentName)}</b><br>${en ? 'Task' : 'Görev'}: <b>${esc(`${kitOf(task.robot).title[en ? 'en' : 'tr']}: ${kitOf(task.robot).taskTitles[task.kind]?.[en ? 'en' : 'tr'] ?? task.kind}`)}</b></p>${sections}${images ? `<section><h2>${en ? 'Images' : 'Görseller'}</h2>${images}</section>` : ''}</body></html>`
 }

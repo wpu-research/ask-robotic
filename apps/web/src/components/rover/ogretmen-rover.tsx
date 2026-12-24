@@ -6,8 +6,8 @@ import { REPORT_SECTIONS } from '@/lib/rover/contract'
 import { kitOf } from '@/lib/rover/kits'
 import { isKitTask as isTask } from '@/lib/rover/task-check'
 import { canGrade, gradeOf, RUBRIC, suggestScenario, type RoverStatus, type RubricId } from '@/lib/rover/task'
-import { formatDate, lastTaskResult, safeReport, safeResults } from './rapor-html'
-import { SonucTablosu } from './rapor-step'
+import { formatDate, lastTaskResult, safeReport, safeResults, safeSketch } from './rapor-html'
+import { SketchKodu, SonucTablosu } from './rapor-step'
 import './rover-rapor.css'
 
 type Row = { id: string; userId: string; name: string; task: unknown; status: string; submittedAt: string | null; grade: number | null }
@@ -125,9 +125,10 @@ function Detail({ api, classId, id, en, onChanged }: { api: string; classId: str
 function Review({ project, classId, en, send }: { project: Project; classId: string; en: boolean; send: Send }) {
   const lang = en ? 'en' : 'tr'
   const task = isTask(project.task) ? project.task : null
-  const data = (project.data ?? {}) as { assembly?: { done?: unknown; mistakes?: unknown }; results?: unknown }
+  const data = (project.data ?? {}) as { assembly?: { done?: unknown; mistakes?: unknown }; results?: unknown; sketch?: unknown; code?: unknown }
   const results = safeResults(data.results)
   const report = safeReport(project.report)
+  const sketch = safeSketch(data.sketch)
   const kit = kitOf(task?.robot)
   const steps = data.assembly?.done
   const done = Array.isArray(steps) ? Math.min(steps.length, kit.assembly.order.length) : 0
@@ -176,6 +177,15 @@ function Review({ project, classId, en, send }: { project: Project; classId: str
         <p className="rvr-intro">
           <progress value={done} max={kit.assembly.order.length} /> {done}/{kit.assembly.order.length} {en ? 'steps' : 'adım'} · {en ? 'wrong placements' : 'yanlış yerleştirme'}: {mistakes}
         </p>
+      </section>
+
+      <section>
+        <h3 className="rvr-title">{en ? 'Software' : 'Yazılım'}</h3>
+        {sketch
+          ? <SketchKodu sketch={sketch} en={en} open />
+          : <p className="rvr-intro muted">{data.code
+            ? (en ? 'Block program: use "Open the robot" to view it.' : 'Blok programı: görmek için "Robotu aç" düğmesini kullan.')
+            : (en ? 'No code written yet.' : 'Henüz kod yazılmadı.')}</p>}
       </section>
 
       {task && (

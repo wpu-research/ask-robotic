@@ -192,7 +192,7 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
       )}
 
       {step === 'rapor' && (
-        <RaporStep value={report} onChange={updReport} results={data.results} task={task} studentName={userName} en={en} locked={locked} />
+        <RaporStep value={report} onChange={updReport} results={data.results} task={task} studentName={userName} en={en} locked={locked} sketch={ide ? data.sketch : null} />
       )}
 
       {step === 'teslim' && (

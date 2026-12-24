@@ -27,3 +27,6 @@
 .rvr-total { margin: 0; font-size: 1.2rem; }
 .rvr-error { margin: 0; color: var(--warn); font-weight: 700; }
 .rvr-ok { margin: 0 0 8px; color: var(--ok); font-weight: 700; }
+
+.rvr-code-wrap > summary { cursor: pointer; font-weight: 600; margin: 6px 0; }
+.rvr-code { margin: 0; padding: 10px 12px; max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: 12.5px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; tab-size: 2; }

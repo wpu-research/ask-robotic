@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { REPORT_SECTIONS, type ReportSectionId, type RoverReport, type ScenarioResult } from '@/lib/rover/contract'
 import type { KitTask as RoverTask } from '@/lib/rover/kit'
-import { MAX_IMAGE_CHARS, MAX_IMAGES, MAX_SECTION_CHARS, reportHtml, resultCells, resultHeads } from './rapor-html'
+import { MAX_IMAGE_CHARS, MAX_IMAGES, MAX_SECTION_CHARS, reportHtml, resultCells, resultHeads, safeSketch } from './rapor-html'
 import './rover-rapor.css'
 
 /** Sözleşmedeki ipuçları yalnız Türkçe; İngilizceleri burada. */
@@ -15,6 +15,16 @@ const HINTS_EN: Record<ReportSectionId, string> = {
   test: 'Your simulation results are added below automatically. In how many tries did you succeed?',
   sorunlar: 'What went wrong and how did you solve it?',
   sonuc: 'What did you learn? What would you do differently on a real rover?',
+}
+
+/** Öğrencinin Arduino kodu, salt okunur. Rapor ve öğretmen ekranı aynı görünümü kullanır. */
+export function SketchKodu({ sketch, en, open }: { sketch: string; en: boolean; open?: boolean }) {
+  return (
+    <details className="rvr-code-wrap" open={open}>
+      <summary>{en ? 'Arduino C++ code (.ino)' : 'Arduino C++ kodu (.ino)'} · {sketch.split('\n').length} {en ? 'lines' : 'satır'}</summary>
+      <pre className="rvr-code" tabIndex={0}><code>{sketch}</code></pre>
+    </details>
+  )
 }
 
 export function SonucTablosu({ results, task, en }: { results: ScenarioResult[]; task: RoverTask; en: boolean }) {
@@ -56,9 +66,12 @@ async function shrink(file: File): Promise<string> {
   }
 }
 
-export function RaporStep({ value, onChange, results, task, studentName, en, locked }: {
+export function RaporStep({ value, onChange, results, task, studentName, en, locked, sketch }: {
   value: RoverReport; onChange: (r: RoverReport) => void; results: ScenarioResult[]; task: RoverTask; studentName: string; en: boolean; locked: boolean
+  /** Arduino IDE akışındaki .ino; Yazılım bölümüne ve PDF'e kendiliğinden eklenir. */
+  sketch?: string | null
 }) {
+  const ino = safeSketch(sketch)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // Görsel küçültme sürerken yazılan metin kaybolmasın diye son değer tutulur.
@@ -89,7 +102,7 @@ export function RaporStep({ value, onChange, results, task, studentName, en, loc
     setError('')
     const w = window.open('', '_blank')
     if (!w) { setError(en ? 'The browser blocked the new window. Allow pop-ups and try again.' : 'Tarayıcı yeni pencereyi engelledi. Açılır pencerelere izin verip yeniden dene.'); return }
-    w.document.write(reportHtml({ report: value, results, task, studentName, en }))
+    w.document.write(reportHtml({ report: value, results, task, studentName, en, sketch: ino }))
     w.document.close()
     void Promise.all(Array.from(w.document.images, (i) => i.decode().catch(() => {}))).then(() => { w.focus(); w.print() })
   }
@@ -109,6 +122,7 @@ export function RaporStep({ value, onChange, results, task, studentName, en, loc
             <textarea id={`rvr-${s.id}`} aria-describedby={`rvr-${s.id}-hint`} className="rvr-text" rows={5} maxLength={MAX_SECTION_CHARS} readOnly={locked}
               value={text} onChange={(e) => setSection(s.id, e.target.value)} />
             <small className="muted rvr-count">{text.length}/{MAX_SECTION_CHARS}</small>
+            {s.id === 'yazilim' && ino && <SketchKodu sketch={ino} en={en} />}
             {s.id === 'test' && <SonucTablosu results={results} task={task} en={en} />}
           </section>
         )
