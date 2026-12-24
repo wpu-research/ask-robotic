@@ -187,7 +187,7 @@ function RoverMontaj({ value, onChange, en, locked }: { value: AssemblyState; on
             <div className="rv-benchbar">
               <span className="muted">{locked
                 ? s('Döndürmek için sürükle, yakınlaştırmak için kaydır.', 'Drag to orbit, scroll to zoom.')
-                : s('Parçayı mattan sürükle, roverdaki yerine bırak. Döndürmek için boş alanı sürükle, yakınlaştırmak için kaydır.', 'Drag a part from the mat and drop it in place on the rover. Drag empty space to orbit, scroll to zoom.')}</span>
+                : s('Yeşil çerçeveli parçayı seç: gideceği yer yeşil yanar. Parçayı oraya sürükle ya da yeşil yere tıkla. Döndürmek için boş alanı sürükle, yakınlaştırmak için kaydır.', 'Pick the part framed in green: its place lights up green. Drag it there or click the green spot. Drag empty space to orbit, scroll to zoom.')}</span>
               <button type="button" className="rv-chipbtn" aria-pressed={exploded} onClick={() => setExploded((v) => !v)} data-testid="rover-explode">{s('Patlatılmış görünüm', 'Exploded view')}</button>
               <button type="button" className="rv-chipbtn" onClick={() => setMode('2b')} data-testid="rover-mode-2b">{s('2B şema', '2D diagram')}</button>
             </div>

@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { createP3Stage } from '@/components/ml/projeler/stage3d'
 import type { SlotId } from '@/lib/rover/assembly'
 import type { AssemblyStepId } from '@/lib/rover/contract'
-import { ASSEMBLY_AT, DIM, SEATS, SLOT_IDS, bodyLift, nearestSlot, openSlots, slotsOf, type Seat } from '@/lib/rover/bench3d'
+import { ASSEMBLY_AT, DIM, SEATS, SLOT_IDS, STEP_ORDER, bodyLift, nearestSlot, openSlots, slotsOf, type Seat } from '@/lib/rover/bench3d'
 import { PART_BOX, buildPart } from './parts3d'
 
 export interface BenchEvents {
@@ -105,7 +105,8 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
   controls.minDistance = 1.2
   controls.maxDistance = 14
   controls.enablePan = true
-  const home = () => stage.view([0.2, 5.6, 6.0], [0.2, 0, 0.3])
+  // dar kutuda mat ve kurulum alanı birlikte görünsün diye kamera en-boy oranına göre uzaklaşır
+  const home = () => { const f = Math.max(1, 1.6 / (Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight))); stage.view([0.2, 5.6 * f, 6.0 * f], [0.2, 0, 0.3]) }
   home()
 
   const root = new THREE.Group()
@@ -132,6 +133,7 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
   root.add(asm)
 
   const frameMat = new THREE.LineBasicMaterial({ color: 0xff8a1f })
+  const nextMat = new THREE.LineBasicMaterial({ color: 0x16a34a, transparent: true })
   const pickMat = new THREE.MeshBasicMaterial({ visible: false })
   const pieces = new Map<SlotId, Piece>()
   for (const id of SLOT_IDS) {
@@ -152,14 +154,19 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
     pieces.set(id, { id, seat, obj, pick, frame, at: null, dragging: false, shake: 0 })
   }
 
-  // yuva işaretleri (yalnız sürüklerken görünür; doğru/yanlış ayrımı yapmaz)
-  const markMat = new THREE.MeshBasicMaterial({ color: 0x2f7cf6, transparent: true, opacity: 0.16, depthWrite: false })
-  const markHot = new THREE.MeshBasicMaterial({ color: 0x2f7cf6, transparent: true, opacity: 0.5, depthWrite: false })
+  // hedef işaretleri: seçilen parçanın gideceği yer(ler) yeşil yanar
+  const markMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.35, depthWrite: false, depthTest: false })
+  const markHot = new THREE.MeshBasicMaterial({ color: 0x16a34a, transparent: true, opacity: 0.75, depthWrite: false, depthTest: false })
+  const markEdge = new THREE.LineBasicMaterial({ color: 0x15803d, depthTest: false })
   const marks = new Map<SlotId, THREE.Mesh>()
   for (const id of SLOT_IDS) {
     const seat = SEATS[id]
-    const b = boxOf(seat.kind, 2, 6)
-    const m = new THREE.Mesh(new THREE.BoxGeometry(b.size.x, b.size.y, b.size.z), markMat)
+    const b = boxOf(seat.kind, 3, 10)
+    const geo = new THREE.BoxGeometry(b.size.x, b.size.y, b.size.z)
+    const m = new THREE.Mesh(geo, markMat)
+    m.renderOrder = 5; m.userData.slot = id
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), markEdge)
+    edge.renderOrder = 6; m.add(edge)
     const holder = new THREE.Group()
     holder.position.set(...seat.pos); holder.rotation.y = seat.rotY
     m.position.copy(b.center)
@@ -168,8 +175,15 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
     marks.set(id, m)
   }
 
-  let done: readonly string[] = [], partial: readonly SlotId[] = [], locked = false, exploded = false
+  let done: readonly string[] = [], partial: readonly SlotId[] = [], locked = false, exploded = false, hi: AssemblyStepId | null = null
   let drag: { piece: Piece; x: number; y: number; moved: boolean; hot: SlotId | null; open: SlotId[] } | null = null
+  /** Seçili parça: gideceği yer yeşil yanar; sürüklenebilir ya da yeşil yere tıklanarak takılır. */
+  let selected: Piece | null = null, shown: SlotId[] = [], pulse = 0
+  const nextStep = () => STEP_ORDER.find((id) => !done.includes(id)) ?? null
+  /** Parçanın şu an takılabileceği yuvalar (yalnız sıradaki adımın boş yuvaları). */
+  const targetsOf = (p: Piece): SlotId[] => (p.seat.step === nextStep() ? slotsOf(p.seat.step).filter((sl) => openSlots(done, partial).includes(sl)) : [])
+  const select = (p: Piece | null) => { selected = p; shown = p ? targetsOf(p) : []; showMarks(shown, null) }
+  const tryPlace = (p: Piece, slot: SlotId) => { if (ev.onDrop(p.id, slot)) { seat(p, slot); select(null) } }
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Vector3()
   const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
 
@@ -198,19 +212,37 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
   function down(e: PointerEvent) {
     if (e.button !== 0) return
     const p = pieceAt(e)
+    // seçili parça varken yeşil hedefe tıklama: oraya tak
+    if (selected && !locked && (!p || p.at !== null)) {
+      const hit = ray.intersectObjects(shown.map((sl) => marks.get(sl)!), false)[0]
+      if (hit) { tryPlace(selected, hit.object.userData.slot as SlotId); return }
+    }
     if (!p) return
     drag = { piece: p, x: e.clientX, y: e.clientY, moved: false, hot: null, open: [] }
-    if (p.at === null && !locked) { controls.enabled = false; try { el.setPointerCapture(e.pointerId) } catch { /* yapay olay: yakalama yok */ } }
+    if (p.at !== null || locked) return
+    ev.onInspect(p.seat.step)
+    const t = targetsOf(p)
+    if (!t.length) {
+      // sırası gelmemiş parça: React "önce şunu tak" notunu gösterir; parça yerinde kalır
+      ev.onDrop(p.id, slotsOf(p.seat.step)[0])
+      p.shake = 0.35; select(null)
+      drag.moved = true; drag.open = []; controls.enabled = false // bu hareket kamerayı döndürmesin
+      return
+    }
+    select(p)
+    drag.open = t
+    controls.enabled = false
+    try { el.setPointerCapture(e.pointerId) } catch { /* yapay olay: yakalama yok */ }
   }
   function move(e: PointerEvent) {
     if (!drag) { el.style.cursor = pieceAt(e) ? (locked ? 'pointer' : 'grab') : ''; return }
     const p = drag.piece
+    if (!p.dragging && drag.moved) return // reddedilen parça: hareket yok sayılır
     if (!drag.moved) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return
       drag.moved = true
       if (p.at !== null || locked) { drag = null; return } // oturmuş parça sürüklenmez: kamera döner
       p.dragging = true
-      drag.open = openSlots(done, partial)
       el.style.cursor = 'grabbing'
     }
     const rect = setNdc(e)
@@ -220,7 +252,7 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
       root.worldToLocal(tmp)
       p.obj.position.lerp(tmp, 0.6)
     }
-    drag.hot = nearestSlot(screenPoints(drag.open, rect), e.clientX - rect.left, e.clientY - rect.top)
+    drag.hot = nearestSlot(screenPoints(drag.open, rect), e.clientX - rect.left, e.clientY - rect.top, 130)
     showMarks(drag.open, drag.hot)
   }
   function up(e: PointerEvent) {
@@ -231,11 +263,11 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
     try { if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId) } catch { /* yok say */ }
     el.style.cursor = ''
     const p = d.piece
-    if (!d.moved) { ev.onInspect(p.seat.step); return }
+    if (!d.moved) { if (p.at !== null || locked) ev.onInspect(p.seat.step); return } // tıklama: parça seçili kalır, hedef yanar
+    if (!p.dragging) return
     p.dragging = false
-    showMarks(null, null)
-    if (ev.onDrop(p.id, d.hot) && d.hot) seat(p, d.hot)
-    else if (d.hot) p.shake = 0.35
+    if (d.hot) tryPlace(p, d.hot)
+    else showMarks(shown, null) // boşa bırakıldı: mata döner, seçili kalır
   }
   function seat(p: Piece, slot: SlotId) {
     p.at = slot
@@ -253,6 +285,11 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
 
   stage.onFrame = (dt) => {
     const k = 1 - Math.exp(-dt * 11)
+    pulse += dt
+    const wave = 0.5 + 0.5 * Math.sin(pulse * 5)
+    markMat.opacity = 0.25 + 0.3 * wave
+    nextMat.opacity = 0.45 + 0.55 * wave
+    const nx = nextStep()
     const lift = bodyLift(done) + (exploded ? 30 : 0)
     asm.position.y += (lift - asm.position.y) * k
     for (const p of pieces.values()) {
@@ -260,6 +297,8 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
       const t = p.at ? seatPose(SEATS[p.at], exploded) : matPose(p.seat)
       p.obj.position.lerp(t.pos, k)
       p.obj.quaternion.slerp(t.quat, k)
+      p.frame.material = hi !== null && p.seat.step === hi ? frameMat : nextMat
+      p.frame.visible = (hi !== null && p.seat.step === hi) || (!locked && p.at === null && p !== selected && p.seat.step === nx)
       if (p.shake > 0) { p.shake = Math.max(0, p.shake - dt); p.obj.position.x += Math.sin(p.shake * 60) * 3 * (p.shake / 0.35) }
     }
   }
@@ -267,6 +306,8 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
   return {
     sync(d, part) {
       done = d; partial = part
+      if (selected && (selected.at !== null || !targetsOf(selected).length)) select(null)
+      else if (selected) select(selected)
       for (const step of new Set(SLOT_IDS.map((s) => SEATS[s].step))) {
         const slots = slotsOf(step)
         const mine = slots.map((s) => pieces.get(s)!)
@@ -280,8 +321,8 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
         }
       }
     },
-    setLocked(l) { locked = l },
-    highlight(step) { for (const p of pieces.values()) p.frame.visible = step !== null && p.seat.step === step },
+    setLocked(l) { locked = l; if (l) select(null) },
+    highlight(step) { hi = step },
     explode(on) { exploded = on },
     resetView: home,
     pointOf(id, what) {
