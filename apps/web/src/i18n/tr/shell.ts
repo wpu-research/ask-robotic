@@ -85,7 +85,7 @@ export const shell = {
     games: 'Oyunlar',
     microCard: 'Mikro Kart atölyesi',
     robotStudio: 'Robot atölyesi',
-    rover: 'Rover dönem sonu projesi',
+    rover: 'Robot Projesi',
     seasons: 'Yarışma sezonları',
     gameStudio: 'Oyun atölyesi',
     stage: 'Sahne atölyesi',

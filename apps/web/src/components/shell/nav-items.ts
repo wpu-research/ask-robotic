@@ -53,7 +53,6 @@ export const NAV: NavGroup[] = [
       { href: '/robot-atolyesi', label: 'Robot atölyesi', key: 'shell.nav.robotStudio', icon: 'arena' },
       { href: '/robot-atolyesi/tasarla', label: 'Robotunu Tasarla', key: 'shell.nav.robotDesign', icon: 'arena', sub: true },
       { href: '/robot-atolyesi/sezonlar', label: 'Yarışma sezonları', key: 'shell.nav.seasons', icon: 'target', sub: true },
-      { href: '/rover', label: 'Rover projesi', key: 'shell.nav.rover', icon: 'arena', sub: true },
       { href: '/robotun-gozleri', label: 'Robotun Gözleri', key: 'shell.nav.vision', icon: 'eye' },
       { href: '/robotun-gozleri/demolar', label: 'Gelişmiş: gerçek hayat demoları', key: 'shell.nav.cvDemos', icon: 'eye', sub: true },
       { href: '/laboratuvar', label: 'Arduino lab', key: 'shell.nav.lab', icon: 'laboratuvar', tab: true },
@@ -76,6 +75,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/muhendislik', label: 'Mühendislik yolu', key: 'shell.nav.engineering', icon: 'drone' },
       { href: '/muhendislik/robotik', label: 'Robotik dersi (ESOF 323)', key: 'shell.nav.robotics', icon: 'book', sub: true },
+      { href: '/rover', label: 'Robot Projesi', key: 'shell.nav.rover', icon: 'arena', featured: true },
       { href: '/muhendislik/opencv', label: 'Görü (OpenCV)', key: 'shell.nav.opencv', icon: 'eye' },
       { href: '/muhendislik/raspberry-pi', label: 'Raspberry Pi', key: 'shell.nav.rpi', icon: 'code' },
       { href: '/muhendislik/arm-stm32', label: 'STM32', key: 'shell.nav.stm32', icon: 'mikro' },

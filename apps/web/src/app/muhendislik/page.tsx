@@ -78,6 +78,15 @@ export default async function Muhendislik() {
         <Icon name="chevronRight" size={18} className="eng-level-go" />
       </Link>
 
+      <Link href="/rover?robot=rover" className="eng-course" data-testid="eng-rover">
+        <span className="eng-course-code">4WD</span>
+        <span className="eng-level-body">
+          <b>{en ? 'Robot Project: 4WD Arduino Rover' : 'Robot Projesi: 4WD Arduino Rover'}</b>
+          <span className="eng-level-text">{en ? 'The ESOF 323 final project. Assemble the rover, wire it, program it, solve your personal task in simulation, then write the report and submit it to your instructor.' : 'ESOF 323 dersinin final projesi. Rover\'ın montajını ve kablolamasını yap, programla, sana özel görevi simülasyonda çöz; sonra raporunu yazıp eğitmenine teslim et.'}</span>
+        </span>
+        <Icon name="chevronRight" size={18} className="eng-level-go" />
+      </Link>
+
       <Link href="/muhendislik/drone" className="eng-course" data-testid="eng-drone">
         <span className="eng-course-code">DRONE</span>
         <span className="eng-level-body">
