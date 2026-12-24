@@ -1,6 +1,6 @@
 // Rover projesi veri katmanı. Yetki: öğrenci yalnız kendi projesini; öğretmen sınıf yetkisini API'de (requireClassStaff) geçtikten sonra
 // yalnız o sınıfın projelerini görür. Bu modül sınıf yetkisini değil, satırın sınıfa ve kullanıcıya aitliğini denetler.
-import { and, asc, classes, classMembers, eq, isNull, roverProjects, sql, users, type Db } from '@ask/db'
+import { and, asc, classes, classMembers, eq, isNull, lmsClasses, roverProjects, sql, users, type Db } from '@ask/db'
 import {
   canEdit, canGrade, canSubmit, gradeOf, levelFor, MAX_DATA_BYTES, MAX_REPORT_BYTES, newSeed, pickKind,
   type TaskKind,
@@ -43,6 +43,13 @@ async function kindCounts(db: Db, classId: string, robot: RobotId) {
   return Object.fromEntries(rows.map((r) => [r.kind, Number(r.n)]))
 }
 
+/** Sınıf, çevrimiçi üniversitenin verilen dersine bağlı bir şube mi. */
+export async function isLmsCourseClass(db: Db, classId: string, course: 'esof323' | 'esof301'): Promise<boolean> {
+  const [r] = await db.select({ classId: lmsClasses.classId }).from(lmsClasses)
+    .where(and(eq(lmsClasses.classId, classId), eq(lmsClasses.course, course))).limit(1)
+  return !!r
+}
+
 /** Projeyi açar; yoksa seçilen robot için görev atayarak oluşturur. Proje yoksa ve robot seçilmemişse `project: null` döner
  *  (arayüz robot seçtirir). Sınıf verilirse öğrenci o sınıfın üyesi olmalı. */
 export async function openProject(db: Db, userId: string, classId: string | null, rand: () => number = Math.random, robot?: RobotId): Promise<Result<{ project: RoverRow | null }>> {
@@ -59,6 +66,8 @@ export async function openProject(db: Db, userId: string, classId: string | null
   }
   const existing = await findOwn(db, userId, classId)
   if (existing) return { ok: true, project: existing }
+  // ESOF 323 (çevrimiçi üniversite) sınıfında final yalnız rover: seçim ekranı çıkmaz, başka robot isteği de rover'a döner (yoksa not aktarılmaz).
+  if (classId && (await isLmsCourseClass(db, classId, 'esof323'))) robot = 'rover'
   if (!robot) return { ok: true, project: null }
   const kind = robot === 'rover' ? pickKind(classId ? await kindCounts(db, classId, robot) : {}, rand) : pickKitKind(robot, classId ? await kindCounts(db, classId, robot) : {}, rand)
   const task: KitTask = { robot, kind, seed: newSeed(rand), level }

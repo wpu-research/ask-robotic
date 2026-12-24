@@ -116,6 +116,17 @@ describe('LMS tek giriş (PGlite)', () => {
     expect(cls.teacherId).toBeNull()
   })
 
+  it('ESOF 323 sınıfında robot seçimi rover\'a kilitli', async () => {
+    const db = await createTestDb()
+    const a = await consumeSso(db, claims())
+    const b = await consumeSso(db, claims({ sub: 'sb-ogr-2', name: 'İkinci' }))
+    if (!a.ok || !b.ok) throw new Error('giriş başarısız')
+    const none = await openProject(db, a.userId, a.classId)
+    expect(none.ok && none.project?.task).toMatchObject({ robot: 'rover' })
+    const dog = await openProject(db, b.userId, b.classId, Math.random, 'kopek')
+    expect(dog.ok && dog.project?.task).toMatchObject({ robot: 'rover' })
+  })
+
   it('rover notu dış kimlik ve şubeyle geri döner', async () => {
     const db = await createTestDb()
     const s = await consumeSso(db, claims())

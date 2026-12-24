@@ -15,6 +15,7 @@ import { SKILL_CHALLENGES } from '@/lib/mikro/beceri'
 import { ROBOT_PROFILES } from '@/lib/mikro/robot'
 import { qrSvg, originFromHeaders } from '@/lib/qr-svg'
 import { requireClassPage } from '@/lib/teacher-page'
+import { isLmsCourseClass } from '@/lib/rover/projects'
 import { BulkAddForm, RosterTable } from '@/components/teacher/cards'
 import { ArchiveButton } from '@/components/teacher/staff'
 import { AssignForm, DeleteAssignmentButton, PlanForm, UnitAssignForm } from '@/components/teacher/assign-form'
@@ -50,6 +51,7 @@ export default async function Sinif({ params, searchParams }: Props) {
   const { cls } = await requireClassPage(id, `/ogretmen/sinif/${id}?sekme=${tab}`)
   const tx = await i18n()
   const { t } = tx
+  const esof301 = await isLmsCourseClass(getDb(), id, 'esof301')
   return (
     <div className="page og">
       <div className="og-head">
@@ -60,7 +62,7 @@ export default async function Sinif({ params, searchParams }: Props) {
         <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {cls.archived && <span className="chip">{t('teacher.manage.archivedNote')}</span>}
           <Link className="btn btn-ghost btn-sm" href={`/ogretmen/sinif/${id}/rover`}>{tx.lang === 'en' ? 'Robot term projects' : 'Robot dönem sonu projeleri'}</Link>
-          <Link className="btn btn-ghost btn-sm" href={`/ogretmen/sinif/${id}/esof301`}>{tx.lang === 'en' ? 'ESOF 301 final projects' : 'ESOF 301 final projeleri'}</Link>
+          {esof301 && <Link className="btn btn-ghost btn-sm" href={`/ogretmen/sinif/${id}/esof301`}>{tx.lang === 'en' ? 'ESOF 301 final projects' : 'ESOF 301 final projeleri'}</Link>}
           <ArchiveButton classId={id} archived={cls.archived} />
           <span className="chip">{t('teacher.class.classCode')} <b className="og-code">{cls.joinCode}</b></span>
         </span>
