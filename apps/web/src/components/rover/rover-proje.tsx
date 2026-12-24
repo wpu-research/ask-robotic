@@ -3,16 +3,14 @@
 // Veri sunucuda (`/api/rover/proje`); her değişiklik kısa gecikmeyle kaydedilir. Öğretmen `?ogretmen=<sınıf>&proje=<id>` ile salt okunur açar.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { LabCanvas, type Selection } from '@/components/lab/canvas'
 import { MikroEditor } from '@/components/mikro/mikro-editor'
 import { evaluateGoals } from '@/lib/mikro/goals'
 import { runMission } from '@/lib/mikro/robot-missions'
 import { project as mkProject, onStart } from '@/lib/mikro/program'
 import type { MikroProject } from '@/lib/mikro/types'
 import type { Circuit } from '@/lib/lab/contract'
-import { removeWire } from '@/lib/lab/ops'
 import { emptyData, emptyReport, REPORT_SECTIONS, type RoverData, type RoverReport, type ScenarioResult } from '@/lib/rover/contract'
-import { kitAssemblyComplete, ROBOT_IDS, type KitMission as RoverMission, type KitTask, type KitWiring, type RobotId, type RobotKit } from '@/lib/rover/kit'
+import { kitAssemblyComplete, ROBOT_IDS, type KitMission as RoverMission, type KitTask, type RobotId, type RobotKit } from '@/lib/rover/kit'
 import { KITS, kitOf } from '@/lib/rover/kits'
 import { RUBRIC } from '@/lib/rover/task'
 import { isKitTask } from '@/lib/rover/task-check'
@@ -20,6 +18,7 @@ import { isArenaKind } from '@/lib/rover/arena-task'
 import type { RoverPins, WiringResult } from '@/lib/rover/contract'
 import type { RoverMission as ArenaMission } from '@/lib/rover/missions'
 import { MontajStep } from './montaj-step'
+import { ElektronikStep } from './elektronik-step'
 import { RoverIde } from './rover-ide'
 import { RaporStep } from './rapor-step'
 import './rover.css'
@@ -165,7 +164,7 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
       {step === 'mekanik' && <MontajStep kit={kit} value={data.assembly} onChange={(a) => updData((d) => ({ ...d, assembly: a }))} en={en} locked={locked} />}
 
       {step === 'elektronik' && (
-        <ElektronikStep circuit={circuit} onCircuit={(c) => updData((d) => ({ ...d, circuit: c }))} wiring={wiring} locked={locked} en={en} />
+        <ElektronikStep kitId={kit.id} circuit={circuit} onCircuit={(c) => updData((d) => ({ ...d, circuit: c }))} wiring={wiring} locked={locked} en={en} />
       )}
 
       {step === 'yazilim' && ide && (
@@ -208,37 +207,6 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
           flush={flush} />
       )}
     </div>
-  )
-}
-
-// ---------------- Elektronik ----------------
-function ElektronikStep({ circuit, onCircuit, wiring, locked, en }: { circuit: Circuit; onCircuit: (c: Circuit) => void; wiring: KitWiring; locked: boolean; en: boolean }) {
-  const L = (tr: string, e: string) => (en ? e : tr)
-  const [sel, setSel] = useState<Selection>(null)
-  const lockedIds = useMemo(() => new Set(circuit.parts.map((p) => p.id)), [circuit])
-  const empty = useMemo(() => new Set<string>(), [])
-  return (
-    <section className="rv-card rv-elek">
-      <p className="muted">{L(
-        'Parçalar tuvalde hazır. Bir pinden diğerine sürükleyerek kabloları sen bağla. Sağdaki kontrol listesi her bağlantıyı denetler. Yanlış kablolama simülasyonda da görünür: ters bağlanan motor ters döner, bağlanmayan sensör çalışmaz.',
-        'The parts are on the canvas. Drag from pin to pin to wire them yourself. The checklist on the right checks every connection. Wiring mistakes show up in the simulation too: a reversed motor spins backwards, an unconnected sensor does not work.')}</p>
-      <div className="rv-elek-grid">
-        <div className="rv-canvas">
-          <LabCanvas circuit={circuit} onChange={onCircuit} lockedIds={lockedIds} editLocked={locked} runtime={null}
-            selection={sel} onSelect={setSel} warnParts={empty} onPress={() => {}} height={560} fitKey="rover" />
-          {!locked && sel?.kind === 'wire' && <button className="btn" onClick={() => { onCircuit(removeWire(circuit, sel.id)); setSel(null) }}>🗑 {L('Kabloyu sil', 'Delete wire')}</button>}
-        </div>
-        <aside className="rv-checks" data-testid="rover-wiring-checks">
-          <h3>{L('Kontrol listesi', 'Checklist')} ({wiring.checks.filter((c) => c.ok).length}/{wiring.checks.length})</h3>
-          <ul>{wiring.checks.map((c) => <li key={c.id} className={c.ok ? 'ok' : 'no'}>{c.ok ? '✅' : '⬜'} {en ? c.en : c.tr}</li>)}</ul>
-          {!!(wiring.invertL || wiring.invertR) && <p className="rv-warn">↺ {L('Motorların biri ters bağlı: o taraf ters döner. İstersen kodda düzeltebilir ya da kabloları değiştirebilirsin.', 'One side is wired in reverse: it spins backwards. Fix it in code or swap the wires.')}</p>}
-          <h3>{L('Pin haritan', 'Your pin map')}</h3>
-          <table className="rv-pins"><tbody>
-            {Object.entries(wiring.pins).map(([k, v]) => <tr key={k}><th>{k}</th><td>{v ?? '—'}</td></tr>)}
-          </tbody></table>
-        </aside>
-      </div>
-    </section>
   )
 }
 
