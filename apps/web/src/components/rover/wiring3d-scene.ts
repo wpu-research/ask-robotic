@@ -1,12 +1,12 @@
-// 3B kablolama tezgâhı sahnesi (yalnız istemcide, dinamik import): açılmış rover parçaları, pinler ve kablolar.
+// 3B kablolama tezgâhı sahnesi (yalnız istemcide, dinamik import): açılmış robot parçaları, pinler ve kablolar.
 // Devre React'tan gelir; sahne yalnız çizer ve "pinden pine sürüklendi" / "kabloya tıklandı" olaylarını bildirir.
 // Sahne içi birim milimetre; kök grup 0,01 ölçekle sahne altyapısının ölçeğine iner (bench3d-scene ile aynı).
 import * as THREE from 'three'
 import { createP3Stage } from '@/components/ml/projeler/stage3d'
 import type { Circuit, PartType, PinRef } from '@/lib/lab/contract'
 import { canAddWire } from '@/lib/lab/ops'
-import type { Vec3 } from '@/lib/rover/bench3d'
-import { BOARD, PART_SCALE, PIN_LOCAL, PLACES, defaultWireColor, labelDir, nearestPin, partBounds, pinWorld, wirePath, wireStacks } from '@/lib/rover/wiring3d'
+import type { KitWiring3D, Vec3 } from '@/lib/rover/kit3d'
+import { PART_SCALE, PIN_LOCAL, defaultWireColor, labelDir, nearestPin, partBounds, pinWorld, wirePath, wireStacks } from '@/lib/rover/wiring3d'
 import { applyEnvironment, buildElectronic } from './parts3d'
 
 export interface WiringEvents {
@@ -67,7 +67,8 @@ function textPlane(text: string, h: number, color: string, background: string | 
 const keyOf = (r: PinRef) => `${r.part}.${r.pin}`
 const refEq = (a: PinRef | null, b: PinRef | null) => a?.part === b?.part && a?.pin === b?.pin
 
-export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
+export function mountWiring(host: HTMLElement, ev: WiringEvents, layout: KitWiring3D): WiringApi {
+  const { places, board } = layout
   const stage = createP3Stage(host, { background: 0xf3efe6, shadows: true })
   const { scene, camera, controls, renderer } = stage
   const disposeEnv = applyEnvironment(renderer, scene)
@@ -84,7 +85,7 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
   scene.add(root)
   const table = add(root, new THREE.PlaneGeometry(6000, 6000), std(0xefe9dc, 1), [0, -7, 0])
   table.rotation.x = -Math.PI / 2; table.castShadow = false
-  box(root, std(0x2f6f57, 0.9), [BOARD.w, 6, BOARD.d], [0, -3, 0])
+  box(root, std(0x2f6f57, 0.9), [board.w, 6, board.d], [0, -3, 0])
 
   const tip = document.createElement('div')
   tip.className = 'rv-wtip'
@@ -99,14 +100,13 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
 
   function buildParts(c: Circuit) {
     for (const part of c.parts) {
-      const place = PLACES[part.id]
+      const spot = places[part.id]
       const local = PIN_LOCAL[part.type]
-      if (!place || !local || place.type !== part.type) continue
+      if (!spot || !local || spot.type !== part.type) continue
       const g = new THREE.Group()
-      g.position.set(place.x, 0, place.z)
-      g.rotation.y = place.rotY
-      // LED seri direnci 330 Ω, LDR gerilim bölücüleri 10 kΩ (renk bantları buna göre)
-      const model = buildElectronic(part.type, part.id === 'dirLed' ? 330 : 10_000)!
+      g.position.set(spot.x, 0, spot.z)
+      g.rotation.y = spot.rotY
+      const model = buildElectronic(part.type, layout.resistorOhms[part.id] ?? layout.defaultOhms)!
       model.scale.setScalar(PART_SCALE[part.type]!)
       g.add(model)
       for (const [pin, [x, y, z]] of Object.entries(local)) {
@@ -116,7 +116,7 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
         hit.userData.pin = keyOf(ref)
         g.add(hit)
         hits.push(hit)
-        const w = pinWorld(part.id, pin)!
+        const w = pinWorld(part.id, pin, places)!
         pins.set(keyOf(ref), { ref, pos: new THREE.Vector3(...w) })
         // pin adı parçanın dışına doğru; küçük parçalarda pinin önüne düz
         const flat = part.type === 'ldr' || part.type === 'resistor' || part.type === 'led' || part.type === 'buzzer'
@@ -135,7 +135,7 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
         g.add(text)
       }
       root.add(g)
-      const [minX, maxX, , maxZ] = partBounds(part.id)!
+      const [minX, maxX, , maxZ] = partBounds(part.id, places)!
       const name = textPlane(ev.partName(part.id), 12, '#ffffff', null)
       name.position.set((minX + maxX) / 2, 0.6, maxZ + 8)
       root.add(name)
@@ -187,7 +187,7 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
     const stacks = wireStacks(circuit.wires)
     const ends: Array<[Vec3, Vec3]> = []
     circuit.wires.forEach((w, i) => {
-      const a = pinWorld(w.a.part, w.a.pin), b = pinWorld(w.b.part, w.b.pin)
+      const a = pinWorld(w.a.part, w.a.pin, places), b = pinWorld(w.b.part, w.b.pin, places)
       if (!a || !b) return
       const path = wirePath(a, b, ...stacks[i])
       ends.push([a, path[1]], [b, path[3]])

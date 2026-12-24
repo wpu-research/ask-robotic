@@ -4,9 +4,12 @@
 import type { MotorPins, RoverConfig } from '@ask/sim'
 import { angleDiffDeg, codeHas, stopped } from '../arena/goals'
 import type { ArenaGoal, ArenaGoalCtx, RoverScene, RoverSnapshot, Zone } from '../arena/types'
-import { ROBOT_PROFILES } from '../mikro/robot'
+import { ROBOT_PROFILES, type RobotProfile } from '../mikro/robot'
+import type { RobotMission } from '../mikro/robot-missions'
 import type { RoverPins, WiringResult } from './contract'
 import { roverIno } from './ino'
+import type { KitMission, KitWiring } from './kit'
+import { BLANK_SKETCH, type KitArena, type KitModelId } from './kit3d'
 import type { RoverMission } from './missions'
 import { roverProfile } from './wiring'
 
@@ -67,21 +70,24 @@ export function roverHardware(w: WiringResult): { hardware: NonNullable<RoverSce
   }
 }
 
-/** Görev sahnesi (arena biçimi). Fizik, blok benzetimindeki rover profiliyle aynı ölçülerdedir. */
-export function roverArenaScene(m: RoverMission, w: WiringResult, en = false): RoverScene {
+/** Kit görevinden arena sahnesi: fizik profili, donanım ve 3B model kimliği kitten gelir. */
+export function arenaScene(m: RobotMission, hw: ReturnType<KitArena['hardware']>, robot: { profile: RobotProfile; model: KitModelId }, en = false): RoverScene {
   const s = m.scene()
-  const prof = ROBOT_PROFILES.rover
-  const hw = roverHardware(w)
+  const prof = robot.profile
   const zones: Zone[] = s.zones.filter((z) => z.kind !== 'penalty').map((z) => ({ id: z.id, label: z.label, kind: z.kind as Zone['kind'], x: z.x, y: z.y, r: z.r }))
   return {
     kind: 'rover', id: m.id, title: en ? m.en.title : m.title, width: s.width, height: s.height,
     walls: s.walls, lines: s.lines, lineWidth: s.lineWidth, patches: s.patches, lamp: s.lamp, pose: s.pose, zones,
-    sensors: hw.sensors, hardware: hw.hardware, model: 'rover-kit',
+    sensors: hw.sensors, hardware: hw.hardware, model: robot.model,
     // deadband 0: güç ile hız doğru orantılı (kodda "git" süreyle yol tahmin eder: tam hızda ~34 cm/sn)
     extra: { wheelBase: prof.wheelBase, wheelRadius: prof.wheelDiameter / 2, radius: prof.radius, maxOmega: (prof.maxDegPerS * Math.PI) / 180, tau: prof.tauS, deadband: 0 },
     timeLimitS: Math.round(m.runMs / 1000),
   }
 }
+
+/** Görev sahnesi (arena biçimi). Fizik, blok benzetimindeki rover profiliyle aynı ölçülerdedir. */
+export const roverArenaScene = (m: RoverMission, w: WiringResult, en = false): RoverScene =>
+  arenaScene(m, roverHardware(w), { profile: ROBOT_PROFILES.rover, model: 'rover-kit' }, en)
 
 type R = ArenaGoalCtx<RoverSnapshot>
 const num = (m: RoverMission, k: string) => Number(m.info[k])
@@ -171,3 +177,19 @@ export function roverSkeleton(m: RoverMission, pins: RoverPins, en = false): str
 
 /** YALNIZ TEST ve öğretmen anahtarı: görevin hazır çözümü, verilen pinlerle Arduino C++ olarak. */
 export const roverSolutionSketch = (m: RoverMission, pins: RoverPins): string => (m.solution ? roverIno(m.solution(), pins, { title: m.title }).code : '')
+
+const asMission = (m: KitMission) => m as unknown as RoverMission
+const asWiring = (w: KitWiring) => w as unknown as WiringResult
+
+/** Rover'ın Arduino IDE + arena köprüsü (`roverKit.three.arena`). */
+export const roverArena: KitArena = {
+  kinds: ARENA_KINDS,
+  model: 'rover-kit',
+  noun: { tr: 'rover', en: 'rover' },
+  sketchFile: 'rover.ino',
+  blankSketch: BLANK_SKETCH,
+  skeleton: (m, pins, en) => roverSkeleton(asMission(m), pins as RoverPins, en),
+  hardware: (w) => roverHardware(asWiring(w)),
+  scene: (m, w, en) => roverArenaScene(asMission(m), asWiring(w), en),
+  goals: (m, en) => roverArenaGoals(asMission(m), en),
+}

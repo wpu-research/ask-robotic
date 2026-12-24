@@ -1,12 +1,14 @@
 'use client'
-// Elektronik adımı. Rover: 3B tezgâhta pinden pine sürükleyerek kablola (wiring3d-scene, dinamik yüklenir).
-// Öbür kitler, WebGL'siz cihazlar ya da "2B şema" seçilince devre tuvali (LabCanvas).
+// Elektronik adımı. Kitin 3B kablolama verisi (`kit.three.wiring`) varsa 3B tezgâhta pinden pine sürükleyerek kablola (wiring3d-scene, dinamik yüklenir).
+// Verisi olmayan kitler, WebGL'siz cihazlar ya da "2B şema" seçilince devre tuvali (LabCanvas).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LabCanvas, type Selection } from '@/components/lab/canvas'
 import type { Circuit, PinRef } from '@/lib/lab/contract'
 import { addWire, removeWire } from '@/lib/lab/ops'
 import type { KitWiring, RobotId } from '@/lib/rover/kit'
-import { CABLE_PALETTE, PLACES, defaultWireColor } from '@/lib/rover/wiring3d'
+import type { KitWiring3D } from '@/lib/rover/kit3d'
+import { kitOf } from '@/lib/rover/kits'
+import { CABLE_PALETTE, defaultWireColor } from '@/lib/rover/wiring3d'
 import type { WiringApi } from './wiring3d-scene'
 import './rover.css'
 import './rover-proje.css'
@@ -17,8 +19,8 @@ function webglOk(): boolean {
 }
 
 /** 3B tezgâh kutusu: sahneyi yalnız istemcide yükler, devreyi sahneye aktarır. */
-function Wiring3D({ circuit, selected, locked, en, onConnect, onSelectWire, onFail }: {
-  circuit: Circuit; selected: string | null; locked: boolean; en: boolean
+function Wiring3D({ layout, circuit, selected, locked, en, onConnect, onSelectWire, onFail }: {
+  layout: KitWiring3D; circuit: Circuit; selected: string | null; locked: boolean; en: boolean
   onConnect: (a: PinRef, b: PinRef) => void; onSelectWire: (id: string | null) => void; onFail: () => void
 }) {
   const host = useRef<HTMLDivElement>(null)
@@ -31,7 +33,7 @@ function Wiring3D({ circuit, selected, locked, en, onConnect, onSelectWire, onFa
   // parça adları sahneye yazıldığı için dil değişince sahne yeniden kurulur
   useEffect(() => {
     let dead = false
-    const name = (id: string) => PLACES[id]?.[en ? 'en' : 'tr'] ?? id
+    const name = (id: string) => layout.places[id]?.[en ? 'en' : 'tr'] ?? id
     import('./wiring3d-scene').then(({ mountWiring }) => {
       if (dead || !host.current) return
       const a = mountWiring(host.current, {
@@ -39,14 +41,14 @@ function Wiring3D({ circuit, selected, locked, en, onConnect, onSelectWire, onFa
         onSelectWire: (id) => cb.current.onSelectWire(id),
         label: (r) => `${name(r.part)} · ${r.pin}`,
         partName: name,
-      })
+      }, layout)
       api.current = a
       const s = st.current
       a.setLocked(s.locked); a.sync(s.circuit, s.selected)
       setReady(true)
     }).catch(() => cb.current.onFail())
     return () => { dead = true; api.current?.dispose(); api.current = null }
-  }, [en])
+  }, [en, layout])
   useEffect(() => { api.current?.sync(circuit, selected) }, [circuit, selected])
   useEffect(() => { api.current?.setLocked(locked) }, [locked])
   const reset = en ? 'Reset view' : 'Görünümü sıfırla'
@@ -61,15 +63,16 @@ export function ElektronikStep({ kitId, circuit, onCircuit, wiring, locked, en }
   kitId: RobotId; circuit: Circuit; onCircuit: (c: Circuit) => void; wiring: KitWiring; locked: boolean; en: boolean
 }) {
   const L = (tr: string, e: string) => (en ? e : tr)
+  const layout = kitOf(kitId).three?.wiring
   const [sel, setSel] = useState<Selection>(null)
   const lockedIds = useMemo(() => new Set(circuit.parts.map((p) => p.id)), [circuit])
   const empty = useMemo(() => new Set<string>(), [])
   const [mode, setMode] = useState<'3b' | '2b'>('3b')
   // adım yalnız istemcide, düğmeye basılınca açılır: ilk çizimde bakılabilir
-  const [gl, setGl] = useState(() => kitId === 'rover' && webglOk())
+  const [gl, setGl] = useState(() => !!layout && webglOk())
   /** Yeni kablonun rengi; null: pin adına göre. */
   const [color, setColor] = useState<string | null>(null)
-  const three = kitId === 'rover' && gl && mode === '3b'
+  const three = !!layout && gl && mode === '3b'
   const selWire = sel?.kind === 'wire' && circuit.wires.some((w) => w.id === sel.id) ? sel.id : null
 
   function connect(a: PinRef, b: PinRef) {
@@ -92,7 +95,7 @@ export function ElektronikStep({ kitId, circuit, onCircuit, wiring, locked, en }
       <div className="rv-elek-grid">
         {three ? (
           <div className="rv-elek3d">
-            <Wiring3D circuit={circuit} selected={selWire} locked={locked} en={en} onConnect={connect}
+            <Wiring3D layout={layout} circuit={circuit} selected={selWire} locked={locked} en={en} onConnect={connect}
               onSelectWire={(id) => setSel(id ? { kind: 'wire', id } : null)} onFail={() => setGl(false)} />
             <div className="rv-benchbar">
               {!locked && (
@@ -113,7 +116,7 @@ export function ElektronikStep({ kitId, circuit, onCircuit, wiring, locked, en }
           </div>
         ) : (
           <div className="rv-elek2d">
-            {kitId === 'rover' && gl && <div><button type="button" className="rv-chipbtn" onClick={() => setMode('3b')} data-testid="rover-wiring-mode-3b">{L('3B tezgâha dön', 'Back to 3D workbench')}</button></div>}
+            {layout && gl && <div><button type="button" className="rv-chipbtn" onClick={() => setMode('3b')} data-testid="rover-wiring-mode-3b">{L('3B tezgâha dön', 'Back to 3D workbench')}</button></div>}
             <div className="rv-canvas">
               <LabCanvas circuit={circuit} onChange={onCircuit} lockedIds={lockedIds} editLocked={locked} runtime={null}
                 selection={sel} onSelect={setSel} warnParts={empty} onPress={() => {}} height={560} fitKey="rover" />

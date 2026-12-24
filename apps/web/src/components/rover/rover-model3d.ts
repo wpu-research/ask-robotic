@@ -1,7 +1,9 @@
-// Arenadaki rover: mekanik adımda kurulan kitin tam kurulu hali (parça modelleri `parts3d`, yerleri `bench3d.SEATS`).
+// Arenadaki rover: mekanik adımda kurulan kitin tam kurulu hali (parça modelleri `parts3d`, yerleri kitin montaj verisindeki yuvalar).
 // Parçalar mm, sahne metre. +x ön, +z sağ (arenada theta = 0 → +X, sol = -Z): ek dönüş gerekmez. Yalnız görüntü.
 import * as THREE from 'three'
-import { SEATS, SLOT_IDS, bodyLift } from '@/lib/rover/bench3d'
+import type { PartKind } from '@/lib/rover/bench3d'
+import type { KitBench3D } from '@/lib/rover/kit3d'
+import { ROVER_BENCH } from '@/lib/rover/kits/rover-3d'
 import { mesh, std } from '../three/core'
 import type { MobileModel } from '../three/models'
 import { buildPart } from './parts3d'
@@ -35,17 +37,16 @@ export interface RoverKitOptions {
   bumpers: boolean
 }
 
-export function makeRoverKit(o: RoverKitOptions): RoverKitModel {
+export function makeRoverKit(o: RoverKitOptions, bench: KitBench3D = ROVER_BENCH): RoverKitModel {
   const group = new THREE.Group()
   group.name = 'rover-kit'
-  const lift = bodyLift(['tekerler'])
+  const lift = bench.bodyLift(['tekerler'])
   const wheels: Partial<Record<string, THREE.Group>> = {}
   let servoHead: THREE.Group | undefined
   let pivotX = 0
 
-  for (const id of SLOT_IDS) {
-    const seat = SEATS[id]
-    const part = buildPart(seat.kind)
+  for (const [id, seat] of Object.entries(bench.seats)) {
+    const part = buildPart(seat.kind as PartKind)
     // kenar çizgileri tıklama/sürükleme ışınına takılmasın (çizgi eşiği dünya biriminde 1 m)
     part.traverse((c) => { if ((c as THREE.LineSegments).isLineSegments) c.raycast = () => {} })
     const holder = new THREE.Group()
@@ -66,7 +67,7 @@ export function makeRoverKit(o: RoverKitOptions): RoverKitModel {
     if (seat.kind !== 'servo-mesafe') continue
     // gövde sabit kalır; kol, braket ve HC-SR04 mil ekseninde dönen başlığa taşınır
     // yükseklik parçanın kendi çerçevesinde (mm) ölçülür
-    const solo = buildPart(seat.kind)
+    const solo = buildPart(seat.kind as PartKind)
     solo.updateMatrixWorld(true)
     const high = solo.children.map((c) => new THREE.Box3().setFromObject(c).getCenter(new THREE.Vector3()).y > HEAD_FROM_Y)
     const moving = part.children.filter((_, i) => high[i])

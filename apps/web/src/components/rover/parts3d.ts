@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import type { PartType } from '@/lib/lab/contract'
 import type { PartKind } from '@/lib/rover/bench3d'
+import { DIM_2WD } from '@/lib/rover/kits/ortak-2wd'
 import * as K from './parts3d-kart'
 import * as Mk from './parts3d-mek'
 import { M, assemble, cyl } from './parts3d-ortak'
@@ -25,7 +26,22 @@ function hang(g: THREE.Group, board: (b: THREE.Group) => void, pcbMid: number, p
   g.add(flip)
 }
 
-const BUILDERS: Record<PartKind, (g: THREE.Group) => void> = {
+/** 2WD kitlerin (çizgi izleyen, kıskaçlı) ortak parçaları; rover'ınkiler `PartKind`. */
+export const PARTS_2WD = ['sasi-2wd', 'tt-motor-alt', 'sarhos-teker', 'ir-direkli', 'led-kart'] as const
+export type MechKind = PartKind | (typeof PARTS_2WD)[number]
+
+/** IR kartının üst yüzey yüksekliği: en alt nokta zeminden `irClear` yukarıda kalır (kartın altı pcb'den 8,3 mm sarkar). */
+const IR_PCB = -(DIM_2WD.casterDrop - DIM_2WD.irClear) + 8.3
+
+const BUILDERS: Record<MechKind, (g: THREE.Group) => void> = {
+  'sasi-2wd': Mk.sasi2wd,
+  'tt-motor-alt': Mk.ttMotorAlt,
+  'sarhos-teker': Mk.sarhosTeker,
+  'ir-direkli': (g) => {
+    cyl(g, M.brass, 3, -IR_PCB - 0.8, [0, (IR_PCB + 0.8) / 2, 0], 'y', 6)
+    hang(g, (b) => K.irModule(b, 3), 2.8, IR_PCB)
+  },
+  'led-kart': K.ledKart,
   'deck-alt': Mk.deckAlt,
   'deck-ust': Mk.deckUst,
   'tt-motor': (g) => Mk.ttMotor(g, true),
@@ -44,7 +60,7 @@ const BUILDERS: Record<PartKind, (g: THREE.Group) => void> = {
 }
 
 /** Parçanın modelini kurar. Birim mm. Her çağrı yeni bir Group döner (geometri/malzeme paylaşılır). */
-export function buildPart(kind: PartKind): THREE.Group {
+export function buildPart(kind: MechKind): THREE.Group {
   // servo kafası (kol, braket, HC-SR04) gövdeden ayrı ağlarda kalır: arenada döner
   const g = assemble(kind, BUILDERS[kind], kind === 'servo-mesafe' ? 26 : undefined)
   g.name = kind
@@ -77,7 +93,12 @@ export function buildElectronic(type: PartType, ohms = 330): THREE.Group | null 
 }
 
 /** Parçanın yaklaşık kutusu (mm), yerel çerçevede: seçim/vurgulama için. */
-export const PART_BOX: Record<PartKind, { min: [number, number, number]; max: [number, number, number] }> = {
+export const PART_BOX: Record<MechKind, { min: [number, number, number]; max: [number, number, number] }> = {
+  'sasi-2wd': { min: [-100, -3, -70], max: [100, 0, 70] },
+  'tt-motor-alt': { min: [-58, 0, -28], max: [12, 25, 28] },
+  'sarhos-teker': { min: [-19, -43.5, -13], max: [16, 4.5, 13] },
+  'ir-direkli': { min: [-16, -35.5, -7], max: [16, 0, 7] },
+  'led-kart': { min: [-7, 0, -5], max: [8, 17.2, 5] },
   'deck-alt': { min: [-125, -3, -75], max: [125, 0, 75] },
   'deck-ust': { min: [-125, -3, -75], max: [125, 0, 75] },
   'tt-motor': { min: [-58, 0, -28], max: [12, 24, 28] },

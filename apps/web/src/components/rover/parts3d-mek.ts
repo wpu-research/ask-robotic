@@ -1,6 +1,7 @@
 // Mekanik parçalar (mm): akrilik katlar, TT redüktörlü motor, 65 mm teker, 2×18650 yuvası, pirinç ara parça,
 // SG90 servo (+ HC-SR04'lü sensör kafası) ve mikro anahtarlı tampon.
 import * as THREE from 'three'
+import { DIM_2WD } from '@/lib/rover/kits/ortak-2wd'
 import { PIN_MM } from '@/lib/rover/wiring3d'
 import { M, box, cyl, geo, lead, mesh, plastic, roundHole, roundedOutline, silk, std, type P } from './parts3d-ortak'
 import { hcsr04 } from './parts3d-kart'
@@ -47,6 +48,53 @@ export function deckAlt(g: THREE.Group) {
 // Üst kat: kablo yarığı + servo yarığı
 export function deckUst(g: THREE.Group) {
   deck(g, 'deck-ust', () => [rectHole(-25, 0, 50, 10), rectHole(103, 0, 24, 13)])
+}
+
+// ---------- 2WD kit şasisi (tek kat, 200 × 140 × 3): motor kulağı yarıkları + sarhoş teker delikleri ----------
+export function sasi2wd(g: THREE.Group) {
+  const D = DIM_2WD
+  const shape = geo('sasi-2wd', () => {
+    const s = roundedOutline(D.len / 2, D.wid / 2, 22)
+    for (const side of [-1, 1]) {
+      for (const t of [-1, 1]) s.holes.push(rectHole(D.tabX, side * D.motorZ + t * D.tabZ, 24.4, 3.2))
+      for (const dx of [-1, 1]) s.holes.push(roundHole(D.casterX + dx * D.casterHole[0], side * D.casterHole[1], 1.7))
+      for (const x of [-88, -20, 0, 20, 70, 88]) s.holes.push(roundHole(x, side * 45, 1.6))
+      s.holes.push(roundHole(82, side * 21, 1.7))
+    }
+    s.holes.push(rectHole(12, 0, 34, 10))
+    const e = new THREE.ExtrudeGeometry(s, { depth: D.thick, bevelEnabled: false, curveSegments: 8 })
+    e.rotateX(-Math.PI / 2)
+    e.translate(0, -D.thick, 0)
+    return e
+  })
+  mesh(g, shape, M.acrylic)
+  g.add(new THREE.LineSegments(geo('sasi-2wd-edge', () => new THREE.EdgesGeometry(shape, 30)), edgeMat))
+}
+
+/** Şasi altına takılan TT motor: braket yerine plakanın yarıklarından geçen iki akrilik kulak (yerel y 25 = plaka üstü). */
+export function ttMotorAlt(g: THREE.Group) {
+  ttMotor(g, false)
+  for (const z of [-DIM_2WD.tabZ, DIM_2WD.tabZ]) {
+    box(g, M.acrylic, [24, 24, 3], [-10, 13, z])
+    for (const x of [-18, -3]) cyl(g, M.silver, 2.75, 1.6, [x, 5, z + Math.sign(z) * 2.3], 'z', 6)
+  }
+}
+
+// ---------- Döner sarhoş teker: pirinç ara parçalar + rulmanlı tabla + çatal + teker ----------
+/** Yerel başlangıç bağlantı yüzü (plakanın alt yüzü); en alt nokta -casterDrop. */
+export function sarhosTeker(g: THREE.Group) {
+  const [hx, hz] = DIM_2WD.casterHole, r = 12.5, axle = r - DIM_2WD.casterDrop, trail = -6
+  for (const x of [-hx, hx]) for (const z of [-hz, hz]) {
+    cyl(g, M.brass, 2.8, 12, [x, -6, z], 'y', 6)
+    cyl(g, M.silver, 2.7, 1.5, [x, DIM_2WD.thick + 0.75, z], 'y', 16)
+  }
+  box(g, M.steel, [32, 2, 26], [0, -13, 0])
+  cyl(g, M.silver, 9, 2.4, [0, -15.2, 0], 'y', 28)
+  box(g, M.steel, [18, 1.6, 15], [trail / 2, -17.2, 0])
+  for (const z of [-6.4, 6.4]) box(g, M.steel, [9, -17 - axle + 4, 1.4], [trail, (-17 + axle - 4) / 2, z])
+  cyl(g, M.rubber, r, 9, [trail, axle, 0], 'z', 32)
+  cyl(g, M.white, 7, 9.4, [trail, axle, 0], 'z', 24)
+  cyl(g, M.silver, 1.8, 16, [trail, axle, 0], 'z', 12)
 }
 
 // ---------- TT redüktörlü motor ----------

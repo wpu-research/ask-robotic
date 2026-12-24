@@ -1,5 +1,5 @@
 'use client'
-// Genel montaj ekranı (rover dışındaki kitler): parçayı tepsiden seç, gövde şemasındaki yuvasına koy.
+// Genel montaj ekranı (3B montaj verisi olmayan kitler): parçayı tepsiden seç, gövde şemasındaki yuvasına koy.
 import { useMemo, useState } from 'react'
 import { kitAssemblyComplete, kitBom, kitNextStep, kitPlaceStep, type RobotKit, type Text } from '@/lib/rover/kit'
 import type { AssemblyState } from '@/lib/rover/contract'
@@ -8,17 +8,20 @@ import './rover.css'
 const W = 400, H = 530
 
 /** Kutular verilmemişse yuvaları ızgaraya dizer. */
-function autoBoxes(slots: string[]): Record<string, [number, number, number, number]> {
+export function autoBoxes(slots: string[]): Record<string, [number, number, number, number]> {
   const cols = 3, cw = W / cols, rows = Math.ceil(slots.length / cols), rh = Math.min(90, (H - 20) / Math.max(rows, 1))
   return Object.fromEntries(slots.map((id, i) => [id, [cw * (i % cols) + cw / 2, 20 + rh * Math.floor(i / cols) + rh / 2, cw - 16, rh - 14]]))
 }
+
+/** Tepsi verilmemişse parçaları kurulum sırasından farklı dizer. */
+export const autoTray = (order: readonly string[]): readonly string[] => [...order].sort((a, b) => (a.length * 7 + a.charCodeAt(0)) % 11 - (b.length * 7 + b.charCodeAt(0)) % 11)
 
 export function KitMontaj({ kit, value, onChange, en, locked }: { kit: RobotKit; value: AssemblyState; onChange: (s: AssemblyState) => void; en: boolean; locked: boolean }) {
   const L = (x: Text) => (en ? x.en : x.tr)
   const s = (tr: string, e: string) => (en ? e : tr)
   const A = kit.assembly
   const boxes = useMemo(() => A.boxes ?? autoBoxes(Object.keys(A.slots)), [A])
-  const tray = useMemo(() => A.tray ?? [...A.order].sort((a, b) => (a.length * 7 + a.charCodeAt(0)) % 11 - (b.length * 7 + b.charCodeAt(0)) % 11), [A])
+  const tray = useMemo(() => A.tray ?? autoTray(A.order), [A])
   const [picked, setPicked] = useState<string | null>(null)
   const [partial, setPartial] = useState<{ step: string; slots: string[] } | null>(null)
   const [note, setNote] = useState<{ ok: boolean; text: Text } | null>(null)

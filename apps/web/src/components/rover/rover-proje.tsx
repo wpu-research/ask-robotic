@@ -14,7 +14,6 @@ import { kitAssemblyComplete, ROBOT_IDS, type KitMission as RoverMission, type K
 import { KITS, kitOf } from '@/lib/rover/kits'
 import { RUBRIC } from '@/lib/rover/task'
 import { isKitTask } from '@/lib/rover/task-check'
-import { isArenaKind } from '@/lib/rover/arena-task'
 import type { RoverPins, WiringResult } from '@/lib/rover/contract'
 import type { RoverMission as ArenaMission } from '@/lib/rover/missions'
 import { MontajStep } from './montaj-step'
@@ -45,14 +44,16 @@ interface Row {
 interface Props {
   en: boolean; userName: string; teacher?: { classId: string; projectId: string }; robot?: RobotId; initialClassId?: string
   /** Girişsiz deneme: sunucuya hiçbir şey yazılmaz, çalışma yalnız bu tarayıcıda (localStorage) durur; teslim yoktur. */
-  demo?: { kind: string; level: 'orta' | 'lise' }
+  demo?: { kind: string; level: 'orta' | 'lise'; robot?: RobotId }
 }
 
 const normData = (d: Partial<RoverData> | undefined): RoverData => ({ ...emptyData(), ...(d ?? {}), assembly: { ...emptyData().assembly, ...(d?.assembly ?? {}) } })
 const normReport = (r: Partial<RoverReport> | undefined): RoverReport => ({ ...emptyReport(), ...(r ?? {}) })
 
 export function RoverProje({ en, userName, teacher, robot, initialClassId, demo }: Props) {
-  const demoKey = demo ? `rover-demo:${demo.kind}:${demo.level}` : null
+  const demoRobot: RobotId = demo?.robot ?? 'rover'
+  // rover'ın anahtarı eskisi gibi; öbür kitler ayrı kayıt tutar
+  const demoKey = demo ? `rover-demo:${demoRobot === 'rover' ? '' : `${demoRobot}:`}${demo.kind}:${demo.level}` : null
   const L = (tr: string, e: string) => (en ? e : tr)
   const [row, setRow] = useState<Row | null>(null)
   const [classes, setClasses] = useState<Array<{ id: string; name: string }>>([])
@@ -73,7 +74,7 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId, demo 
       const seed = saved && Number.isInteger(saved.seed) ? (saved.seed as number) : 1 + Math.floor(Math.random() * 2_000_000_000)
       try { localStorage.setItem(demoKey, JSON.stringify({ ...(saved ?? {}), seed })) } catch { /* depolama kapalı: kayıtsız çalışır */ }
       setNeedRobot(false)
-      setRow({ id: 'demo', classId: null, task: { robot: 'rover', kind: demo.kind, seed, level: demo.level }, data: {}, report: {}, status: 'taslak', grade: null, rubric: null, feedback: null, submittedAt: null })
+      setRow({ id: 'demo', classId: null, task: { robot: demoRobot, kind: demo.kind, seed, level: demo.level }, data: {}, report: {}, status: 'taslak', grade: null, rubric: null, feedback: null, submittedAt: null })
       setData(normData(saved?.data)); setReport(normReport(saved?.report))
       return
     }
@@ -142,8 +143,9 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId, demo 
   if (needRobot && !teacher) return <RobotSecim en={en} onPick={setRobotPick} />
   if (!row || !task || !mission) return <div className="rv-card">{L('Proje yükleniyor…', 'Loading project…')}</div>
 
-  // Rover + IDE'de çözülebilen görev: yazılım adımı gerçek Arduino C++ (derleme + sanal Arduino); ayrı simülasyon adımı yok.
-  const ide = kit.id === 'rover' && isArenaKind(task.kind)
+  // Arena köprüsü olan kit + IDE'de çözülebilen görev: yazılım adımı gerçek Arduino C++ (derleme + sanal Arduino); ayrı simülasyon adımı yok.
+  const arena = kit.three?.arena
+  const ide = !!arena && arena.kinds.includes(task.kind)
   const steps = (ide ? STEPS.filter((s) => s.id !== 'simulasyon').map((s) => (s.id === 'yazilim' ? { ...s, icon: '💻' } : s)) : STEPS).filter((s) => !demo || s.id !== 'teslim')
 
   const stepDone: Record<Step, boolean> = {
@@ -152,8 +154,8 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId, demo 
     teslim: row.status !== 'taslak' && row.status !== 'iade',
   }
 
-  // Rover: adımlar sırayla açılır; önceki adım bitmeden sonrakine geçilmez. Öğretmen ve teslim edilmiş proje her adımı görür.
-  const gated = kit.id === 'rover' && !teacher && !locked && !demo
+  // Arena köprüsü olan kit: adımlar sırayla açılır; önceki adım bitmeden sonrakine geçilmez. Öğretmen ve teslim edilmiş proje her adımı görür.
+  const gated = !!arena && !teacher && !locked && !demo
   const firstOpen = steps.findIndex((s) => !stepDone[s.id])
   const reachable = (i: number) => !gated || firstOpen === -1 || i <= firstOpen
   const blocker = gated && firstOpen >= 0 && firstOpen < steps.length - 1 ? steps[firstOpen] : null
@@ -200,7 +202,7 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId, demo 
       )}
 
       {step === 'yazilim' && ide && (
-        <RoverIde en={en} mission={mission as unknown as ArenaMission} wiring={wiring as unknown as WiringResult} pins={wiring.pins as RoverPins} sketch={data.sketch ?? null} locked={locked}
+        <RoverIde kit={kit} en={en} mission={mission as unknown as ArenaMission} wiring={wiring as unknown as WiringResult} pins={wiring.pins as RoverPins} sketch={data.sketch ?? null} locked={locked}
           results={data.results} onSketch={(c) => updData((d) => ({ ...d, sketch: c }))}
           onResult={(r) => updData((d) => ({ ...d, results: [...d.results, r].slice(-30) }))} />
       )}
@@ -211,7 +213,7 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId, demo 
             'Robotunu bloklarla programla; "Arduino C++ (.ino)" sekmesinde aynı programın Arduino Uno koduna bak ve indir. Sahne senin kişisel görevin; aşağıdan alıştırma sahnelerini de seçebilirsin. Robot, kablolamanda bağladığın sensörlerle ve motor yönleriyle çalışır.',
             'Program your robot with blocks; the "Arduino C++ (.ino)" tab shows the same program as Arduino Uno code. The scene is your personal task; you can also pick practice scenes below. The robot runs with the sensors and motor directions from your wiring.')}</p>
           {!wiring.driveOk && <p className="rv-warn">⚠ {L('Kablolaman henüz tam değil: bazı motorlar dönmeyebilir. Elektronik adımındaki kontrol listesine bak.', 'Your wiring is not complete: some motors may not turn. See the checklist in the Electronics step.')}</p>}
-          <SimPicker en={en} mission={mission} practice={practice} profile={profile} code={code} storageKey={`rover:${row.id}`}
+          <SimPicker en={en} mission={mission} practice={practice} profile={profile} code={code} storageKey={demo && kit.id !== 'rover' ? `rover:${row.id}:${kit.id}` : `rover:${row.id}`}
             onCode={(p) => updData((d) => ({ ...d, code: p }))} ino={{ code: ino.code, warnings: ino.warnings, fileName: `${kit.id}.ino` }} />
           {Object.values(wiring.pins).every((v) => v == null) && <p className="muted">{L('Pinler kablolamandan gelir; bağlanmamış pinler için varsayılan tablo:', 'Pins come from your wiring; default table for unconnected pins:')} {Object.entries(kit.defaultPins).map(([k, v]) => `${k}=${v}`).join(', ')}</p>}
         </section>

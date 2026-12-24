@@ -4,6 +4,7 @@ import type { RobotKit } from '../kit'
 import { BOXES, ORDER, SLOTS, STEPS, TRAY } from './cizgi/assembly'
 import { ino } from './cizgi/ino'
 import { KINDS, mission, practice, TITLES } from './cizgi/missions'
+import { CIZGI_BENCH, CIZGI_WIRING } from './cizgi/three'
 import { analyzeWiring, DEFAULT_PINS, PIN_ROLES, profile, referenceCircuit, starterCircuit } from './cizgi/wiring'
 
 export const cizgiKit: RobotKit = {
@@ -15,6 +16,7 @@ export const cizgiKit: RobotKit = {
   taskKinds: KINDS,
   taskTitles: TITLES,
   assembly: { order: ORDER, steps: STEPS, slots: SLOTS, boxes: BOXES, tray: TRAY },
+  three: { assembly: CIZGI_BENCH, wiring: CIZGI_WIRING },
   pinRoles: PIN_ROLES,
   defaultPins: DEFAULT_PINS,
   starterCircuit,

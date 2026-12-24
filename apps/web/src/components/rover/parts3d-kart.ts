@@ -352,6 +352,22 @@ export function led(g: THREE.Group) {
   box(g, M.silver, [0.5, 2.6, 0.5], [-1, 10.3, 0])
 }
 
+/** Montajdaki durum LED'i kartı: 5 mm LED + seri direnç. */
+export function ledKart(g: THREE.Group) {
+  plate(g, pcb(0x14489e), 14, 10, 1.6, 1, 3.6)
+  feet(g, 4.5, 2.5, 2)
+  const head = new THREE.Group()
+  head.position.set(-1.5, 0.6, 0)
+  led(head)
+  g.add(head)
+  const r = new THREE.Group()
+  r.position.set(4.5, 4.6, 0)
+  r.rotation.y = Math.PI / 2
+  resistorBody(r, 220, 0)
+  rod(r, M.silver, [-4, 0, 0], [4, 0, 0], 0.25)
+  g.add(r)
+}
+
 // ---------- Aktif buzzer (12 mm) ----------
 export function buzzer(g: THREE.Group, legs: 'down' | 'out') {
   const lift = legs === 'out' ? 2.6 : 0

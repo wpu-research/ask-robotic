@@ -1,40 +1,12 @@
 // 3B kablolama tezgâhının saf verisi (three.js'siz, test edilebilir): parçaların tezgâhtaki yeri, her pinin parça-yerel
 // konumu, kablo yolu, kablo renkleri ve ekranda en yakın pin. Birim mm; +x rover'ın önü, +y yukarı, +z rover'ın sağı.
-// Yerleşim "açılmış rover": UNO ve L298N ortada, motorlar dört köşede, pil arkada, sensörler önde ve yanlarda.
+// Parça türüne ait veriler (pin yeri, büyütme, kapladığı alan) bütün kitlerde ortaktır; parçaların tezgâhtaki yeri kitten
+// gelir (`kit.three.wiring`, biçimi kit3d.ts), verilmezse rover'ınki kullanılır (kits/rover-3d.ts).
 import type { Circuit, PartType, PinRef } from '@/lib/lab/contract'
-import type { Vec3 } from './bench3d'
+import type { Place, Vec3 } from './kit3d'
+import { BOARD, PLACES } from './kits/rover-3d'
 
-export interface Place { type: PartType; x: number; z: number; rotY: number; tr: string; en: string }
-
-const P = (type: PartType, x: number, z: number, tr: string, en: string, rotY = 0): Place => ({ type, x, z, rotY, tr, en })
-const PI = Math.PI
-
-/** wiring.ts LAYOUT'taki parça kimlikleri. */
-export const PLACES: Record<string, Place> = {
-  uno: P('uno', -95, 0, 'Arduino Uno', 'Arduino Uno'),
-  surucu: P('l298n', 155, 0, 'L298N sürücü', 'L298N driver'),
-  pil: P('battery', -325, 0, 'Pil', 'Battery', PI),
-  motorSolOn: P('dcmotor', 228, -215, 'Sol ön motor', 'Front left motor'),
-  motorSagOn: P('dcmotor', 228, 215, 'Sağ ön motor', 'Front right motor'),
-  motorSolArka: P('dcmotor', -285, -215, 'Sol arka motor', 'Rear left motor', PI),
-  motorSagArka: P('dcmotor', -285, 215, 'Sağ arka motor', 'Rear right motor', PI),
-  mesafe: P('hcsr04', 335, -105, 'Mesafe sensörü', 'Distance sensor', PI / 2),
-  servo: P('servo', 350, 20, 'Servo', 'Servo'),
-  tampon: P('button', 345, 115, 'Tampon', 'Bumper'),
-  cizgiSol: P('irobstacle', 345, -220, 'Sol çizgi', 'Left line'),
-  cizgiSag: P('irobstacle', 345, 215, 'Sağ çizgi', 'Right line'),
-  buzzer: P('buzzer', -128, -215, 'Buzzer', 'Buzzer'),
-  led: P('led', -72, -215, 'LED', 'LED'),
-  dirLed: P('resistor', -18, -215, 'LED direnci', 'LED resistor'),
-  ldrSol: P('ldr', 36, -215, 'Sol LDR', 'Left LDR'),
-  dirSol: P('resistor', 88, -215, 'Sol direnç', 'Left resistor', PI / 2),
-  imu: P('mpu6050', -100, 220, 'MPU6050', 'MPU6050'),
-  ldrSag: P('ldr', 36, 215, 'Sağ LDR', 'Right LDR'),
-  dirSag: P('resistor', 88, 215, 'Sağ direnç', 'Right resistor', PI / 2),
-}
-
-/** Kablolama tezgâhının boyu (mm). */
-export const BOARD = { w: 860, d: 560 }
+export { BOARD, PLACES, type Place }
 
 type Pins = Record<string, Vec3>
 
@@ -129,8 +101,8 @@ function rotate([x, y, z]: Vec3, a: number): Vec3 {
 }
 
 /** Pinin tezgâhtaki konumu; bilinmeyen parça ya da pin için null. */
-export function pinWorld(partId: string, pin: string): Vec3 | null {
-  const p = PLACES[partId]
+export function pinWorld(partId: string, pin: string, places: Record<string, Place> = PLACES): Vec3 | null {
+  const p = places[partId]
   const local = p && PIN_LOCAL[p.type]?.[pin]
   if (!p || !local) return null
   const [x, y, z] = rotate(local, p.rotY)
@@ -138,8 +110,8 @@ export function pinWorld(partId: string, pin: string): Vec3 | null {
 }
 
 /** Parçanın tezgâh düzlemindeki kutusu: [minX, maxX, minZ, maxZ]. */
-export function partBounds(partId: string): [number, number, number, number] | null {
-  const p = PLACES[partId]
+export function partBounds(partId: string, places: Record<string, Place> = PLACES): [number, number, number, number] | null {
+  const p = places[partId]
   const f = p && FOOTPRINT[p.type]
   if (!p || !f) return null
   const a = rotate([f[0], 0, f[2]], p.rotY), b = rotate([f[1], 0, f[3]], p.rotY)

@@ -8,8 +8,8 @@ import { applyCamera, createStage, fitShadow, makeFloor, makeTrail, makeWall, me
 import { FLOOR_COLORS, type FloorColor } from '@/lib/mikro/robot'
 import { useT } from '@/i18n/client'
 import { sceneText } from './scene-text'
-import { makeArenaRover, makeArm, makeBalancer, poseArm, poseBalancer, poseMobile, type MobileModel } from '../three/models'
-import { makeRoverKit, type RoverKitModel } from '../rover/rover-model3d'
+import { makeArenaRover, makeArm, makeBalancer, poseArm, poseBalancer, poseMobile } from '../three/models'
+import { ARENA_MODELS, type ArenaKitModel } from '../rover/kit-models'
 
 interface Props {
   scene: ArenaScene
@@ -75,8 +75,9 @@ function buildRover(stage: Stage, live: { current: Props }, label: { current: (s
   stage.scene.add(trail.line)
   const ex = scene.extra ?? {}
   const fit = { ultrasonic: !!scene.sensors.ultrasonic, lineSensors: snap0.line.map((l) => ({ x: l.x, y: l.y })), bumpers: !!scene.sensors.bumpers }
-  const model: MobileModel & Partial<Pick<RoverKitModel, 'rearL' | 'rearR' | 'spin' | 'rayX'>> = scene.model === 'rover-kit'
-    ? makeRoverKit(fit)
+  const kitModel = scene.model ? ARENA_MODELS[scene.model] : undefined
+  const model: ArenaKitModel = kitModel
+    ? kitModel(fit)
     : makeArenaRover({ wheelBase: ex.wheelBase ?? 0.12, wheelRadius: ex.wheelRadius ?? 0.033, ...fit })
   stage.scene.add(model.group)
   const ray = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), new THREE.LineBasicMaterial({ color: 0xef4444 }))

@@ -6,6 +6,8 @@ import { practiceMissions, roverMission } from '../missions'
 import { DEFAULT_PINS, roverIno } from '../ino'
 import { PIN_ROLES } from '../contract'
 import { TASK_KINDS, TASK_TITLES, type RoverTask } from '../task'
+import { roverArena } from '../arena-task'
+import { ROVER_BENCH, ROVER_BOXES, ROVER_TRAY, ROVER_WIRING } from './rover-3d'
 import type { KitMission, KitWiring, RobotKit } from '../kit'
 
 export const roverKit: RobotKit = {
@@ -16,7 +18,8 @@ export const roverKit: RobotKit = {
   baseProfile: 'rover',
   taskKinds: TASK_KINDS,
   taskTitles: TASK_TITLES,
-  assembly: { order: ASSEMBLY_STEPS, steps: STEPS, slots: SLOTS },
+  assembly: { order: ASSEMBLY_STEPS, steps: STEPS, slots: SLOTS, boxes: ROVER_BOXES, tray: ROVER_TRAY },
+  three: { assembly: ROVER_BENCH, wiring: ROVER_WIRING, arena: roverArena },
   pinRoles: PIN_ROLES,
   defaultPins: DEFAULT_PINS,
   starterCircuit: starterRoverCircuit,

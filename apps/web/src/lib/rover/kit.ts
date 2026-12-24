@@ -6,6 +6,7 @@ import type { RobotProfile } from '@/lib/mikro/robot'
 import type { RobotMission } from '@/lib/mikro/robot-missions'
 import type { MikroProject } from '@/lib/mikro/types'
 import type { AssemblyState } from './contract'
+import type { KitThree } from './kit3d'
 
 export const ROBOT_IDS = ['rover', 'kiskac', 'cizgi', 'kopek'] as const
 export type RobotId = (typeof ROBOT_IDS)[number]
@@ -70,6 +71,8 @@ export interface RobotKit {
   taskKinds: readonly string[]
   taskTitles: Record<string, Text>
   assembly: KitAssembly
+  /** 3B tezgâhlar ve Arduino IDE/arena köprüsü (kit3d.ts); yoksa eski görünüm. */
+  three?: KitThree
   /** Pin rolleri, .ino başındaki sabitlerin sırası. */
   pinRoles: readonly string[]
   defaultPins: Record<string, string | null>
