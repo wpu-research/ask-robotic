@@ -174,3 +174,9 @@ i.mk-bar > i { display: block; height: 100%; background: #6366f1; }
   .mk-chip { min-height: 44px; }
   .mk-name { min-height: 44px; }
 }
+
+/* Arduino kiti: seri monitör ve .ino uyarıları */
+.mk-serial { margin: 0 0 8px; }
+.mk-serial b { display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: .04em; }
+.mk-serial pre { margin: 0; padding: 10px 12px; min-height: 64px; max-height: 150px; overflow: auto; background: var(--code-bg); color: var(--code-text); border-radius: 10px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+.mk-ino-warns { margin: 0 0 8px; padding: 8px 12px 8px 28px; border-radius: 10px; background: color-mix(in srgb, #f5a524 16%, transparent); font-size: 13px; }

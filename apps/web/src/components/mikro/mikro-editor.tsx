@@ -39,6 +39,8 @@ export interface MikroEditorProps {
   donusen?: DonusenSetup
   /** Proje her değiştiğinde (yükleme dahil) çağrılır. */
   onProjectChange?: (p: MikroProject) => void
+  /** Arduino kiti (rover projesi): JavaScript/Python yerine üretilen `.ino` sekmesi, sanal Mikro Kart yerine seri monitör gösterilir. */
+  arduino?: { code: string; warnings?: string[]; fileName: string }
 }
 
 export interface RobotSetup { profile: RobotProfileId | RobotProfile; scene: () => RobotScene }
@@ -46,7 +48,7 @@ export interface DonusenSetup { model: DonusenModelId; loads?: CraneLoad[]; hand
 
 const BlocklyPane = memo(BlocklyPaneRaw)
 
-type Tab = 'blocks' | 'js' | 'py'
+type Tab = 'blocks' | 'js' | 'py' | 'ino'
 
 const Icon = {
   play: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>,
@@ -65,7 +67,30 @@ function makeSim(project: MikroProject, cards: 1 | 2, prev?: Simulation, robot?:
   return sim
 }
 
-export function MikroEditor({ activity, storageKey, onGoalsChange, initialProject, robot, donusen, onProjectChange }: MikroEditorProps) {
+function downloadText(name: string, text: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+/** Arduino kitinde sanal kart ekranı yerine: `Serial.println` çıktısının karşılığı (sayı/yazı gösterme ve konsola yazma blokları). */
+function SerialMonitor({ device, tick, en }: { device: Simulation['device']; tick: number; en: boolean }) {
+  void tick
+  const lines: string[] = []
+  for (let i = device.log.length - 1; i >= 0 && lines.length < 12; i--) {
+    const e = device.log[i] as { kind: string; value?: number; text?: string }
+    if (e.kind === 'number') lines.push(String(e.value))
+    else if (e.kind === 'text' || e.kind === 'serial') lines.push(String(e.text ?? ''))
+  }
+  return (
+    <div className="mk-serial" data-testid="mikro-serial">
+      <b>{en ? 'Serial monitor (9600 baud)' : 'Seri monitör (9600 baud)'}</b>
+      <pre aria-live="polite">{lines.length ? lines.reverse().join('\n') : en ? 'Serial.println output appears here.' : 'Serial.println çıktısı burada görünür.'}</pre>
+    </div>
+  )
+}
+
+export function MikroEditor({ activity, storageKey, onGoalsChange, initialProject, robot, donusen, onProjectChange, arduino }: MikroEditorProps) {
   const body = !!(robot || donusen)
   const { locale, t } = useI18n()
   const en = locale === 'en'
@@ -254,7 +279,7 @@ export function MikroEditor({ activity, storageKey, onGoalsChange, initialProjec
   const js = useMemo(() => (tab === 'js' ? toJavaScript(project.workspace) : ''), [tab, project.workspace])
   const py = useMemo(() => (tab === 'py' ? toPython(project.workspace) : ''), [tab, project.workspace])
   const copyCode = async () => {
-    try { await navigator.clipboard.writeText(tab === 'js' ? js : py); say(t('mikro.editor.copied')) } catch { say(t('mikro.editor.copyFailed')) }
+    try { await navigator.clipboard.writeText(tab === 'ino' ? arduino?.code ?? '' : tab === 'js' ? js : py); say(t('mikro.editor.copied')) } catch { say(t('mikro.editor.copyFailed')) }
   }
 
   const doneCount = goalStatus.filter((g) => g.done).length
@@ -315,10 +340,11 @@ export function MikroEditor({ activity, storageKey, onGoalsChange, initialProjec
             </div>
           )}
           <div className="mk-tabs" role="tablist" aria-label={t('mikro.editor.view')}>
-            {([['blocks', t('mikro.editor.tabBlocks')], ['js', 'JavaScript'], ['py', 'Python']] as [Tab, string][]).map(([k, label]) => (
+            {((arduino ? [['blocks', t('mikro.editor.tabBlocks')], ['ino', 'Arduino C++ (.ino)']] : [['blocks', t('mikro.editor.tabBlocks')], ['js', 'JavaScript'], ['py', 'Python']]) as [Tab, string][]).map(([k, label]) => (
               <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)} data-testid={`mikro-tab-${k}`}>{label}</button>
             ))}
             {tab !== 'blocks' && <button className="mk-btn small" onClick={copyCode} data-testid="mikro-copy">{t('mikro.editor.copy')}</button>}
+            {tab === 'ino' && arduino && <button className="mk-btn small" onClick={() => downloadText(arduino.fileName, arduino.code)} data-testid="mikro-ino-download">{en ? 'Download .ino' : '.ino indir'}</button>}
           </div>
           <div className="mk-work">
             {/* Blockly sekme değişince yok edilmesin: gizlenir */}
@@ -327,6 +353,12 @@ export function MikroEditor({ activity, storageKey, onGoalsChange, initialProjec
             </div>
             {tab === 'js' && <div className="mk-pane code"><CodeView code={js} lang="js" /></div>}
             {tab === 'py' && <div className="mk-pane code"><CodeView code={py} lang="py" /></div>}
+            {tab === 'ino' && arduino && (
+              <div className="mk-pane code">
+                {(arduino.warnings?.length ?? 0) > 0 && <ul className="mk-ino-warns">{arduino.warnings!.map((w, i) => <li key={i}>⚠ {w}</li>)}</ul>}
+                <CodeView code={arduino.code} lang="ino" />
+              </div>
+            )}
           </div>
         </section>
 
@@ -334,7 +366,8 @@ export function MikroEditor({ activity, storageKey, onGoalsChange, initialProjec
         <aside className="mk-right" aria-label={sim.robot || sim.donusen ? t('mikro.editor.robotSide') : t('mikro.editor.cardSide')}>
           {sim.robot && <RobotArena robot={sim.robot} device={sim.device} tick={tick} />}
           {sim.donusen && <DonusenStage bot={sim.donusen} tick={tick} />}
-          <div className={`mk-boards${sim.cards.length > 1 ? ' two' : ''}`}>
+          {arduino && <SerialMonitor device={sim.device} tick={tick} en={en} />}
+          <div className={`mk-boards${sim.cards.length > 1 ? ' two' : ''}`} hidden={!!arduino}>
             {sim.cards.map((c, i) => (
               <Board key={i} device={c.device} tick={tick} title={sim.robot || sim.donusen ? t('mikro.editor.robotCard') : sim.cards.length > 1 ? t('mikro.editor.cardN', { n: i + 1 }) : t('mikro.editor.card')} compact={sim.cards.length > 1 || !!sim.robot || !!sim.donusen}
                 onButton={(b, down) => { if (down) c.device.press(b); else c.device.release(b); bump() }}

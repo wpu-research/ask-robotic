@@ -163,18 +163,12 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
       {step === 'yazilim' && (
         <section className="rv-card">
           <p className="muted">{L(
-            'Robotunu bloklarla programla. Sahne senin kişisel görevin; aşağıdan alıştırma sahnelerini de seçebilirsin. Robot, kablolamanda bağladığın sensörlerle ve motor yönleriyle çalışır.',
-            'Program your robot with blocks. The scene is your personal task; you can also pick practice scenes below. The robot runs with the sensors and motor directions from your wiring.')}</p>
+            'Robotunu bloklarla programla; "Arduino C++ (.ino)" sekmesinde aynı programın Arduino Uno koduna bak ve indir. Sahne senin kişisel görevin; aşağıdan alıştırma sahnelerini de seçebilirsin. Robot, kablolamanda bağladığın sensörlerle ve motor yönleriyle çalışır.',
+            'Program your robot with blocks; the "Arduino C++ (.ino)" tab shows the same program as Arduino Uno code. The scene is your personal task; you can also pick practice scenes below. The robot runs with the sensors and motor directions from your wiring.')}</p>
           {!wiring.driveOk && <p className="rv-warn">⚠ {L('Kablolaman henüz tam değil: bazı motorlar dönmeyebilir. Elektronik adımındaki kontrol listesine bak.', 'Your wiring is not complete: some motors may not turn. See the checklist in the Electronics step.')}</p>}
           <SimPicker en={en} mission={mission} practice={practice} profile={profile} code={code} storageKey={`rover:${row.id}`}
-            onCode={(p) => updData((d) => ({ ...d, code: p }))} />
-          <details className="rv-ino" data-testid="rover-ino">
-            <summary>{L('Arduino kodu (.ino)', 'Arduino code (.ino)')}</summary>
-            {ino.warnings.length > 0 && <ul className="rv-warns">{ino.warnings.map((w, i) => <li key={i}>⚠ {w}</li>)}</ul>}
-            <pre><code>{ino.code}</code></pre>
-            <button className="btn" onClick={() => download(`${kit.id}.ino`, ino.code)}>{L('.ino olarak indir', 'Download .ino')}</button>
-            {Object.values(wiring.pins).every((v) => v == null) && <p className="muted">{L('Pinler kablolamandan gelir; bağlanmamış pinler için varsayılan tablo:', 'Pins come from your wiring; default table for unconnected pins:')} {Object.entries(kit.defaultPins).map(([k, v]) => `${k}=${v}`).join(', ')}</p>}
-          </details>
+            onCode={(p) => updData((d) => ({ ...d, code: p }))} ino={{ code: ino.code, warnings: ino.warnings, fileName: `${kit.id}.ino` }} />
+          {Object.values(wiring.pins).every((v) => v == null) && <p className="muted">{L('Pinler kablolamandan gelir; bağlanmamış pinler için varsayılan tablo:', 'Pins come from your wiring; default table for unconnected pins:')} {Object.entries(kit.defaultPins).map(([k, v]) => `${k}=${v}`).join(', ')}</p>}
         </section>
       )}
 
@@ -201,14 +195,6 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
       )}
     </div>
   )
-}
-
-function download(name: string, text: string) {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
 // ---------------- Elektronik ----------------
@@ -243,7 +229,8 @@ function ElektronikStep({ circuit, onCircuit, wiring, locked, en }: { circuit: C
 }
 
 // ---------------- Yazılım: görev / alıştırma seçimi + editör ----------------
-function SimPicker({ en, mission, practice, profile, code, storageKey, onCode }: {
+function SimPicker({ en, mission, practice, profile, code, storageKey, onCode, ino }: {
+  ino: { code: string; warnings?: string[]; fileName: string }
   en: boolean; mission: RoverMission; practice: RoverMission[]; profile: ReturnType<RobotKit['profile']>; code: MikroProject; storageKey: string; onCode: (p: MikroProject) => void
 }) {
   const L = (tr: string, e: string) => (en ? e : tr)
@@ -259,7 +246,7 @@ function SimPicker({ en, mission, practice, profile, code, storageKey, onCode }:
         {practice.map((p) => <button key={p.id} role="tab" aria-selected={pick === p.id} className={pick === p.id ? 'on' : ''} onClick={() => setPick(p.id)}>{L('Alıştırma', 'Practice')}: {en ? p.en.title : p.title}</button>)}
       </div>
       {pick !== 'task' && <p className="muted">{en ? m.en.intro : m.intro}</p>}
-      <MikroEditor key={m.id} activity={m} storageKey={storageKey} robot={robot} initialProject={initial} onProjectChange={onCode} />
+      <MikroEditor key={m.id} activity={m} storageKey={storageKey} robot={robot} initialProject={initial} onProjectChange={onCode} arduino={ino} />
     </>
   )
 }
