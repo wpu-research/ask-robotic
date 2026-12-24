@@ -51,24 +51,27 @@ export function deckUst(g: THREE.Group) {
 }
 
 // ---------- 2WD kit şasisi (tek kat, 200 × 140 × 3): motor kulağı yarıkları + sarhoş teker delikleri ----------
-export function sasi2wd(g: THREE.Group) {
-  const D = DIM_2WD
-  const shape = geo('sasi-2wd', () => {
+/** `casterX`: sarhoş teker deliklerinin yeri; `extra`: kite özgü ek M3 delikleri [x, z] (braket, kıskaç, tampon). */
+export function sasi2wd(g: THREE.Group, o: { casterX?: number; extra?: ReadonlyArray<readonly [number, number]> } = {}) {
+  const D = DIM_2WD, casterX = o.casterX ?? D.casterX, extra = o.extra ?? []
+  const key = o.casterX === undefined && !extra.length ? 'sasi-2wd' : `sasi-2wd:${casterX}:${extra.join(';')}`
+  const shape = geo(key, () => {
     const s = roundedOutline(D.len / 2, D.wid / 2, 22)
     for (const side of [-1, 1]) {
       for (const t of [-1, 1]) s.holes.push(rectHole(D.tabX, side * D.motorZ + t * D.tabZ, 24.4, 3.2))
-      for (const dx of [-1, 1]) s.holes.push(roundHole(D.casterX + dx * D.casterHole[0], side * D.casterHole[1], 1.7))
+      for (const dx of [-1, 1]) s.holes.push(roundHole(casterX + dx * D.casterHole[0], side * D.casterHole[1], 1.7))
       for (const x of [-88, -20, 0, 20, 70, 88]) s.holes.push(roundHole(x, side * 45, 1.6))
       s.holes.push(roundHole(82, side * 21, 1.7))
     }
     s.holes.push(rectHole(12, 0, 34, 10))
+    for (const [x, z] of extra) s.holes.push(roundHole(x, -z, 1.7))
     const e = new THREE.ExtrudeGeometry(s, { depth: D.thick, bevelEnabled: false, curveSegments: 8 })
     e.rotateX(-Math.PI / 2)
     e.translate(0, -D.thick, 0)
     return e
   })
   mesh(g, shape, M.acrylic)
-  g.add(new THREE.LineSegments(geo('sasi-2wd-edge', () => new THREE.EdgesGeometry(shape, 30)), edgeMat))
+  g.add(new THREE.LineSegments(geo(`${key}-edge`, () => new THREE.EdgesGeometry(shape, 30)), edgeMat))
 }
 
 /** Şasi altına takılan TT motor: braket yerine plakanın yarıklarından geçen iki akrilik kulak (yerel y 25 = plaka üstü). */
@@ -81,9 +84,9 @@ export function ttMotorAlt(g: THREE.Group) {
 }
 
 // ---------- Döner sarhoş teker: pirinç ara parçalar + rulmanlı tabla + çatal + teker ----------
-/** Yerel başlangıç bağlantı yüzü (plakanın alt yüzü); en alt nokta -casterDrop. */
-export function sarhosTeker(g: THREE.Group) {
-  const [hx, hz] = DIM_2WD.casterHole, r = 12.5, axle = r - DIM_2WD.casterDrop, trail = -6
+/** Yerel başlangıç bağlantı yüzü (plakanın alt yüzü); en alt nokta -drop (küçük tekerli kitte daha kısa çatal). */
+export function sarhosTeker(g: THREE.Group, drop: number = DIM_2WD.casterDrop) {
+  const [hx, hz] = DIM_2WD.casterHole, r = 12.5, axle = r - drop, trail = -6
   for (const x of [-hx, hx]) for (const z of [-hz, hz]) {
     cyl(g, M.brass, 2.8, 12, [x, -6, z], 'y', 6)
     cyl(g, M.silver, 2.7, 1.5, [x, DIM_2WD.thick + 0.75, z], 'y', 16)
@@ -206,7 +209,11 @@ export function teker(g: THREE.Group) {
 }
 
 // ---------- 2'li 18650 yuvası + piller + anahtar ----------
-export function pilYuva(g: THREE.Group) {
+export function pilYuva(g: THREE.Group) { pilGovde(g, false) }
+/** Anahtarı yan yüz yerine ön uçta: iki motorun arasına sığan dar yuva (alttan takılan kitler). */
+export function pilYuvaUctan(g: THREE.Group) { pilGovde(g, true) }
+
+function pilGovde(g: THREE.Group, endSwitch: boolean) {
   const body = M.black
   box(g, body, [77, 2, 41], [0, 1, 0])
   for (const z of [-19.5, 19.5]) box(g, body, [77, 13, 2], [0, 8.5, z])
@@ -236,10 +243,16 @@ export function pilYuva(g: THREE.Group) {
     if (d < 0) coil.rotation.y = Math.PI
     box(g, M.steel, [0.6, 9, 8], [d * 36.2, 11.2, z])
   }
-  // yan anahtar
-  box(g, M.black, [11, 7, 4.5], [12, 10, 22.4])
-  box(g, M.silver, [6, 3.6, 0.3], [12, 10, 24.75])
-  box(g, M.white, [2.6, 3, 1.4], [10.6, 10, 25.3])
+  // yan (ya da uç) anahtar
+  if (endSwitch) {
+    box(g, M.black, [4.5, 7, 11], [40.6, 10, 0])
+    box(g, M.silver, [0.3, 3.6, 6], [42.95, 10, 0])
+    box(g, M.white, [1.4, 3, 2.6], [43.5, 10, -1.4])
+  } else {
+    box(g, M.black, [11, 7, 4.5], [12, 10, 22.4])
+    box(g, M.silver, [6, 3.6, 0.3], [12, 10, 24.75])
+    box(g, M.white, [2.6, 3, 1.4], [10.6, 10, 25.3])
+  }
   // kırmızı / siyah kablolar ve uçları
   for (const [n, color] of [['+', 0xd32f2f], ['-', 0x141414]] as const) {
     const [x, y, z] = PIN_MM.battery![n]
@@ -262,7 +275,8 @@ export function araParca(g: THREE.Group) {
 
 // ---------- SG90 mikro servo (22,8 × 12,2 × 22,7) ----------
 /** Gövde, flanş, dişli kapağı ve beyaz kol. Gövde tabanı y=0, çıkış mili x=5; kol z ya da x boyunca. */
-function sg90Body(g: THREE.Group, armAlong: 'x' | 'z') {
+/** `armAlong` null: kolsuz (kıskaçta mile dişli takılır). */
+export function sg90Body(g: THREE.Group, armAlong: 'x' | 'z' | null) {
   const blue = std(0x1f66d6, 0.3)
   box(g, blue, [23, 22.5, 12.4], [0, 11.25, 0])
   for (const y of [5, 18.5]) box(g, std(0x123f8a, 0.4), [23.1, 0.3, 12.5], [0, y, 0])
@@ -278,6 +292,7 @@ function sg90Body(g: THREE.Group, armAlong: 'x' | 'z') {
   cyl(g, blue, 6, 4.2, [5, 24.4, 0], 'y', 32)
   cyl(g, blue, 2.8, 4.2, [-1.5, 24.4, 0], 'y', 20)
   cyl(g, M.white, 2.4, 3, [5, 28, 0], 'y', 20)
+  if (!armAlong) return
   // beyaz tek taraflı kol + delikleri
   const arm = new THREE.Group()
   arm.position.set(5, 29.6, 0)

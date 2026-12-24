@@ -2,6 +2,7 @@
 import type { RobotKit } from '../kit'
 import { KISKAC_ASSEMBLY } from './kiskac/assembly'
 import { kiskacIno } from './kiskac/ino'
+import { KISKAC_BENCH, KISKAC_WIRING } from './kiskac/three'
 import { KISKAC_KINDS, KISKAC_TITLES, kiskacMission, kiskacPractice } from './kiskac/missions'
 import { KISKAC_DEFAULT_PINS, KISKAC_PIN_ROLES, analyzeKiskacWiring, kiskacProfile, referenceKiskacCircuit, starterKiskacCircuit } from './kiskac/wiring'
 
@@ -23,4 +24,6 @@ export const kiskacKit: RobotKit = {
   mission: kiskacMission,
   practice: kiskacPractice,
   ino: kiskacIno,
+  // arena yok: yazılım blok editöründe, deneme simülasyon adımında
+  three: { assembly: KISKAC_BENCH, wiring: KISKAC_WIRING },
 }

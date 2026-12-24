@@ -27,6 +27,11 @@ it('çizgi izleyen 3B montaj ve kablolamaya sahiptir, arenası henüz yoktur', (
   expect(KITS.cizgi.three?.arena).toBeUndefined()
 })
 
+it('kıskaçlı 3B montaj ve kablolamaya sahiptir, arenası henüz yoktur', () => {
+  for (const list of [withAssembly, withWiring]) expect(list.map(([id]) => id)).toContain('kiskac')
+  expect(KITS.kiskac.three?.arena).toBeUndefined()
+})
+
 describe.each(withAssembly)('3B montaj verisi: %s', (id, kit) => {
   const bench = kit.three!.assembly!
   const { order, steps, slots, boxes, tray } = kit.assembly

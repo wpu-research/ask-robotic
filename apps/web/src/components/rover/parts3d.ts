@@ -7,6 +7,7 @@ import type { PartType } from '@/lib/lab/contract'
 import type { PartKind } from '@/lib/rover/bench3d'
 import { DIM_2WD } from '@/lib/rover/kits/ortak-2wd'
 import * as K from './parts3d-kart'
+import { KISKAC_BUILDERS, addFingers, type KiskacKind } from './parts3d-kiskac'
 import * as Mk from './parts3d-mek'
 import { M, assemble, cyl } from './parts3d-ortak'
 
@@ -28,12 +29,13 @@ function hang(g: THREE.Group, board: (b: THREE.Group) => void, pcbMid: number, p
 
 /** 2WD kitlerin (çizgi izleyen, kıskaçlı) ortak parçaları; rover'ınkiler `PartKind`. */
 export const PARTS_2WD = ['sasi-2wd', 'tt-motor-alt', 'sarhos-teker', 'ir-direkli', 'led-kart'] as const
-export type MechKind = PartKind | (typeof PARTS_2WD)[number]
+export type MechKind = PartKind | (typeof PARTS_2WD)[number] | KiskacKind
 
 /** IR kartının üst yüzey yüksekliği: en alt nokta zeminden `irClear` yukarıda kalır (kartın altı pcb'den 8,3 mm sarkar). */
 const IR_PCB = -(DIM_2WD.casterDrop - DIM_2WD.irClear) + 8.3
 
 const BUILDERS: Record<MechKind, (g: THREE.Group) => void> = {
+  ...KISKAC_BUILDERS,
   'sasi-2wd': Mk.sasi2wd,
   'tt-motor-alt': Mk.ttMotorAlt,
   'sarhos-teker': Mk.sarhosTeker,
@@ -63,6 +65,8 @@ const BUILDERS: Record<MechKind, (g: THREE.Group) => void> = {
 export function buildPart(kind: MechKind): THREE.Group {
   // servo kafası (kol, braket, HC-SR04) gövdeden ayrı ağlarda kalır: arenada döner
   const g = assemble(kind, BUILDERS[kind], kind === 'servo-mesafe' ? 26 : undefined)
+  // kıskaç: parmaklar ve alt parçalar ayrı düğümlerde kalır
+  if (kind === 'kiskac-mek') addFingers(g)
   g.name = kind
   return g
 }
@@ -113,5 +117,12 @@ export const PART_BOX: Record<MechKind, { min: [number, number, number]; max: [n
   tampon: { min: [-6.5, 0, -10.5], max: [14, 10.5, 11.5] },
   ldr: { min: [-7, 0, -5], max: [8, 11, 5] },
   mpu6050: { min: [-11, 0, -8], max: [11, 12.2, 8] },
+  'sasi-kiskac': { min: [-100, -3, -70], max: [100, 0, 70] },
+  'teker-56': { min: [-28, -28, -17.5], max: [28, 28, 17.5] },
+  'sarhos-teker-kisa': { min: [-19, -39, -13], max: [16, 4.5, 13] },
+  'pil-yuva-alt': { min: [-49, -21, -20.5], max: [44.5, 0, 20.5] },
+  'mesafe-braket': { min: [-12, 0, -22.5], max: [14, 22, 22.5] },
+  'kiskac-mek': { min: [-32, -34, -31], max: [70, 5.4, 31] },
+  'ir-renk': { min: [-2, -7, -16], max: [9.2, 11, 16] },
   buzzer: { min: [-6, -3, -6], max: [6, 9.7, 6] },
 }
