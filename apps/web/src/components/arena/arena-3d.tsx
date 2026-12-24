@@ -8,7 +8,8 @@ import { applyCamera, createStage, fitShadow, makeFloor, makeTrail, makeWall, me
 import { FLOOR_COLORS, type FloorColor } from '@/lib/mikro/robot'
 import { useT } from '@/i18n/client'
 import { sceneText } from './scene-text'
-import { makeArenaRover, makeArm, makeBalancer, poseArm, poseBalancer, poseMobile } from '../three/models'
+import { makeArenaRover, makeArm, makeBalancer, poseArm, poseBalancer, poseMobile, type MobileModel } from '../three/models'
+import { makeRoverKit, type RoverKitModel } from '../rover/rover-model3d'
 
 interface Props {
   scene: ArenaScene
@@ -73,13 +74,13 @@ function buildRover(stage: Stage, live: { current: Props }, label: { current: (s
   const trail = makeTrail(4000, 0x6366f1)
   stage.scene.add(trail.line)
   const ex = scene.extra ?? {}
-  const model = makeArenaRover({
-    wheelBase: ex.wheelBase ?? 0.12, wheelRadius: ex.wheelRadius ?? 0.033, ultrasonic: !!scene.sensors.ultrasonic,
-    lineSensors: snap0.line.map((l) => ({ x: l.x, y: l.y })), bumpers: !!scene.sensors.bumpers,
-  })
+  const fit = { ultrasonic: !!scene.sensors.ultrasonic, lineSensors: snap0.line.map((l) => ({ x: l.x, y: l.y })), bumpers: !!scene.sensors.bumpers }
+  const model: MobileModel & Partial<Pick<RoverKitModel, 'rearL' | 'rearR' | 'spin' | 'rayX'>> = scene.model === 'rover-kit'
+    ? makeRoverKit(fit)
+    : makeArenaRover({ wheelBase: ex.wheelBase ?? 0.12, wheelRadius: ex.wheelRadius ?? 0.033, ...fit })
   stage.scene.add(model.group)
   const ray = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), new THREE.LineBasicMaterial({ color: 0xef4444 }))
-  ray.position.set(0.018, 0.01, 0)
+  ray.position.set(model.rayX ?? 0.018, 0.01, 0)
   model.servoHead?.add(ray)
 
   // Sürükleme (yalnız `movable` sahneler): robota bas, zeminde gezdir.
@@ -113,7 +114,10 @@ function buildRover(stage: Stage, live: { current: Props }, label: { current: (s
       const sdt = Math.max(0, snap.timeS - lastT)
       lastT = snap.timeS
       if (sdt < 1) { angL += snap.wL * sdt; angR += snap.wR * sdt }
-      poseMobile(model, snap.x, snap.y, snap.theta, (angL * 180) / Math.PI, (angR * 180) / Math.PI)
+      const spin = (model.spin ?? 1) * (180 / Math.PI)
+      poseMobile(model, snap.x, snap.y, snap.theta, angL * spin, angR * spin)
+      if (model.rearL) model.rearL.rotation.z = model.wheelL.rotation.z
+      if (model.rearR) model.rearR.rotation.z = model.wheelR.rotation.z
       if (model.servoHead) model.servoHead.rotation.y = (((p.servoDeg ?? 90) - 90) * Math.PI) / 180
       // Gürültüsüz gerçek mesafe; ilk ölçümden önce (t = 0) çizilmez
       ray.visible = !!model.servoHead && snap.timeS > 0 && Number.isFinite(snap.frontTrueCm)

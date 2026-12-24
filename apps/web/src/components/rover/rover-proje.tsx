@@ -42,12 +42,17 @@ interface Row {
   id: string; classId: string | null; task: unknown; data: Partial<RoverData>; report: Partial<RoverReport>; status: string
   grade: number | null; rubric: Record<string, number> | null; feedback: string | null; submittedAt: string | null
 }
-interface Props { en: boolean; userName: string; teacher?: { classId: string; projectId: string }; robot?: RobotId; initialClassId?: string }
+interface Props {
+  en: boolean; userName: string; teacher?: { classId: string; projectId: string }; robot?: RobotId; initialClassId?: string
+  /** Girişsiz deneme: sunucuya hiçbir şey yazılmaz, çalışma yalnız bu tarayıcıda (localStorage) durur; teslim yoktur. */
+  demo?: { kind: string; level: 'orta' | 'lise' }
+}
 
 const normData = (d: Partial<RoverData> | undefined): RoverData => ({ ...emptyData(), ...(d ?? {}), assembly: { ...emptyData().assembly, ...(d?.assembly ?? {}) } })
 const normReport = (r: Partial<RoverReport> | undefined): RoverReport => ({ ...emptyReport(), ...(r ?? {}) })
 
-export function RoverProje({ en, userName, teacher, robot, initialClassId }: Props) {
+export function RoverProje({ en, userName, teacher, robot, initialClassId, demo }: Props) {
+  const demoKey = demo ? `rover-demo:${demo.kind}:${demo.level}` : null
   const L = (tr: string, e: string) => (en ? e : tr)
   const [row, setRow] = useState<Row | null>(null)
   const [classes, setClasses] = useState<Array<{ id: string; name: string }>>([])
@@ -62,6 +67,16 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
 
   // ---- yükleme ----
   useEffect(() => {
+    if (demo && demoKey) {
+      let saved: { seed?: number; data?: Partial<RoverData>; report?: Partial<RoverReport> } | null = null
+      try { saved = JSON.parse(localStorage.getItem(demoKey) ?? 'null') } catch { /* bozuk kayıt: baştan */ }
+      const seed = saved && Number.isInteger(saved.seed) ? (saved.seed as number) : 1 + Math.floor(Math.random() * 2_000_000_000)
+      try { localStorage.setItem(demoKey, JSON.stringify({ ...(saved ?? {}), seed })) } catch { /* depolama kapalı: kayıtsız çalışır */ }
+      setNeedRobot(false)
+      setRow({ id: 'demo', classId: null, task: { robot: 'rover', kind: demo.kind, seed, level: demo.level }, data: {}, report: {}, status: 'taslak', grade: null, rubric: null, feedback: null, submittedAt: null })
+      setData(normData(saved?.data)); setReport(normReport(saved?.report))
+      return
+    }
     let off = false
     const url = teacher ? `/api/ogretmen/sinif/${teacher.classId}/rover?proje=${teacher.projectId}` : `/api/rover/proje?${new URLSearchParams({ ...(classId === undefined ? {} : { sinif: classId ?? 'bos' }), ...(robotPick ? { robot: robotPick } : {}) })}`
     fetch(url, { cache: 'no-store' }).then(async (r) => {
@@ -75,7 +90,7 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
     })
     return () => { off = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classId, robotPick, teacher?.classId, teacher?.projectId])
+  }, [classId, robotPick, teacher?.classId, teacher?.projectId, demoKey])
 
   const task: KitTask | null = row && isKitTask(row.task) ? row.task : null
   const kit: RobotKit = kitOf(task?.robot)
@@ -88,12 +103,20 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const flush = useCallback(async () => {
     if (!row || locked) return
+    if (demoKey) {
+      try {
+        localStorage.setItem(demoKey, JSON.stringify({ ...JSON.parse(localStorage.getItem(demoKey) ?? '{}'), ...pending.current }))
+        setSaveState('kaydedildi')
+      } catch { setSaveState('hata') }
+      pending.current = {}
+      return
+    }
     const body = { id: row.id, ...pending.current }
     pending.current = {}
     setSaveState('kaydediliyor')
     const r = await fetch('/api/rover/proje', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
     setSaveState(r?.ok ? 'kaydedildi' : 'hata')
-  }, [row, locked])
+  }, [row, locked, demoKey])
   const queue = useCallback((p: { data?: RoverData; report?: RoverReport }) => {
     if (locked) return
     pending.current = { ...pending.current, ...p }
@@ -121,13 +144,19 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
 
   // Rover + IDE'de çözülebilen görev: yazılım adımı gerçek Arduino C++ (derleme + sanal Arduino); ayrı simülasyon adımı yok.
   const ide = kit.id === 'rover' && isArenaKind(task.kind)
-  const steps = ide ? STEPS.filter((s) => s.id !== 'simulasyon').map((s) => (s.id === 'yazilim' ? { ...s, icon: '💻' } : s)) : STEPS
+  const steps = (ide ? STEPS.filter((s) => s.id !== 'simulasyon').map((s) => (s.id === 'yazilim' ? { ...s, icon: '💻' } : s)) : STEPS).filter((s) => !demo || s.id !== 'teslim')
 
   const stepDone: Record<Step, boolean> = {
     mekanik: montajDone, elektronik: wiring.driveOk && wiringOk === wiring.checks.length, yazilim: ide ? !!data.sketch : !!data.code,
     simulasyon: !!lastTask && lastTask.done === lastTask.total, rapor: REPORT_SECTIONS.every((s) => (report.sections[s.id] ?? '').trim().length >= 40),
     teslim: row.status !== 'taslak' && row.status !== 'iade',
   }
+
+  // Rover: adımlar sırayla açılır; önceki adım bitmeden sonrakine geçilmez. Öğretmen ve teslim edilmiş proje her adımı görür.
+  const gated = kit.id === 'rover' && !teacher && !locked && !demo
+  const firstOpen = steps.findIndex((s) => !stepDone[s.id])
+  const reachable = (i: number) => !gated || firstOpen === -1 || i <= firstOpen
+  const blocker = gated && firstOpen >= 0 && firstOpen < steps.length - 1 ? steps[firstOpen] : null
 
   return (
     <div className="rv-proje" data-testid="rover-proje">
@@ -148,18 +177,21 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select></label>
           )}
-          {!teacher && !row.classId && <p className="rv-info">{L('Bir sınıfa katılmadığın için projeni teslim edemezsin; yine de çalışabilirsin.', 'You have not joined a class, so you cannot submit; you can still work.')}</p>}
+          {demo && <p className="rv-info" data-testid="rover-demo">{L('Deneme modu: giriş gerekmez. Çalışman yalnız bu tarayıcıda saklanır; teslim ve not yoktur, bütün adımlar açıktır.', 'Demo mode: no sign-in needed. Your work is kept only in this browser; there is no submission or grade, and every step is open.')}</p>}
+          {!demo && !teacher && !row.classId && <p className="rv-info">{L('Bir sınıfa katılmadığın için projeni teslim edemezsin; yine de çalışabilirsin.', 'You have not joined a class, so you cannot submit; you can still work.')}</p>}
           {row.feedback && <p className="rv-feedback">💬 <b>{L('Öğretmen notu', 'Teacher note')}:</b> {row.feedback}</p>}
         </div>
       </header>
 
       <nav className="rv-nav" aria-label={L('Proje adımları', 'Project steps')}>
         {steps.map((s, i) => (
-          <button key={s.id} className={`rv-stepbtn${step === s.id ? ' on' : ''}${stepDone[s.id] ? ' done' : ''}`} aria-current={step === s.id} onClick={() => setStep(s.id)} data-testid={`rover-step-${s.id}`}>
-            <span aria-hidden="true">{stepDone[s.id] ? '✓' : s.icon}</span> {i + 1}. {en ? s.en : s.tr}
+          <button key={s.id} className={`rv-stepbtn${step === s.id ? ' on' : ''}${stepDone[s.id] ? ' done' : ''}`} aria-current={step === s.id} onClick={() => setStep(s.id)} data-testid={`rover-step-${s.id}`}
+            disabled={!reachable(i)} title={!reachable(i) && blocker ? L(`Önce "${blocker.tr}" adımını tamamla`, `Finish "${blocker.en}" first`) : undefined}>
+            <span aria-hidden="true">{stepDone[s.id] ? '✓' : reachable(i) ? s.icon : '🔒'}</span> {i + 1}. {en ? s.en : s.tr}
           </button>
         ))}
       </nav>
+      {blocker && <p className="rv-info" data-testid="rover-step-gate">🔒 {L(`Sıradaki adımlar "${blocker.tr}" adımı tamamlanınca açılır.`, `The next steps open once "${blocker.en}" is complete.`)}</p>}
 
       {step === 'mekanik' && <MontajStep kit={kit} value={data.assembly} onChange={(a) => updData((d) => ({ ...d, assembly: a }))} en={en} locked={locked} />}
 

@@ -5,9 +5,9 @@ import * as THREE from 'three'
 import { createP3Stage } from '@/components/ml/projeler/stage3d'
 import type { Circuit, PartType, PinRef } from '@/lib/lab/contract'
 import { canAddWire } from '@/lib/lab/ops'
-import type { PartKind, Vec3 } from '@/lib/rover/bench3d'
-import { PIN_LOCAL, PLACES, defaultWireColor, nearestPin, partBounds, pinWorld, wirePath, wireStacks } from '@/lib/rover/wiring3d'
-import { buildPart } from './parts3d'
+import type { Vec3 } from '@/lib/rover/bench3d'
+import { BOARD, PART_SCALE, PIN_LOCAL, PLACES, defaultWireColor, labelDir, nearestPin, partBounds, pinWorld, wirePath, wireStacks } from '@/lib/rover/wiring3d'
+import { applyEnvironment, buildElectronic } from './parts3d'
 
 export interface WiringEvents {
   /** Bir pinden başka bir pine sürüklenip bırakıldı. */
@@ -30,7 +30,9 @@ export interface WiringApi {
 }
 
 const SCALE = 0.01
-const HIT_R = 5
+const HIT_R = 4
+/** Dupont başlığının boyu (tezgâh mm). */
+const PLUG = 15
 
 const std = (color: number, roughness = 0.55, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness })
 
@@ -43,64 +45,6 @@ function add(g: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.
   return m
 }
 const box = (g: THREE.Object3D, mat: THREE.Material, s: Vec3, p: Vec3) => add(g, new THREE.BoxGeometry(...s), mat, p)
-function cyl(g: THREE.Object3D, mat: THREE.Material, r: number, h: number, p: Vec3, axis: 'x' | 'y' | 'z' = 'y') {
-  const geo = new THREE.CylinderGeometry(r, r, h, 20)
-  if (axis === 'x') geo.rotateZ(-Math.PI / 2)
-  if (axis === 'z') geo.rotateX(Math.PI / 2)
-  return add(g, geo, mat, p)
-}
-
-/** Kitin montaj modellerinden ölçeklenmiş olanlar: [model, ölçek, yükseltme (mm)]. */
-const KIT: Partial<Record<PartType, [PartKind, number, number]>> = {
-  uno: ['uno', 3, 0], l298n: ['l298n', 2.6, 0], battery: ['pil-yuva', 1.4, 0], dcmotor: ['tt-motor', 1.5, 0],
-  irobstacle: ['ir-cizgi', 2.2, 30], button: ['tampon', 2, 6], mpu6050: ['mpu6050', 2.6, 0], buzzer: ['buzzer', 2.4, 7],
-}
-
-/** Montajda ayrı modeli olmayan parçalar: sade ama tanınır. */
-function simplePart(type: PartType): THREE.Group {
-  const g = new THREE.Group()
-  if (type === 'servo') {
-    const blue = std(0x2563c9, 0.4), white = std(0xf1eee4)
-    box(g, blue, [30, 34, 22], [5, 17, 0])
-    box(g, blue, [40, 3, 22], [2, 26, 0])
-    cyl(g, blue, 9, 6, [11, 37, 0])
-    cyl(g, white, 4, 5, [11, 42, 0])
-    box(g, white, [8, 2.5, 36], [11, 45, 0])
-    box(g, std(0x16171a), [6, 7, 34], [-20, 4, 0])
-  } else if (type === 'hcsr04') {
-    const silver = std(0xc9ced6, 0.35, 0.6), black = std(0x16171a)
-    box(g, std(0x1f5fbf), [3, 34, 70], [3, 27, 0])
-    for (const z of [-19, 19]) {
-      cyl(g, silver, 13, 16, [12, 29, z], 'x')
-      cyl(g, black, 10, 1, [20.5, 29, z], 'x')
-    }
-    box(g, silver, [4, 5, 10], [5.5, 41, 0])
-    box(g, black, [6, 7, 44], [-19, 3, 0])
-  } else if (type === 'ldr') {
-    box(g, std(0xd8c29a), [26, 3, 18], [0, 1.5, 0])
-    cyl(g, std(0xd98a3a, 0.4), 8, 5, [0, 19, 0])
-    const trace = std(0x4a2a12, 0.7)
-    for (let i = -2; i <= 2; i++) box(g, trace, [1.2, 0.5, i % 2 === 0 ? 11 : 9], [i * 2.4, 21.8, 0])
-    const leg = std(0xc9ced6, 0.35, 0.7)
-    for (const x of [-4, 4]) cyl(g, leg, 0.9, 16, [x, 9, 0])
-    for (const x of [-7.5, 7.5]) box(g, leg, [7, 1.4, 1.4], [x, 10, 0])
-  } else if (type === 'resistor') {
-    const leg = std(0xc9ced6, 0.35, 0.7)
-    cyl(g, leg, 1, 44, [0, 10, 0], 'x')
-    cyl(g, std(0xd8c29a), 5.5, 22, [0, 10, 0], 'x')
-    ;[0x7c3f12, 0x111827, 0x7c3f12, 0xd4a017].forEach((c, i) => cyl(g, std(c), 5.7, 2, [-7 + i * 4 + (i === 3 ? 2 : 0), 10, 0], 'x'))
-  } else if (type === 'led') {
-    const red = new THREE.MeshStandardMaterial({ color: 0xff4438, emissive: 0x4a0a05, roughness: 0.2, transparent: true, opacity: 0.85 })
-    cyl(g, red, 6, 10, [0, 21, 0])
-    add(g, new THREE.SphereGeometry(6, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), red, [0, 26, 0])
-    cyl(g, red, 7, 2, [0, 16, 0])
-    const leg = std(0xc9ced6, 0.35, 0.7)
-    for (const x of [-3, 3]) cyl(g, leg, 0.9, 9, [x, 12, 0])
-    for (const x of [-6, 6]) box(g, leg, [7, 1.4, 1.4], [x, 8.5, 0])
-  }
-  return g
-}
-
 /** Yazı dokusu: düz duran etiket (w×h mm). */
 function textPlane(text: string, h: number, color: string, background: string | null): THREE.Mesh {
   const c = document.createElement('canvas')
@@ -126,20 +70,21 @@ const refEq = (a: PinRef | null, b: PinRef | null) => a?.part === b?.part && a?.
 export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
   const stage = createP3Stage(host, { background: 0xf3efe6, shadows: true })
   const { scene, camera, controls, renderer } = stage
+  const disposeEnv = applyEnvironment(renderer, scene)
   const el = renderer.domElement
   controls.minDistance = 1.2
   controls.maxDistance = 14
   controls.enablePan = true
   // dar kutuda bütün tezgâh görünsün diye kamera en-boy oranına göre uzaklaşır
-  const home = () => { const f = Math.max(1, 1.45 / (Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight))); stage.view([0, 5.7 * f, 3.3 * f], [0, 0, 0.32]) }
+  const home = () => { const f = Math.max(1, 1.45 / (Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight))); stage.view([0, 6.7 * f, 4.1 * f], [0, 0, 0.35]) }
   home()
 
   const root = new THREE.Group()
   root.scale.setScalar(SCALE)
   scene.add(root)
-  const table = add(root, new THREE.PlaneGeometry(6000, 6000), std(0xefe9dc, 1), [0, -12, 0])
+  const table = add(root, new THREE.PlaneGeometry(6000, 6000), std(0xefe9dc, 1), [0, -7, 0])
   table.rotation.x = -Math.PI / 2; table.castShadow = false
-  box(root, std(0x2f6f57, 0.9), [700, 6, 480], [0, -9, 0])
+  box(root, std(0x2f6f57, 0.9), [BOARD.w, 6, BOARD.d], [0, -3, 0])
 
   const tip = document.createElement('div')
   tip.className = 'rv-wtip'
@@ -148,10 +93,6 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
 
   // ---------- parçalar ve pinler ----------
   const hitMat = new THREE.MeshBasicMaterial({ visible: false })
-  const brass = std(0xc9a227, 0.35, 0.8)
-  const socket = std(0x16171a)
-  const pinGeo = new THREE.CylinderGeometry(1.7, 1.7, 7, 12)
-  const baseGeo = new THREE.BoxGeometry(6.5, 4, 6.5)
   const hitGeo = new THREE.SphereGeometry(HIT_R, 10, 8)
   const hits: THREE.Mesh[] = []
   const pins = new Map<string, { ref: PinRef; pos: THREE.Vector3 }>()
@@ -162,44 +103,41 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
       const local = PIN_LOCAL[part.type]
       if (!place || !local || place.type !== part.type) continue
       const g = new THREE.Group()
-      g.position.set(place.x, -6, place.z)
+      g.position.set(place.x, 0, place.z)
       g.rotation.y = place.rotY
-      const kit = KIT[part.type]
-      const model = kit ? buildPart(kit[0]) : simplePart(part.type)
-      if (kit) { model.scale.setScalar(kit[1]); model.position.y = kit[2] }
-      // pinler tezgâh yüzeyine göre yerleştiği için model de aynı hizada
-      model.position.y += 6
+      // LED seri direnci 330 Ω, LDR gerilim bölücüleri 10 kΩ (renk bantları buna göre)
+      const model = buildElectronic(part.type, part.id === 'dirLed' ? 330 : 10_000)!
+      model.scale.setScalar(PART_SCALE[part.type]!)
       g.add(model)
       for (const [pin, [x, y, z]] of Object.entries(local)) {
         const ref = { part: part.id, pin }
-        add(g, pinGeo, brass, [x, y + 6 - 3.5, z])
-        add(g, baseGeo, socket, [x, y + 6 - 8, z])
         const hit = new THREE.Mesh(hitGeo, hitMat)
-        hit.position.set(x, y + 6, z)
+        hit.position.set(x, y, z)
         hit.userData.pin = keyOf(ref)
         g.add(hit)
         hits.push(hit)
         const w = pinWorld(part.id, pin)!
         pins.set(keyOf(ref), { ref, pos: new THREE.Vector3(...w) })
-        // pin adı: pin sırasına dik yönde; içe (parça ortasına); L298N ve servoda gövde kapatmasın diye dışa
-        const all = Object.values(local)
-        const alongX = all.filter((q) => q[2] === z).length, alongZ = all.filter((q) => q[0] === x).length
-        const onZ = alongX > alongZ || (alongX === alongZ && Math.abs(z) > Math.abs(x))
-        const text = textPlane(pin, 5.2, '#ffffff', 'rgba(17,24,39,.82)')
+        // pin adı parçanın dışına doğru; küçük parçalarda pinin önüne düz
+        const flat = part.type === 'ldr' || part.type === 'resistor' || part.type === 'led' || part.type === 'buzzer'
+        const text = textPlane(pin, 6.4, '#ffffff', 'rgba(17,24,39,.85)')
         const len = (text.geometry as THREE.PlaneGeometry).parameters.width
-        const side = part.type === 'l298n' || part.type === 'servo' ? 1 : -1
-        // iki uçlu parçalarda (z = 0) ad pinin önüne düz yazılır
-        if (onZ && z === 0) text.position.set(x, y + 6 - 5.8, 9)
-        else if (onZ) {
-          text.position.set(x, y + 6 - 1, z + side * Math.sign(z) * (4.5 + len / 2))
-          text.rotation.y = Math.PI / 2
-        } else text.position.set(x + side * Math.sign(x) * (4.5 + len / 2), y + 6 - 1, z)
+        const [dx, dz] = labelDir(part.type, pin)
+        if (flat) text.position.set(x, 1, z + 12)
+        else {
+          // vidalı klemens gövdesi adı örtmesin
+          const terminal = part.type === 'l298n' && !/^(IN|EN)/.test(pin)
+          const off = (terminal ? 15 : 5.5) + len / 2
+          text.position.set(x + dx * off, y - 1, z + dz * off)
+          // z yönündekiler yana yatık: komşu pinin adıyla çakışmaz
+          if (dz) text.rotation.y = Math.PI / 2
+        }
         g.add(text)
       }
       root.add(g)
       const [minX, maxX, , maxZ] = partBounds(part.id)!
-      const name = textPlane(ev.partName(part.id), 11, '#ffffff', null)
-      name.position.set((minX + maxX) / 2, -5.6, maxZ + 8)
+      const name = textPlane(ev.partName(part.id), 12, '#ffffff', null)
+      name.position.set((minX + maxX) / 2, 0.6, maxZ + 8)
       root.add(name)
     }
   }
@@ -220,6 +158,25 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
     for (const o of [...g.children]) { (o as THREE.Mesh).geometry.dispose(); g.remove(o) }
   }
 
+  // kablo uçlarındaki siyah dupont başlıkları: hepsi tek çizim çağrısı
+  const plugGeo = new THREE.BoxGeometry(6.4, PLUG, 6.4).translate(0, PLUG / 2 - 2, 0)
+  const plugMat = std(0x141518, 0.45)
+  let plugs: THREE.InstancedMesh | null = null
+  const UP = new THREE.Vector3(0, 1, 0)
+  function drawPlugs(ends: Array<[Vec3, Vec3]>) {
+    if (plugs) { root.remove(plugs); plugs.dispose(); plugs = null }
+    if (!ends.length) return
+    plugs = new THREE.InstancedMesh(plugGeo, plugMat, ends.length)
+    plugs.castShadow = true
+    const q = new THREE.Quaternion(), m = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1)
+    ends.forEach(([at, to], i) => {
+      const from = new THREE.Vector3(...at)
+      q.setFromUnitVectors(UP, new THREE.Vector3(...to).sub(from).normalize())
+      plugs!.setMatrixAt(i, m.compose(from, q, one))
+    })
+    root.add(plugs)
+  }
+
   let circuit: Circuit = { parts: [], wires: [] }
   let selected: string | null = null, drawn = '', built = false, locked = false
   let wireHits: THREE.Mesh[] = []
@@ -228,10 +185,12 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
     clearGroup(wireRoot)
     wireHits = []
     const stacks = wireStacks(circuit.wires)
+    const ends: Array<[Vec3, Vec3]> = []
     circuit.wires.forEach((w, i) => {
       const a = pinWorld(w.a.part, w.a.pin), b = pinWorld(w.b.part, w.b.pin)
       if (!a || !b) return
       const path = wirePath(a, b, ...stacks[i])
+      ends.push([a, path[1]], [b, path[3]])
       const sel = w.id === selected
       add(wireRoot, tube(path, sel ? 2.8 : 1.9), wireMat(w.color ?? defaultWireColor(circuit, w.a, w.b)), [0, 0, 0])
       if (sel) add(wireRoot, tube(path, 5), glowMat, [0, 0, 0]).castShadow = false
@@ -239,6 +198,7 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
       hit.userData.wire = w.id
       wireHits.push(hit)
     })
+    drawPlugs(ends)
   }
 
   // ---------- sürükleme ----------
@@ -390,6 +350,9 @@ export function mountWiring(host: HTMLElement, ev: WiringEvents): WiringApi {
       el.removeEventListener('pointercancel', cancel)
       el.removeEventListener('pointerleave', leave)
       tip.remove()
+      plugs?.dispose()
+      plugGeo.dispose()
+      disposeEnv()
       // sahnede o an olmayan paylaşılan kaynaklar; gerisini stage.dispose temizler
       for (const m of wireMats.values()) m.dispose()
       glowMat.dispose(); hitMat.dispose()

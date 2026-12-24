@@ -4,7 +4,7 @@
 // "Resmi deneme" de buradadır: sonuç projeye kaydedilir, öğretmen ve rapor bunu görür.
 import { useMemo, useRef, useState } from 'react'
 import { ArenaEditor } from '@/components/arena/arena-editor'
-import { roverArenaGoals, roverArenaScene, roverSkeleton } from '@/lib/rover/arena-task'
+import { roverArenaGoals, roverArenaScene } from '@/lib/rover/arena-task'
 import type { RoverPins, ScenarioResult, WiringResult } from '@/lib/rover/contract'
 import type { RoverMission } from '@/lib/rover/missions'
 
@@ -13,7 +13,7 @@ interface Props {
   mission: RoverMission
   wiring: WiringResult
   pins: RoverPins
-  /** Sunucudaki kod; yoksa başlangıç iskeleti gösterilir. */
+  /** Sunucudaki kod; yoksa boş Arduino taslağı gösterilir. */
   sketch: string | null
   locked: boolean
   results: ScenarioResult[]
@@ -21,19 +21,21 @@ interface Props {
   onResult: (r: ScenarioResult) => void
 }
 
+/** Arduino IDE'nin yeni taslağı: kodun tamamını öğrenci yazar (pinler de dahil; pin haritası elektronik adımında). */
+export const BLANK_SKETCH = 'void setup() {\n  \n}\n\nvoid loop() {\n  \n}\n'
+
 interface Last { status: Array<{ id: string; text: string; done: boolean }>; timeS: number; collisions: number }
 
-export function RoverIde({ en, mission, wiring, pins, sketch, locked, results, onSketch, onResult }: Props) {
+export function RoverIde({ en, mission, wiring, sketch, locked, results, onSketch, onResult }: Props) {
   const L = (tr: string, e: string) => (en ? e : tr)
   // kablolama her çizimde yeni nesne olabilir: içerik değişmedikçe sahne aynı kalmalı (yoksa editör sıfırlanır)
   const wkey = JSON.stringify([wiring.pins, wiring.sensors, wiring.invertL, wiring.invertR, wiring.checks.map((c) => c.ok)])
   /* eslint-disable react-hooks/exhaustive-deps */
   const scene = useMemo(() => roverArenaScene(mission, wiring, en), [mission, wkey, en])
   const goals = useMemo(() => roverArenaGoals(mission, en), [mission, en])
-  const skeleton = useMemo(() => roverSkeleton(mission, pins, en), [mission, wkey, en])
   /* eslint-enable react-hooks/exhaustive-deps */
   const [resetKey, setResetKey] = useState(0)
-  const initial = useRef(sketch ?? skeleton)
+  const initial = useRef(sketch ?? BLANK_SKETCH)
   const current = useRef(initial.current)
   const [last, setLast] = useState<Last | null>(null)
   const mine = results.filter((r) => r.missionId === mission.id)
@@ -56,9 +58,9 @@ export function RoverIde({ en, mission, wiring, pins, sketch, locked, results, o
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   const reset = () => {
-    if (!window.confirm(L('Yazdığın kod silinir ve başlangıç kodu (güncel pinlerinle) yeniden gelir. Emin misin?', 'Your code will be replaced by the starter code (with your current pins). Are you sure?'))) return
-    initial.current = skeleton; current.current = skeleton
-    onSketch(skeleton)
+    if (!window.confirm(L('Yazdığın kod silinir ve boş taslak gelir. Emin misin?', 'Your code will be deleted and replaced by an empty sketch. Are you sure?'))) return
+    initial.current = BLANK_SKETCH; current.current = BLANK_SKETCH
+    onSketch(BLANK_SKETCH)
     setResetKey((k) => k + 1)
   }
 
@@ -72,7 +74,7 @@ export function RoverIde({ en, mission, wiring, pins, sketch, locked, results, o
         onCodeChange={(c) => { current.current = c; onSketch(c) }} official={official} />
       <div className="rv-picker">
         <button type="button" onClick={download} data-testid="rover-ino-download">⬇ {L('rover.ino indir', 'Download rover.ino')}</button>
-        {!locked && <button type="button" onClick={reset} data-testid="rover-ino-reset">↺ {L('Başlangıç koduna dön', 'Back to starter code')}</button>}
+        {!locked && <button type="button" onClick={reset} data-testid="rover-ino-reset">↺ {L('Kodu temizle', 'Clear code')}</button>}
       </div>
       {last && (
         <div className="rv-result" data-testid="rover-official-result">

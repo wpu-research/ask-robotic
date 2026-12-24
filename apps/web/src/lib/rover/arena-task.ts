@@ -76,7 +76,7 @@ export function roverArenaScene(m: RoverMission, w: WiringResult, en = false): R
   return {
     kind: 'rover', id: m.id, title: en ? m.en.title : m.title, width: s.width, height: s.height,
     walls: s.walls, lines: s.lines, lineWidth: s.lineWidth, patches: s.patches, lamp: s.lamp, pose: s.pose, zones,
-    sensors: hw.sensors, hardware: hw.hardware,
+    sensors: hw.sensors, hardware: hw.hardware, model: 'rover-kit',
     // deadband 0: güç ile hız doğru orantılı (kodda "git" süreyle yol tahmin eder: tam hızda ~34 cm/sn)
     extra: { wheelBase: prof.wheelBase, wheelRadius: prof.wheelDiameter / 2, radius: prof.radius, maxOmega: (prof.maxDegPerS * Math.PI) / 180, tau: prof.tauS, deadband: 0 },
     timeLimitS: Math.round(m.runMs / 1000),

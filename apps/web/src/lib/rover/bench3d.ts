@@ -80,10 +80,11 @@ export const SEATS: Record<SlotId, Seat> = {
   'ldr-sag': S('ldr', 'ldr', [114, U, 60], 0, [-315, 205]),
   'buzzer-arka': S('buzzer', 'buzzer', [-112, U, 60], 0, [-280, 205]),
 
-  // Alt yüze takılanlar: yerel başlangıç parçanın üst yüzüdür, gövde aşağı sarkar. Matta ters (sensör yukarı) durmaz, düz yatar.
-  'cizgi-sol': S('ir-cizgi', 'cizgi', [100, UNDER, -30], 0, [-240, 205], 0, 14),
-  'cizgi-sag': S('ir-cizgi', 'cizgi', [100, UNDER, 30], 0, [-195, 205], 0, 14),
-  'renk-orta': S('tcs34725', 'renk', [0, UNDER, 0], 0, [-150, 205], 0, 8),
+  // Alt yüze takılanlar: yerel başlangıç parçanın üst yüzüdür, gövde aşağı sarkar. Matta ters çevrili durur (bileşenler
+  // yukarıda, tanınsın diye); yuvaya takılırken alta döner.
+  'cizgi-sol': S('ir-cizgi', 'cizgi', [100, UNDER, -30], 0, [-240, 205], 0, 0, PI),
+  'cizgi-sag': S('ir-cizgi', 'cizgi', [100, UNDER, 30], 0, [-195, 205], 0, 0, PI),
+  'renk-orta': S('tcs34725', 'renk', [0, UNDER, 0], 0, [-150, 205], 0, 0, PI),
   'tampon-on': S('tampon', 'tampon', [118, 0, 0], 0, [-105, 205]),
 }
 

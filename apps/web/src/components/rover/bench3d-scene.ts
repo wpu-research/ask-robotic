@@ -6,7 +6,7 @@ import { createP3Stage } from '@/components/ml/projeler/stage3d'
 import type { SlotId } from '@/lib/rover/assembly'
 import type { AssemblyStepId } from '@/lib/rover/contract'
 import { ASSEMBLY_AT, DIM, SEATS, SLOT_IDS, STEP_ORDER, bodyLift, nearestSlot, openSlots, slotsOf, type Seat } from '@/lib/rover/bench3d'
-import { PART_BOX, buildPart } from './parts3d'
+import { PART_BOX, applyEnvironment, buildPart } from './parts3d'
 
 export interface BenchEvents {
   /** Parça `target` yuvasına bırakıldı (yakında yuva yoksa null). true dönerse parça oraya oturur, yoksa mata geri döner. */
@@ -101,6 +101,7 @@ function boxOf(kind: Seat['kind'], pad = 0, minSize = 0) {
 export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
   const stage = createP3Stage(host, { background: 0xf3efe6, shadows: true })
   const { scene, camera, controls, renderer } = stage
+  const disposeEnv = applyEnvironment(renderer, scene)
   const el = renderer.domElement
   controls.minDistance = 1.2
   controls.maxDistance = 14
@@ -337,6 +338,7 @@ export function mountBench(host: HTMLElement, ev: BenchEvents): BenchApi {
       el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', up)
       el.removeEventListener('pointercancel', up)
+      disposeEnv()
       stage.dispose()
     },
   }

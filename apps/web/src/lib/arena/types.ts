@@ -55,6 +55,8 @@ export interface RoverScene {
   lamp?: { x: number; y: number }
   pose: Pose
   sensors: SceneSensors
+  /** 3B görünümde robot: verilmezse genel gezgin, 'rover-kit' öğrencinin kurduğu 4 tekerli rover. */
+  model?: 'rover-kit'
   /** Robot fiziği ayarları (gain, noiseCm, seed, deadband, gyroBiasDps…). */
   extra?: Partial<Pick<RoverConfig, 'gain' | 'noiseCm' | 'seed' | 'deadband' | 'wheelBase' | 'wheelRadius' | 'radius' | 'maxOmega' | 'tau' | 'slots' | 'gyroBiasDps' | 'gyroNoiseDps'>>
   /** Standart pinlerin yerine geçen donanım (rover projesi: pinler öğrencinin kablolamasından gelir). `lineDigital[i]`: i. çizgi sensörünün

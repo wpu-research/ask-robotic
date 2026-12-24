@@ -11,78 +11,115 @@ const PI = Math.PI
 
 /** wiring.ts LAYOUT'taki parça kimlikleri. */
 export const PLACES: Record<string, Place> = {
-  uno: P('uno', -70, 0, 'Arduino Uno', 'Arduino Uno'),
-  surucu: P('l298n', 125, 0, 'L298N sürücü', 'L298N driver'),
-  pil: P('battery', -262, 0, 'Pil', 'Battery', PI),
-  motorSolOn: P('dcmotor', 190, -180, 'Sol ön motor', 'Front left motor'),
-  motorSagOn: P('dcmotor', 190, 180, 'Sağ ön motor', 'Front right motor'),
-  motorSolArka: P('dcmotor', -240, -180, 'Sol arka motor', 'Rear left motor', PI),
-  motorSagArka: P('dcmotor', -240, 180, 'Sağ arka motor', 'Rear right motor', PI),
-  mesafe: P('hcsr04', 265, -50, 'Mesafe sensörü', 'Distance sensor'),
-  servo: P('servo', 265, 30, 'Servo', 'Servo'),
-  tampon: P('button', 262, 80, 'Tampon', 'Bumper'),
-  cizgiSol: P('irobstacle', 275, -125, 'Sol çizgi', 'Left line'),
-  cizgiSag: P('irobstacle', 275, 125, 'Sağ çizgi', 'Right line'),
-  buzzer: P('buzzer', -115, -165, 'Buzzer', 'Buzzer'),
-  led: P('led', -60, -165, 'LED', 'LED'),
-  dirLed: P('resistor', -5, -165, 'LED direnci', 'LED resistor'),
-  ldrSol: P('ldr', 45, -165, 'Sol LDR', 'Left LDR'),
-  dirSol: P('resistor', 90, -165, 'Sol direnç', 'Left resistor', PI / 2),
-  imu: P('mpu6050', -90, 165, 'MPU6050', 'MPU6050'),
-  ldrSag: P('ldr', 45, 165, 'Sağ LDR', 'Right LDR'),
-  dirSag: P('resistor', 90, 165, 'Sağ direnç', 'Right resistor', PI / 2),
+  uno: P('uno', -95, 0, 'Arduino Uno', 'Arduino Uno'),
+  surucu: P('l298n', 155, 0, 'L298N sürücü', 'L298N driver'),
+  pil: P('battery', -325, 0, 'Pil', 'Battery', PI),
+  motorSolOn: P('dcmotor', 228, -215, 'Sol ön motor', 'Front left motor'),
+  motorSagOn: P('dcmotor', 228, 215, 'Sağ ön motor', 'Front right motor'),
+  motorSolArka: P('dcmotor', -285, -215, 'Sol arka motor', 'Rear left motor', PI),
+  motorSagArka: P('dcmotor', -285, 215, 'Sağ arka motor', 'Rear right motor', PI),
+  mesafe: P('hcsr04', 335, -105, 'Mesafe sensörü', 'Distance sensor', PI / 2),
+  servo: P('servo', 350, 20, 'Servo', 'Servo'),
+  tampon: P('button', 345, 115, 'Tampon', 'Bumper'),
+  cizgiSol: P('irobstacle', 345, -220, 'Sol çizgi', 'Left line'),
+  cizgiSag: P('irobstacle', 345, 215, 'Sağ çizgi', 'Right line'),
+  buzzer: P('buzzer', -128, -215, 'Buzzer', 'Buzzer'),
+  led: P('led', -72, -215, 'LED', 'LED'),
+  dirLed: P('resistor', -18, -215, 'LED direnci', 'LED resistor'),
+  ldrSol: P('ldr', 36, -215, 'Sol LDR', 'Left LDR'),
+  dirSol: P('resistor', 88, -215, 'Sol direnç', 'Left resistor', PI / 2),
+  imu: P('mpu6050', -100, 220, 'MPU6050', 'MPU6050'),
+  ldrSag: P('ldr', 36, 215, 'Sağ LDR', 'Right LDR'),
+  dirSag: P('resistor', 88, 215, 'Sağ direnç', 'Right resistor', PI / 2),
 }
+
+/** Kablolama tezgâhının boyu (mm). */
+export const BOARD = { w: 860, d: 560 }
 
 type Pins = Record<string, Vec3>
 
-/** `names` sırasıyla, x boyunca ya da z boyunca eşit aralıklı pin sırası. */
-function row(names: string[], axis: 'x' | 'z', from: number, to: number, y: number, other: number): Pins {
+/** Modellerin tezgâhtaki büyütmesi: pin aralığı en az 8 mm olsun, küçük parçalar tanınsın. */
+export const PART_SCALE: Partial<Record<PartType, number>> = {
+  uno: 3.6, l298n: 3.3, battery: 1.5, dcmotor: 1.6, servo: 3.2, hcsr04: 3.2, irobstacle: 3.3,
+  button: 2.4, ldr: 3, resistor: 3.5, mpu6050: 3.6, buzzer: 3, led: 3,
+}
+
+/** `names` sırasıyla, x ya da z boyunca `pitch` (mm) aralıklı pin sırası; ilki `from`. */
+function row(names: string[], axis: 'x' | 'z', from: number, y: number, other: number, pitch = 2.54): Pins {
   return Object.fromEntries(names.map((n, i) => {
-    const t = from + ((to - from) * i) / (names.length - 1)
+    const t = Math.round((from + i * pitch) * 100) / 100
     return [n, axis === 'x' ? [t, y, other] : [other, y, t]] as [string, Vec3]
   }))
 }
 
-/** Parça türüne göre pin uçları (parça-yerel). Pin adları packages/sim sözleşmesindeki PINS ile aynı. */
-export const PIN_LOCAL: Partial<Record<PartType, Pins>> = {
+/**
+ * Pin uçlarının GERÇEK parça üzerindeki yeri (mm, büyütülmemiş model çerçevesi). Modeller (components/rover/parts3d*)
+ * pin başlığını/klemensi/bacağı buraya çizer, sahne de aynı sayıları büyütüp kullanır.
+ * Pin adları packages/sim sözleşmesindeki PINS ile aynı.
+ */
+export const PIN_MM: Partial<Record<PartType, Pins>> = {
   uno: {
-    // gerçek karttaki gibi: USB arkada, dijital sıra sol kenarda (D0 öne doğru), güç ve analog sağ kenarda
-    ...row(['D13', 'D12', 'D11', 'D10', 'D9', 'D8', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'D0'], 'x', -42, 96, 46, -72),
-    ...row(['VIN', 'GND3', 'GND2', 'GND', '5V', '3V3', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5'], 'x', -36, 96, 46, 72),
+    // UNO R3: USB -x'te, dijital sıra -z kenarında (D7-D8 arası geniş boşluk), güç ve analog +z kenarında
+    GND3: [-7.87, 14.1, -24.13],
+    ...row(['D13', 'D12', 'D11', 'D10', 'D9', 'D8'], 'x', -5.33, 14.1, -24.13),
+    ...row(['D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'D0'], 'x', 11.43, 14.1, -24.13),
+    ...row(['3V3', '5V', 'GND', 'GND2', 'VIN'], 'x', 1.27, 14.1, 24.13),
+    ...row(['A0', 'A1', 'A2', 'A3', 'A4', 'A5'], 'x', 16.51, 14.1, 24.13),
   },
   l298n: {
-    ...row(['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'], 'z', -27.5, 27.5, 38, -44),
-    ...row(['12V', 'GND', '5V'], 'z', -14, 14, 43, 46),
-    OUT1: [-27, 43, -46], OUT2: [1, 43, -46], OUT3: [-27, 43, 46], OUT4: [1, 43, 46],
+    // 12V-GND-5V vidalı klemensi ve ENA..ENB başlığı aynı kenarda; OUT klemensleri iki yanda
+    ...row(['12V', 'GND', '5V'], 'z', -12, 14.8, -17.5, 5),
+    ...row(['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'], 'z', 3.2, 12.6, -19),
+    OUT1: [-3, 14.8, -17.5], OUT2: [2, 14.8, -17.5], OUT3: [-3, 14.8, 17.5], OUT4: [2, 14.8, 17.5],
   },
-  battery: { '+': [-72, 22, -12], '-': [-72, 22, 12] },
-  dcmotor: { M1: [-84, 30, -14], M2: [-84, 30, 14] },
-  servo: row(['SIG', 'VCC', 'GND'], 'z', -12, 12, 12, -20),
-  hcsr04: row(['VCC', 'TRIG', 'ECHO', 'GND'], 'z', -16.5, 16.5, 10, -19),
-  irobstacle: row(['VCC', 'OUT', 'GND', 'AO'], 'z', -15, 15, 34, -31),
-  button: { A: [-14, 16, -12], B: [-14, 16, 12] },
-  ldr: { '1': [-11, 12, 0], '2': [11, 12, 0] },
-  resistor: { '1': [-22, 10, 0], '2': [22, 10, 0] },
-  mpu6050: row(['VCC', 'GND', 'SDA', 'SCL'], 'x', -16.5, 16.5, 27, -17),
-  buzzer: { '+': [-22, 9, 0], '-': [22, 9, 0] },
-  led: { A: [-9, 9, 0], K: [9, 9, 0] },
+  battery: { '+': [-48, 8, -5], '-': [-48, 8, 5] },
+  dcmotor: { M1: [-57.5, 11, -6], M2: [-57.5, 11, 6] },
+  // servonun kablosunun ucundaki 3'lü soket: turuncu (sinyal), kırmızı, kahverengi
+  servo: row(['SIG', 'VCC', 'GND'], 'z', -2.54, 4.5, -24),
+  // tezgâhta sırtüstü yatar, pinler alt kenardan dışarı: karta bakınca soldan sağa VCC TRIG ECHO GND
+  hcsr04: row(['VCC', 'TRIG', 'ECHO', 'GND'], 'z', -3.81, 2.8, -15),
+  irobstacle: row(['VCC', 'OUT', 'GND', 'AO'], 'z', -3.81, 10.1, -14),
+  button: { A: [-6, 5, -7], B: [-6, 5, 7] },
+  ldr: { '1': [-3.8, 4, 0], '2': [3.8, 4, 0] },
+  resistor: { '1': [-6.3, 3, 0], '2': [6.3, 3, 0] },
+  // GY-521 başlık sırası: VCC GND SCL SDA (sonra XDA XCL AD0 INT)
+  mpu6050: row(['VCC', 'GND', 'SCL', 'SDA'], 'x', -8.89, 12.1, -6.5),
+  buzzer: { '+': [-7.4, 2, 0], '-': [7.4, 2, 0] },
+  led: { A: [-3, 3, 0], K: [3, 3, 0] },
 }
 
-/** Parçanın tezgâhta kapladığı alan (yerel; model + pinler): [minX, maxX, minZ, maxZ]. */
+/** Parça türüne göre pin uçları (parça-yerel, tezgâh ölçeğinde). */
+export const PIN_LOCAL: Partial<Record<PartType, Pins>> = Object.fromEntries(
+  (Object.entries(PIN_MM) as Array<[PartType, Pins]>).map(([type, pins]) => {
+    const k = PART_SCALE[type]!
+    return [type, Object.fromEntries(Object.entries(pins).map(([n, [x, y, z]]) => [n, [x * k, y * k, z * k] as Vec3]))]
+  }),
+)
+
+/** Pin adının parça dışına doğru yazılacağı yön [x, z] (parça-yerel). */
+export function labelDir(type: PartType, pin: string): [number, number] {
+  const z = PIN_MM[type]?.[pin]?.[2] ?? 0
+  if (type === 'uno' || (type === 'l298n' && pin.startsWith('OUT'))) return [0, Math.sign(z)]
+  if (type === 'mpu6050') return [0, -1]
+  if (type === 'ldr' || type === 'resistor' || type === 'led' || type === 'buzzer') return [0, 1]
+  return [-1, 0]
+}
+
+/** Parçanın tezgâhta kapladığı alan (yerel; model + pinler + pin adları): [minX, maxX, minZ, maxZ]. */
 export const FOOTPRINT: Partial<Record<PartType, [number, number, number, number]>> = {
-  uno: [-104, 104, -81, 81],
-  l298n: [-56, 56, -56, 56],
-  battery: [-76, 55, -29, 37],
-  dcmotor: [-88, 16, -29, 29],
-  servo: [-24, 22, -20, 20],
-  hcsr04: [-23, 17, -36, 36],
-  irobstacle: [-36, 36, -20, 20],
-  button: [-18, 28, -23, 23],
-  ldr: [-15, 15, -11, 11],
-  resistor: [-26, 26, -7, 7],
-  mpu6050: [-28, 28, -22, 22],
-  buzzer: [-26, 26, -15, 15],
-  led: [-13, 13, -9, 9],
+  uno: [-142, 126, -114, 114],
+  l298n: [-96, 74, -94, 94],
+  battery: [-76, 60, -32, 40],
+  dcmotor: [-114, 20, -46, 46],
+  servo: [-108, 56, -26, 26],
+  hcsr04: [-76, 36, -74, 74],
+  irobstacle: [-72, 55, -26, 26],
+  button: [-34, 36, -26, 28],
+  ldr: [-16, 16, -12, 18],
+  resistor: [-28, 28, -7, 18],
+  mpu6050: [-40, 40, -48, 30],
+  buzzer: [-28, 28, -20, 20],
+  led: [-14, 14, -11, 18],
 }
 
 /** y ekseni etrafında dönüş (three.js ile aynı yön). */
@@ -121,19 +158,24 @@ export function wireStacks(wires: Circuit['wires']): Array<[number, number]> {
 }
 
 /**
- * İki uç arasında yukarı kavisli kablo yolu (kontrol noktaları). Uçlar pinlerin tam üstündedir;
- * `stackA/B` aynı pindeki sıra numarasıdır: her yeni kablo biraz yana ve yukarı sapar.
+ * İki uç arasında yukarı kavisli kablo yolu (kontrol noktaları). Uçlar pinlerin tam üstündedir; kavis yüksekliği
+ * kablo boyuyla artar, `stackA/B` aynı pindeki sıra numarasıdır: her yeni kablo yelpaze gibi yana ve yukarı açılır.
  */
 export function wirePath(a: Vec3, b: Vec3, stackA = 0, stackB = 0): Vec3[] {
-  const dist = Math.hypot(b[0] - a[0], b[2] - a[2])
-  const top = Math.max(a[1], b[1]) + 22 + Math.min(70, dist * 0.18) + (stackA + stackB) * 6
+  const dx = b[0] - a[0], dz = b[2] - a[2]
+  const dist = Math.hypot(dx, dz)
+  // uçlara bağlı sabit küçük sapma: yan yana giden kablolar aynı yükseklikte üst üste binmesin
+  const jitter = Math.abs(Math.round(a[0] * 3 + a[2] * 5 + b[0] * 7 + b[2])) % 6
+  const top = Math.max(a[1], b[1]) + 24 + Math.min(105, dist * 0.2) + jitter * 7 + (stackA + stackB) * 7
   const lift = (p: Vec3, n: number): Vec3 => {
-    const ang = n * 2.4, r = n ? 4.5 : 0
-    return [p[0] + Math.cos(ang) * r, p[1] + 16 + n * 6, p[2] + Math.sin(ang) * r]
+    const ang = n * 2.4, r = n ? 6 + n * 1.2 : 0
+    return [p[0] + Math.cos(ang) * r, p[1] + 20 + n * 4, p[2] + Math.sin(ang) * r]
   }
   const la = lift(a, stackA), lb = lift(b, stackB)
-  const spread = ((stackA + stackB) % 5) * 4
-  return [a, la, [(la[0] + lb[0]) / 2 + spread, top, (la[2] + lb[2]) / 2 + spread], lb, b]
+  // tepe noktası kablonun yanına kayar: aynı hattaki kablolar ayrışır
+  const bow = (jitter - 2.5) * Math.min(7, dist * 0.03) + ((stackA + stackB) % 5) * 4
+  const nx = dist ? -dz / dist : 1, nz = dist ? dx / dist : 0
+  return [a, la, [(la[0] + lb[0]) / 2 + nx * bow, top, (la[2] + lb[2]) / 2 + nz * bow], lb, b]
 }
 
 /** İşaretçiye en yakın pin. `points`: pinlerin ekran koordinatı (piksel); eşik dışındaysa null. */
