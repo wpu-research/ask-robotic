@@ -69,3 +69,13 @@
 .kit-slot-label { fill: var(--muted, #555); font-weight: 600; pointer-events: none; }
 .kit-slot-label[data-full] { fill: #fff; }
 .kit-bom li { display: block; line-height: 1.35; }
+
+/* 3B montaj tezgâhı */
+.rv-montaj:has(.rv-bench) { grid-template-columns: 180px minmax(0, 1fr) 220px; }
+.rv-bench { position: relative; width: 100%; height: clamp(380px, 64vh, 680px); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: #f3efe6; touch-action: none; }
+.rv-bench-reset { position: absolute; right: 8px; top: 8px; z-index: 1; width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 1.1rem; cursor: pointer; }
+.rv-benchbar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: .84rem; }
+.rv-benchbar .muted { flex: 1 1 260px; }
+.rv-inspect { margin: 0; padding: 8px 12px; border: 1px solid var(--brand); border-radius: var(--radius-sm); background: var(--brand-soft); font-size: .86rem; display: flex; gap: 8px; align-items: baseline; }
+.rv-x { margin-left: auto; border: 0; background: none; color: inherit; font-size: 1.1rem; cursor: pointer; }
+.rv-bom li[data-on] { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
