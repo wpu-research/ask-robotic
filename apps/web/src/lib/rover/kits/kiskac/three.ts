@@ -83,10 +83,10 @@ export const PLACES: Record<string, Place> = {
   pil: P('battery', -290, 0, 'Pil', 'Battery', PI),
   motorSol: P('dcmotor', -250, -190, 'Sol motor', 'Left motor', PI),
   motorSag: P('dcmotor', -250, 190, 'Sağ motor', 'Right motor', PI),
-  mesafe: P('hcsr04', 320, -150, 'Mesafe sensörü', 'Distance sensor', PI / 2),
-  servo: P('servo', 320, 130, 'Kıskaç servosu', 'Gripper servo'),
-  renk: P('irobstacle', 320, 40, 'Renk sensörü', 'Colour sensor'),
-  tampon: P('button', 310, 200, 'Tampon', 'Bumper'),
+  mesafe: P('hcsr04', 320, -105, 'Mesafe sensörü', 'Distance sensor', PI / 2),
+  servo: P('servo', 330, -215, 'Kıskaç servosu', 'Gripper servo'),
+  renk: P('irobstacle', 320, 50, 'Renk sensörü', 'Colour sensor'),
+  tampon: P('button', 310, 160, 'Tampon', 'Bumper'),
 }
 
 export const KISKAC_WIRING: KitWiring3D = {

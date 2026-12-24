@@ -11,7 +11,7 @@ const axleY = motorY + 11
 export const DIM_2WD = {
   len: 200, wid: 140, thick, wheelR,
   /** Arka tahrik milinin x'i, motor gövdesinin ve tekerin z'si. */
-  axleX: -65, motorZ: 47, wheelZ: 88,
+  axleX: -65, motorZ: 54, wheelZ: 87.2,
   motorY, axleY,
   /** Zemin (şasi çerçevesinde y). */
   ground: axleY - wheelR,

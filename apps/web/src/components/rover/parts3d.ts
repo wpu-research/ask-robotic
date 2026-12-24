@@ -122,7 +122,7 @@ export const PART_BOX: Record<MechKind, { min: [number, number, number]; max: [n
   'sarhos-teker-kisa': { min: [-19, -39, -13], max: [16, 4.5, 13] },
   'pil-yuva-alt': { min: [-49, -21, -20.5], max: [44.5, 0, 20.5] },
   'mesafe-braket': { min: [-12, 0, -22.5], max: [14, 22, 22.5] },
-  'kiskac-mek': { min: [-32, -34, -31], max: [70, 5.4, 31] },
+  'kiskac-mek': { min: [-32, -34.4, -33], max: [70.5, 5.4, 33] },
   'ir-renk': { min: [-2, -7, -16], max: [9.2, 11, 16] },
   buzzer: { min: [-6, -3, -6], max: [6, 9.7, 6] },
 }

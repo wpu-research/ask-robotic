@@ -106,7 +106,7 @@ export function mountBench(host: HTMLElement, ev: BenchEvents, kit: RobotKit): B
   controls.maxDistance = 14
   controls.enablePan = true
   // dar kutuda mat ve kurulum alanı birlikte görünsün diye kamera en-boy oranına göre uzaklaşır
-  const home = () => { const f = Math.max(1, 1.6 / (Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight))); stage.view([0.2, 5.6 * f, 6.0 * f], [0.2, 0, 0.3]) }
+  const home = () => { const f = Math.max(1, 1.6 / (Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight))); const k = f * Math.max(0.75, bench.mat.w / 820); stage.view([0, 5.6 * k, 6.0 * k], [0, 0, 0.3 * k]) }
   home()
 
   const root = new THREE.Group()

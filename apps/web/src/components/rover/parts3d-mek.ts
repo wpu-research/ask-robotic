@@ -40,7 +40,7 @@ function deck(g: THREE.Group, key: string, slots: () => THREE.Path[]) {
 export function deckAlt(g: THREE.Group) {
   deck(g, 'deck-alt', () => {
     const holes = [rectHole(0, 0, 60, 10)]
-    for (const x of [-72, -58, 58, 72]) for (const z of [-64, -40, 40, 64]) holes.push(rectHole(x, z, 12, 3))
+    for (const x of [-72, -58, 58, 72]) for (const z of [-70.2, -47.8, 47.8, 70.2]) holes.push(rectHole(x, z, 12, 3))
     return holes
   })
 }
@@ -89,6 +89,7 @@ export function sarhosTeker(g: THREE.Group, drop: number = DIM_2WD.casterDrop) {
   const [hx, hz] = DIM_2WD.casterHole, r = 12.5, axle = r - drop, trail = -6
   for (const x of [-hx, hx]) for (const z of [-hz, hz]) {
     cyl(g, M.brass, 2.8, 12, [x, -6, z], 'y', 6)
+    cyl(g, M.silver, 1.5, DIM_2WD.thick, [x, DIM_2WD.thick / 2, z], 'y', 12)
     cyl(g, M.silver, 2.7, 1.5, [x, DIM_2WD.thick + 0.75, z], 'y', 16)
   }
   box(g, M.steel, [32, 2, 26], [0, -13, 0])
