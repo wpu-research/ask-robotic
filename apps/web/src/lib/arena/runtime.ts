@@ -69,6 +69,7 @@ export function roverConfigFor(scene: RoverScene, arena: Arena): RoverConfig {
     bumpers: s.bumpers ? { left: 2, right: 3 } : undefined,
     imu: s.imu,
     ...scene.extra,
+    ...(scene.hardware ? { motors: scene.hardware.motors ?? STD_MOTORS, encoders: scene.hardware.encoders, ultrasonic: scene.hardware.ultrasonic, lineSensors: scene.hardware.lineSensors, bumpers: scene.hardware.bumpers } : {}),
   }
 }
 
@@ -91,9 +92,15 @@ function createRoverRuntime(hex: string, scene: RoverScene): ArenaRuntime {
   const sim = new Sim(hex)
   const arena = buildArena(scene)
   const moverIdx = (scene.movers ?? []).map((m) => { arena.walls.push([...m.wall] as Wall); return arena.walls.length - 1 })
-  const rover = sim.rover(roverConfigFor(scene, arena))
+  const cfg = roverConfigFor(scene, arena)
+  const rover = sim.rover(cfg)
   const bytes = new ByteQueue()
-  const servo = scene.sensors.ultrasonic ? servoReader(sim, STD_ULTRASONIC.servo) : () => 90
+  const servo = cfg.ultrasonic?.servo !== undefined ? servoReader(sim, cfg.ultrasonic.servo as number) : () => 90
+  // buzzer: tone() pini kare dalgayla sürer; 60 ms'den uzun sessizlikten sonraki ilk kenar yeni bir bip sayılır
+  let beeps = 0, lastBuzz = -Infinity
+  const buzzer = scene.hardware?.buzzer
+  if (buzzer !== undefined) sim.onPin(buzzer, (high) => { if (!high) return; const t = sim.nowMs(); if (t - lastBuzz > 60) beeps++; lastBuzz = t })
+  const lineDigital = scene.hardware?.lineDigital ?? []
   const P = rover.params
   const s = rover.state
   const lostHold = scene.lostHoldMs ?? 250
@@ -145,6 +152,7 @@ function createRoverRuntime(hex: string, scene: RoverScene): ArenaRuntime {
     turned += Math.abs(om) * (dtMs / 1000) * DEG; headChange += om * (dtMs / 1000) * DEG
     // çizgi
     const sens = P.lineSensors ?? []
+    lineDigital.forEach((pin, i) => { if (sens[i]) sim.drive(pin, !!sens[i].on) })
     if (sens.length) {
       const on = sens.some((x) => x.on)
       if (on) { lineSeen = true; offMs = 0; lostCounted = false }
@@ -193,10 +201,10 @@ function createRoverRuntime(hex: string, scene: RoverScene): ArenaRuntime {
   }
 
   const snapshot = (): RoverSnapshot => ({
-    kind: 'rover', timeS: sim.nowMs() / 1000, x: s.x, y: s.y, theta: s.theta, thetaDeg: wrapPi(s.theta) * DEG,
+    kind: 'rover', beeps, timeS: sim.nowMs() / 1000, x: s.x, y: s.y, theta: s.theta, thetaDeg: wrapPi(s.theta) * DEG,
     v, omega: om, distanceM: s.distanceM, coverCells: cells.size, turnedDeg: turned, headingChangeDeg: headChange, ticksL: s.ticksL, ticksR: s.ticksR, wL: s.wL, wR: s.wR, frontCm: s.frontCm, frontTrueCm: frontTrue, minFrontTrueCm: minFrontTrue,
     collided: s.collided, collisions,
-    line: (P.lineSensors ?? []).map((x) => ({ pin: Number(x.pin), on: !!x.on, adc: x.on ? 860 : 164, x: x.x ?? 0.07, y: x.y ?? 0 })),
+    line: (P.lineSensors ?? []).map((x) => ({ pin: typeof x.pin === 'number' ? x.pin : Number(String(x.pin).replace(/\D/g, '')), on: !!x.on, adc: x.on ? 860 : 164, x: x.x ?? 0.07, y: x.y ?? 0 })),
     onLine: (P.lineSensors ?? []).some((x) => x.on), lineExits, offLineMs: offMs, totalOffLineMs: totalOff, longestOffLineMs: longestOff,
     bumperL: P.bumpers?.left !== undefined && !sim.read(P.bumpers.left), bumperR: P.bumpers?.right !== undefined && !sim.read(P.bumpers.right),
     minClearanceM: minClear, visited: new Set(visited), inZone: new Set(inZone), finishedAtS: finishedAt,

@@ -49,6 +49,9 @@ export interface RoverScene {
   sensors: SceneSensors
   /** Robot fiziği ayarları (gain, noiseCm, seed, deadband, gyroBiasDps…). */
   extra?: Partial<Pick<RoverConfig, 'gain' | 'noiseCm' | 'seed' | 'deadband' | 'wheelBase' | 'wheelRadius' | 'radius' | 'maxOmega' | 'tau' | 'slots' | 'gyroBiasDps' | 'gyroNoiseDps'>>
+  /** Standart pinlerin yerine geçen donanım (rover projesi: pinler öğrencinin kablolamasından gelir). `lineDigital[i]`: i. çizgi sensörünün
+   *  durumu bu dijital pine de yansıtılır (analog kanala bağlı modül `digitalRead` ile de okunabilsin). `buzzer`: bip sayacı bu pini dinler. */
+  hardware?: Partial<Pick<RoverConfig, 'motors' | 'ultrasonic' | 'lineSensors' | 'bumpers' | 'encoders'>> & { lineDigital?: Array<number | string>; buzzer?: number | string }
   zones: Zone[]
   /** Zamana bağlı hareket eden duvar parçaları (ör. takip edilecek hedef tahtası). Konum = wall + doğrusal ara değerli (dx, dy). */
   movers?: Mover[]
@@ -127,6 +130,8 @@ export interface LineSensorReading { pin: number; on: boolean; adc: number; x: n
 /** Çalışma anındaki durum özeti: hedefler ve arayüz bunu okur. */
 export interface RoverSnapshot {
   kind: 'rover'
+  /** Buzzer pininde duyulan ayrı bip sayısı (yalnız `hardware.buzzer` verilmişse). */
+  beeps?: number
   /** Benzetim zamanı (sn). */
   timeS: number
   x: number

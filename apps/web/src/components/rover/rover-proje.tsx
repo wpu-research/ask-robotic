@@ -1,5 +1,5 @@
 'use client'
-// Rover dönem sonu projesi: Mekanik → Elektronik → Yazılım → Simülasyon → Rapor → Teslim.
+// Rover dönem sonu projesi: Mekanik → Elektronik → Yazılım → (Simülasyon) → Rapor → Teslim. Rover'ın IDE görevlerinde resmi deneme yazılım adımındadır.
 // Veri sunucuda (`/api/rover/proje`); her değişiklik kısa gecikmeyle kaydedilir. Öğretmen `?ogretmen=<sınıf>&proje=<id>` ile salt okunur açar.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -16,7 +16,11 @@ import { kitAssemblyComplete, ROBOT_IDS, type KitMission as RoverMission, type K
 import { KITS, kitOf } from '@/lib/rover/kits'
 import { RUBRIC } from '@/lib/rover/task'
 import { isKitTask } from '@/lib/rover/task-check'
+import { isArenaKind } from '@/lib/rover/arena-task'
+import type { RoverPins, WiringResult } from '@/lib/rover/contract'
+import type { RoverMission as ArenaMission } from '@/lib/rover/missions'
 import { MontajStep } from './montaj-step'
+import { RoverIde } from './rover-ide'
 import { RaporStep } from './rapor-step'
 import './rover.css'
 import './rover-proje.css'
@@ -116,8 +120,12 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
   if (needRobot && !teacher) return <RobotSecim en={en} onPick={setRobotPick} />
   if (!row || !task || !mission) return <div className="rv-card">{L('Proje yükleniyor…', 'Loading project…')}</div>
 
+  // Rover + IDE'de çözülebilen görev: yazılım adımı gerçek Arduino C++ (derleme + sanal Arduino); ayrı simülasyon adımı yok.
+  const ide = kit.id === 'rover' && isArenaKind(task.kind)
+  const steps = ide ? STEPS.filter((s) => s.id !== 'simulasyon').map((s) => (s.id === 'yazilim' ? { ...s, icon: '💻' } : s)) : STEPS
+
   const stepDone: Record<Step, boolean> = {
-    mekanik: montajDone, elektronik: wiring.driveOk && wiringOk === wiring.checks.length, yazilim: !!data.code,
+    mekanik: montajDone, elektronik: wiring.driveOk && wiringOk === wiring.checks.length, yazilim: ide ? !!data.sketch : !!data.code,
     simulasyon: !!lastTask && lastTask.done === lastTask.total, rapor: REPORT_SECTIONS.every((s) => (report.sections[s.id] ?? '').trim().length >= 40),
     teslim: row.status !== 'taslak' && row.status !== 'iade',
   }
@@ -147,7 +155,7 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
       </header>
 
       <nav className="rv-nav" aria-label={L('Proje adımları', 'Project steps')}>
-        {STEPS.map((s, i) => (
+        {steps.map((s, i) => (
           <button key={s.id} className={`rv-stepbtn${step === s.id ? ' on' : ''}${stepDone[s.id] ? ' done' : ''}`} aria-current={step === s.id} onClick={() => setStep(s.id)} data-testid={`rover-step-${s.id}`}>
             <span aria-hidden="true">{stepDone[s.id] ? '✓' : s.icon}</span> {i + 1}. {en ? s.en : s.tr}
           </button>
@@ -160,7 +168,13 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
         <ElektronikStep circuit={circuit} onCircuit={(c) => updData((d) => ({ ...d, circuit: c }))} wiring={wiring} locked={locked} en={en} />
       )}
 
-      {step === 'yazilim' && (
+      {step === 'yazilim' && ide && (
+        <RoverIde en={en} mission={mission as unknown as ArenaMission} wiring={wiring as unknown as WiringResult} pins={wiring.pins as RoverPins} sketch={data.sketch ?? null} locked={locked}
+          results={data.results} onSketch={(c) => updData((d) => ({ ...d, sketch: c }))}
+          onResult={(r) => updData((d) => ({ ...d, results: [...d.results, r].slice(-30) }))} />
+      )}
+
+      {step === 'yazilim' && !ide && (
         <section className="rv-card">
           <p className="muted">{L(
             'Robotunu bloklarla programla; "Arduino C++ (.ino)" sekmesinde aynı programın Arduino Uno koduna bak ve indir. Sahne senin kişisel görevin; aşağıdan alıştırma sahnelerini de seçebilirsin. Robot, kablolamanda bağladığın sensörlerle ve motor yönleriyle çalışır.',
@@ -172,7 +186,7 @@ export function RoverProje({ en, userName, teacher, robot, initialClassId }: Pro
         </section>
       )}
 
-      {step === 'simulasyon' && (
+      {step === 'simulasyon' && !ide && (
         <SimulasyonStep en={en} mission={mission} profile={profile} code={code} results={data.results} locked={locked}
           onResult={(r) => updData((d) => ({ ...d, results: [...d.results, r].slice(-30) }))} />
       )}

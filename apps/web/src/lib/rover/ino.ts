@@ -30,7 +30,7 @@ sin cos tan asin acos atan atan2 sqrt pow exp log log10 fabs fmod ceil floor exi
 A0 A1 A2 A3 A4 A5 A6 A7 SDA SCL SS MOSI MISO SCK
 ENA ENB IN1 IN2 IN3 IN4 TRIG ECHO SERVO LINE_L LINE_R BUMPER LDR_L LDR_R BUZZER LED
 motorlar motorSur dur git don bekle mesafeCm servoBak cizgide tampon isik bip zeminRengi zeminRengiAdi yansima rastgele asalMi
-surusHizi yonAcisi sonOlcum gyroSapma gyroHazir renkHazir servoMotor servoAci yonGuncelle gyroBaslat renkBaslat i2cYaz i2cOku SOL SAG TAM_HIZ_CM_SN TEKER_ARASI_CM RENK_SIYAH RENK_BEYAZ RENK_KIRMIZI RENK_YESIL RENK_MAVI RENK_SARI`.split(/\s+/))
+surusHizi yonAcisi donusHizi DURMA_PAYI_SN sonOlcum gyroSapma gyroHazir renkHazir servoMotor servoAci yonGuncelle gyroBaslat renkBaslat i2cYaz i2cOku SOL SAG TAM_HIZ_CM_SN TEKER_ARASI_CM RENK_SIYAH RENK_BEYAZ RENK_KIRMIZI RENK_YESIL RENK_MAVI RENK_SARI`.split(/\s+/))
 
 const RENK: Record<string, string> = { siyah: 'RENK_SIYAH', beyaz: 'RENK_BEYAZ', kirmizi: 'RENK_KIRMIZI', yesil: 'RENK_YESIL', mavi: 'RENK_MAVI', sari: 'RENK_SARI' }
 const RENK_ADI: Record<string, string> = { siyah: 'RENK_SIYAH', beyaz: 'RENK_BEYAZ', 'kırmızı': 'RENK_KIRMIZI', 'yeşil': 'RENK_YESIL', mavi: 'RENK_MAVI', 'sarı': 'RENK_SARI' }
@@ -356,12 +356,12 @@ function support(g: Gen) {
   if (n.has('gyro')) {
     decl.push('float yonAcisi = 0;  // derece; sola +, sağa -')
     if (gyro) {
-      decl.push('float gyroSapma = 0;', 'unsigned long sonOlcum = 0;')
+      decl.push('float gyroSapma = 0;', 'float donusHizi = 0;  // derece/sn (son ölçüm)', 'unsigned long sonOlcum = 0;')
       fn('// MPU6050 Z ekseni dönüş hızını toplayarak açıyı bulur (sensör yatay, yazılı yüzü yukarı).',
         'float yonGuncelle() {', '  byte v[2];', '  unsigned long simdi = micros();',
         '  if (i2cOku(0x68, 0x47, v, 2)) {', '    int16_t ham = (v[0] << 8) | v[1];',
         '    float hiz = (ham - gyroSapma) / 65.5;  // ±500 °/sn aralığı',
-        '    yonAcisi += hiz * (simdi - sonOlcum) / 1000000.0;', '  }',
+        '    donusHizi = hiz;', '    yonAcisi += hiz * (simdi - sonOlcum) / 1000000.0;', '  }',
         '  sonOlcum = simdi;', '  return yonAcisi;', '}',
         '', '// Açılışta rover kıpırdamadan durmalı: sıfır sapması ölçülür.',
         'void gyroBaslat() {', '  i2cYaz(0x68, 0x6B, 0x00);  // uyandır', '  i2cYaz(0x68, 0x1B, 0x08);  // ±500 °/sn', '  delay(100);',
@@ -398,12 +398,14 @@ function support(g: Gen) {
     '  bekle(fabs(cm) / (TAM_HIZ_CM_SN * surusHizi / 100.0) * 1000);', '  dur();', '}')
 
   if (n.has('don')) {
-    if (gyro) fn('// Jiroskopla yerinde dönüş: + sola, - sağa. Hedefe yaklaşınca yavaşlar.',
+    if (gyro) fn('// Motorlar bırakılınca rover bir süre daha döner (savrulma). Kendi roverında fazla dönüyorsa büyüt, eksik dönüyorsa küçült.',
+      'const float DURMA_PAYI_SN = 0.09;',
+      '// Jiroskopla yerinde dönüş: + sola, - sağa. Hedefe yaklaşınca yavaşlar.',
       'void don(float derece) {', '  float hedef = yonGuncelle() + derece;', '  unsigned long bas = millis();',
       '  unsigned long sure = 2000 + fabs(derece) * 20;  // sensör arızasında sonsuza kadar dönmesin',
-      '  while (millis() - bas < sure) {', '    float kalan = hedef - yonGuncelle();', '    if (fabs(kalan) < 3) break;',
+      '  while (millis() - bas < sure) {', '    float kalan = hedef - yonGuncelle();', '    if (fabs(kalan) <= 1 + fabs(donusHizi) * DURMA_PAYI_SN) break;  // erken bırak: kalan açıyı savrulma tamamlar',
       '    int guc = fabs(kalan) < 25 ? 35 : max(35, surusHizi);  // 35: motorun dönebildiği en düşük güç',
-      '    if (kalan > 0) motorlar(-guc, guc);', '    else motorlar(guc, -guc);', '  }', '  dur();', '  bekle(100);', '}')
+      '    if (kalan > 0) motorlar(-guc, guc);', '    else motorlar(guc, -guc);', '  }', '  dur();', '  bekle(250);', '}')
     else {
       g.warn('Jiroskop bağlı değil: dönüşler süre tahminiyle yapılır, açı tutmaz.')
       fn('// UYARI: jiroskop bağlı değil; açı süreden tahmin edilir (teker arası 13 cm, tam hızda ~34 cm/sn).',
@@ -510,7 +512,8 @@ function support(g: Gen) {
   return { includes, decl, fns, setup: [...head, ...init, ...tail] }
 }
 
-export function roverIno(project: MikroProject, pins: RoverPins, o: { title?: string } = {}): { code: string; warnings: string[] } {
+/** `skeleton`: yalnız pinler ve yardımcı fonksiyonlar yazılır; programın kendisi (değişkenler, setup/loop gövdesi) yerine bu yorum satırları konur. */
+export function roverIno(project: MikroProject, pins: RoverPins, o: { title?: string; skeleton?: { intro: string; setup: string[]; loop: string[] } } = {}): { code: string; warnings: string[] } {
   const g = new Gen(project, pins)
   const ws = project.workspace
   const tops = [...topBlocks(ws)].filter((b) => !b.disabled).sort((a, b) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0))
@@ -563,7 +566,7 @@ export function roverIno(project: MikroProject, pins: RoverPins, o: { title?: st
 
   const out: string[] = [
     `// ${oneLine(o.title ?? project.name ?? 'Rover')}`,
-    '// Blok programından üretildi — Arduino Uno. Yüklemeden önce roverı havaya kaldır ve tekerleri dene.',
+    o.skeleton ? `// ${oneLine(o.skeleton.intro)}` : '// Blok programından üretildi — Arduino Uno. Yüklemeden önce roverı havaya kaldır ve tekerleri dene.',
   ]
   if (g.usedPins.has('SDA')) out.push('// I2C sensörleri: SDA = A4, SCL = A5.')
   for (const w of g.warnings) out.push(`// UYARI: ${oneLine(w)}`)
@@ -571,6 +574,11 @@ export function roverIno(project: MikroProject, pins: RoverPins, o: { title?: st
   if (s.includes.length) out.push(...s.includes, '')
   if (consts.length) out.push('// Pinler (devrendeki bağlantılar)', ...consts, '')
   if (s.decl.length) out.push(...s.decl, '')
+  if (o.skeleton) {
+    if (s.fns.length) out.push(...s.fns)
+    out.push('void setup() {', ...s.setup, ...o.skeleton.setup.map((l) => `  // ${oneLine(l)}`), '}', '', 'void loop() {', ...o.skeleton.loop.map((l) => `  // ${oneLine(l)}`), '}')
+    return { code: out.join('\n') + '\n', warnings: g.warnings }
+  }
   if (g.vars.size) out.push('// Değişkenler', ...[...g.vars].map((v) => `float ${v} = 0;`), '')
   if (s.fns.length) out.push(...s.fns)
   if (protos.length) out.push(...protos, '', ...userFns)

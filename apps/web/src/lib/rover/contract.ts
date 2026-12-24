@@ -50,6 +50,8 @@ export interface RoverData {
   circuit: Circuit | null
   /** Blok programı (Mikro proje biçimi). */
   code: MikroProject | null
+  /** Arduino C++ kodu (rover IDE'si; öğrencinin yazdığı .ino). Eski kayıtlarda yoktur. */
+  sketch?: string | null
   results: ScenarioResult[]
 }
 

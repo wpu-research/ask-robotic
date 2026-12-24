@@ -86,7 +86,8 @@ export interface RoverConfig {
   pose?: { x?: number; y?: number; theta?: number }
   motors: MotorsConfig
   encoders?: { left?: Pin; right?: Pin }
-  ultrasonic?: { trig: Pin; echo: Pin; servo?: Pin }
+  /** `beamDeg`: sensörün görüş konisi (tam açı, °). Verilirse koni içindeki en yakın engel ölçülür (gerçek HC-SR04 ≈ 30°); yoksa tek ışın. */
+  ultrasonic?: { trig: Pin; echo: Pin; servo?: Pin; beamDeg?: number }
   lineSensors?: LineSensor[]
   bumpers?: { left?: Pin; right?: Pin }
   gain?: { left?: number; right?: number }
@@ -190,7 +191,8 @@ export function attachRover(sim: Sim, cfg: RoverConfig): Rover {
       const sa = servo ? ((servo() - 90) * Math.PI) / 180 : 0
       const ox = s.x + Math.cos(s.theta) * 0.06, oy = s.y + Math.sin(s.theta) * 0.06
       let t = Infinity
-      for (const w of arena.walls) t = Math.min(t, rayHit(ox, oy, s.theta + sa, w))
+      const half = ((p.ultrasonic?.beamDeg ?? 0) * Math.PI) / 360
+      for (const k of half > 0 ? [-1, -0.5, 0, 0.5, 1] : [0]) for (const w of arena.walls) t = Math.min(t, rayHit(ox, oy, s.theta + sa + k * half, w))
       let cm = Number.isFinite(t) ? t * 100 : 500
       if (p.noiseCm && cm < 400) cm += gauss(rnd) * p.noiseCm
       us.cm = cm; s.frontCm = cm

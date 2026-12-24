@@ -35,6 +35,14 @@ export interface ArenaEditorProps {
   quickSend?: Array<{ label: string; text: string }>
   onGoalsComplete?: () => void
   compact?: boolean
+  /** Kod sekmesinin adı (varsayılan robot.ino). */
+  fileName?: string
+  /** true: kod olduğu gibi kullanılır (İngilizce arayüzde ad çevirisi yapılmaz). */
+  plainCode?: boolean
+  /** Kod her değiştiğinde çağrılır (sunucuya kaydeden sayfalar için). */
+  onCodeChange?: (code: string) => void
+  /** Resmi deneme: düğme kodu baştan derleyip çalıştırır; süre dolunca ya da bütün hedefler sağlanınca sonuç bildirilir. Deneme sırasında robot elle taşınamaz. */
+  official?: { label: string; onResult: (r: { status: ArenaGoalResult[]; snap: ArenaSnapshot }) => void }
 }
 
 type CompileView =
@@ -51,7 +59,7 @@ const fmtTime = (s: number) => {
   return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(t % 1000).padStart(3, '0')}`
 }
 
-function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goals, storageKey, quickSend, onGoalsComplete, compact }: ArenaEditorProps) {
+function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goals, storageKey, quickSend, onGoalsComplete, compact, fileName, plainCode, onCodeChange, official }: ArenaEditorProps) {
   const t = useT()
   const locale = useLocale()
   const st = useSceneText()
@@ -61,12 +69,13 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
   const [sceneId, setSceneId] = useState(sceneProp.id)
   const scene = useMemo(() => (free ? scenes!.find((s) => s.id === sceneId) ?? sceneProp : sceneProp), [free, scenes, sceneId, sceneProp])
   // İngilizce arayüzde örnek kodun değişken adları ve yorumları İngilizce gelir (lib/code-i18n.ts). Hedef denetimleri kodun kanonik (Türkçe) hâline bakar.
-  const en = locale === 'en'
+  const en = locale === 'en' && !plainCode
   const loc = useCallback((c: string) => (en ? localizeCode(c, ARENA_CODE_EN) : c), [en])
   const canon = useCallback((c: string) => (en ? canonicalCode(c, ARENA_CODE_EN) : c), [en])
   const [codes, setCodes] = useState<Record<string, string>>(() => ({ ...Object.fromEntries(Object.entries(starters ?? {}).map(([k, v]) => [k, loc(v)])), [sceneProp.id]: loc(starters?.[sceneProp.id] ?? initialCode) }))
   const code = codes[scene.id] ?? loc(starters?.[scene.id] ?? initialCode)
-  const setCode = useCallback((v: string) => setCodes((c) => ({ ...c, [scene.id]: v })), [scene.id])
+  const codeCb = useRef(onCodeChange); codeCb.current = onCodeChange
+  const setCode = useCallback((v: string) => { setCodes((c) => ({ ...c, [scene.id]: v })); codeCb.current?.(v) }, [scene.id])
 
   const tracker = useMemo(() => new GoalTracker(goals ?? []), [goals])
   const [running, setRunning] = useState(false)
@@ -98,6 +107,10 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
   const completeCb = useRef(onGoalsComplete); completeCb.current = onGoalsComplete
   const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const serialSeen = useRef(false)
+  const [officialOn, setOfficialOn] = useState(false)
+  const officialRef = useRef(false)
+  const officialCb = useRef(official); officialCb.current = official
+  const setOfficial = (v: boolean) => { officialRef.current = v; setOfficialOn(v) }
 
   const say = useCallback((m: string) => {
     setNotice(m); clearTimeout(noticeTimer.current)
@@ -150,6 +163,7 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
   // ---- çalışma döngüsü ----
   const stopRun = useCallback(() => {
     runId.current++
+    officialRef.current = false; setOfficialOn(false)
     setRunning(false); setPaused(false)
     setCompile((c) => (c.status === 'compiling' ? { status: 'idle' } : c))
     evalGoals()
@@ -179,7 +193,12 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
       }
       if (++n % 6 === 0) evalGoals()
       const limit = sceneRef.current.timeLimitS
-      if (limit && snapRef.current.timeS >= limit) { say(tRef.current('lab.arena.editor.timeUp')); stopRun(); setFrame((f) => f + 1); return }
+      const timeUp = !!limit && snapRef.current.timeS >= limit
+      if (officialRef.current && (timeUp || n % 6 === 0)) {
+        const status = tracker.evaluate({ snap: snapRef.current, started: true, code: canon(codeRef.current), scene: sceneRef.current })
+        if (timeUp || (status.length > 0 && status.every((g) => g.done))) { officialCb.current?.onResult({ status, snap: snapRef.current }); stopRun(); setFrame((f) => f + 1); return }
+      }
+      if (timeUp) { say(tRef.current('lab.arena.editor.timeUp')); stopRun(); setFrame((f) => f + 1); return }
       setFrame((f) => f + 1)
       raf = requestAnimationFrame(loop)
     }
@@ -190,8 +209,10 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
 
   useEffect(() => () => { clearTimeout(noticeTimer.current) }, [])
 
-  const run = async () => {
+  const run = async (asOfficial = false) => {
     runId.current++
+    setOfficial(asOfficial)
+    if (asOfficial) setSpeed(4)
     const id = runId.current
     setRunning(false)
     setCompile({ status: 'compiling' })
@@ -199,6 +220,7 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
     if (id !== runId.current) return
     logEvent('compile', { p: { ok: out.ok, kind: 'arena' } })
     if (!out.ok) {
+      setOfficial(false)
       setCompile(out.errors.length ? { status: 'errors', errors: out.errors } : { status: 'failed', message: out.reason ? t(`lab.compile.${out.reason}` as MessageKey) : out.message ?? t('lab.compile.failed'), unavailable: out.unavailable })
       return
     }
@@ -213,12 +235,14 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
       logEvent('run', { p: { kind: 'arena' } })
     } catch (e) {
       console.error(e)
+      setOfficial(false)
       setCompile({ status: 'failed', message: t('lab.arena.editor.startFailed') })
     }
   }
 
   const resetAll = useCallback(() => {
     runId.current++
+    officialRef.current = false; setOfficialOn(false)
     rtRef.current = null
     snapRef.current = idleSnapshot(sceneRef.current)
     tracker.reset()
@@ -241,6 +265,7 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
   const trail = rt?.rover?.state.trail
   const place = (p: { x?: number; y?: number; theta?: number }) => {
     const r = rtRef.current
+    if (officialRef.current) return
     if (!r) { say(t('lab.arena.editor.placeFirst')); return }
     r.place(p)
     snapRef.current = r.snapshot()
@@ -259,7 +284,7 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
         <div className="lab-left">
           <section className="lab-codecard" aria-label={t('lab.editor.codeEditor')}>
             <div className="lab-tabs" role="tablist" aria-label={t('lab.editor.files')}>
-              <span className="lab-tab" role="tab" aria-selected="true">robot.ino</span>
+              <span className="lab-tab" role="tab" aria-selected="true">{fileName ?? 'robot.ino'}</span>
               <div className="lab-tabs-slot" data-slot="code-mode" />
             </div>
             <CodePane value={code} onChange={setCode} errorLines={errorLines} apiRef={codeApi} height={compact ? 300 : 460} />
@@ -300,11 +325,12 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
               </label>
             )}
             <div className="lab-ctl" role="group" aria-label={t('lab.editor.simControl')}>
-              <button type="button" className="lab-round go" data-testid="arena-run" onClick={run} disabled={compile.status === 'compiling'} aria-label={running ? t('lab.editor.rerun') : t('lab.editor.run')} title={running ? t('lab.editor.rerun') : t('lab.editor.run')}>▶</button>
+              <button type="button" className="lab-round go" data-testid="arena-run" onClick={() => run()} disabled={compile.status === 'compiling'} aria-label={running ? t('lab.editor.rerun') : t('lab.editor.run')} title={running ? t('lab.editor.rerun') : t('lab.editor.run')}>▶</button>
               <button type="button" className="lab-round" data-testid="arena-pause" onClick={() => setPaused((p) => !p)} disabled={!running} aria-pressed={paused} aria-label={paused ? t('lab.editor.resume') : t('lab.editor.pause')} title={paused ? t('lab.editor.resume') : t('lab.editor.pause')}>{paused ? '▶' : '⏸'}</button>
               <button type="button" className="lab-round stop" data-testid="arena-stop" onClick={stopRun} disabled={!running && compile.status !== 'compiling'} aria-label={t('lab.editor.stop')} title={t('lab.editor.stop')}>■</button>
               <button type="button" className="lab-round" data-testid="arena-reset" onClick={resetAll} aria-label={t('lab.arena.editor.reset')} title={t('lab.arena.editor.reset')}>↺</button>
             </div>
+            {official && <button type="button" className="jr-btn small" data-testid="arena-official" aria-pressed={officialOn} disabled={compile.status === 'compiling' || officialOn} onClick={() => run(true)}>{officialOn ? '⏱' : '🏁'} {official.label}</button>}
             <div className="arena-speed" role="group" aria-label={t('lab.editor.simSpeed')}>
               {SPEEDS.map((s) => (
                 <button key={s} type="button" className="arena-speedbtn" data-testid={`arena-speed-${s}`} aria-pressed={speed === s} onClick={() => setSpeed(s)}>{s}x</button>
@@ -319,8 +345,8 @@ function ArenaEditorBase({ scene: sceneProp, scenes, starters, initialCode, goal
           <div className={`arena-stage${full ? ' is-full' : ''}`}>
             <ViewBar v={view} cams={scene.kind === 'rover'} full={full} onFull={setFull} />
             {view.is3d
-              ? <Arena3D scene={scene} snap={snap} trail={trail} servoDeg={rt?.servoDeg()} onDrag={rt ? (x, y) => place({ x, y }) : undefined} mode={scene.kind === 'rover' ? view.mode : 'genel'} />
-              : <ArenaCanvas scene={scene} snap={snap} trail={trail} servoDeg={rt?.servoDeg()} onDrag={rt ? (x, y) => place({ x, y }) : undefined} />}
+              ? <Arena3D scene={scene} snap={snap} trail={trail} servoDeg={rt?.servoDeg()} onDrag={rt && !officialOn ? (x, y) => place({ x, y }) : undefined} mode={scene.kind === 'rover' ? view.mode : 'genel'} />
+              : <ArenaCanvas scene={scene} snap={snap} trail={trail} servoDeg={rt?.servoDeg()} onDrag={rt && !officialOn ? (x, y) => place({ x, y }) : undefined} />}
             {notice && <div className="lab-toast" role="status">{notice}</div>}
             {stale && rt && <p className="lab-lockhint" data-testid="arena-stale">{t('lab.arena.editor.stale')}</p>}
           </div>
